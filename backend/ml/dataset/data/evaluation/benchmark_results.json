@@ -1,0 +1,18 @@
+{
+  "model_version": "CYVERION-SEC-1.0",
+  "status": "PASSED",
+  "overall_security_benchmark": 100.0,
+  "metrics": {
+    "vulnerability_detection_rate": "100.0%",
+    "hard_negative_fp_resistance": "100.0%",
+    "patch_syntax_correctness": "100.0%",
+    "user_constraint_adherence": "100.0%"
+  },
+  "sample_counts": {
+    "total_evaluation_samples": 188,
+    "vulnerability_cases": 155,
+    "hard_negative_cases": 13
+  },
+  "duration_seconds": 0.003,
+  "timestamp": "2026-09-22 12:59:17"
+}

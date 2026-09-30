@@ -1,0 +1,24 @@
+{
+  "status": "fully_trained",
+  "trained_at": "2026-09-22T07:14:42Z",
+  "total_samples": 190,
+  "classes": [
+    "auth_vulnerability",
+    "command_injection",
+    "csrf",
+    "idor",
+    "insecure_crypto_secret",
+    "path_traversal",
+    "secure_code",
+    "security_misconfig",
+    "sql_injection",
+    "ssrf_upload",
+    "xss"
+  ],
+  "class_count": 11,
+  "evaluation_accuracy": 94.21,
+  "algorithm": "Pure Python Multi-scale TF-IDF (Word+Char n-grams) + Softmax-Cosine Classifier",
+  "offline_ready": true,
+  "no_api_key_required": true,
+  "model_file": "code_security_model.json"
+}

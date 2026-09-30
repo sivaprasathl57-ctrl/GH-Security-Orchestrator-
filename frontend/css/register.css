@@ -1,0 +1,561 @@
+/* ===========================================
+   CYVERION – RED & BLACK REGISTER CSS
+===========================================*/
+
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;800;900&family=Poppins:wght@300;400;500;600&family=JetBrains+Mono:wght@400;600&display=swap');
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Poppins', sans-serif;
+}
+
+:root {
+    --crimson:      #FF1744;
+    --crimson-deep: #B71C1C;
+    --crimson-glow: rgba(255,23,68,0.30);
+    --crimson-dim:  rgba(255,23,68,0.10);
+    --ember:        #FF6D00;
+    --obsidian:     #060606;
+    --carbon:       #111111;
+    --graphite:     #1A1A1A;
+    --text:         #F0F0F0;
+    --text-muted:   #888888;
+}
+
+body {
+    background: var(--obsidian);
+    color: var(--text);
+    overflow-x: hidden;
+    min-height: 100vh;
+    position: relative;
+}
+
+body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    background:
+        radial-gradient(ellipse 80% 60% at 10% 5%,  rgba(255,23,68,0.18) 0%, transparent 55%),
+        radial-gradient(ellipse 70% 50% at 90% 95%, rgba(183,28,28,0.20) 0%, transparent 55%),
+        var(--obsidian);
+    z-index: -5;
+}
+
+.grid {
+    position: fixed;
+    width: 100%; height: 100%;
+    top: 0; left: 0;
+    background-image:
+        linear-gradient(rgba(255,23,68,0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,23,68,0.04) 1px, transparent 1px);
+    background-size: 44px 44px;
+    animation: gridMove 10s linear infinite;
+    z-index: -4;
+}
+
+@keyframes gridMove {
+    from { transform: translateY(0); }
+    to   { transform: translateY(44px); }
+}
+
+#particles {
+    position: fixed;
+    width: 100%; height: 100%;
+    pointer-events: none;
+    top: 0; left: 0;
+    z-index: -3;
+}
+
+/* ===========================
+   NAVBAR
+=========================== */
+
+header {
+    position: fixed;
+    top: 0;
+    width: 100%;
+    padding: 20px 7%;
+    background: rgba(6,6,6,0.55);
+    backdrop-filter: blur(24px);
+    -webkit-backdrop-filter: blur(24px);
+    border-bottom: 1px solid rgba(255,23,68,0.14);
+    z-index: 999;
+    transition: all 0.4s;
+}
+
+nav {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.logo {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.logo-circle {
+    width: 16px; height: 16px;
+    border-radius: 50%;
+    background: var(--crimson);
+    box-shadow:
+        0 0 12px var(--crimson),
+        0 0 30px var(--crimson),
+        0 0 60px rgba(255,23,68,0.4);
+    animation: logoPulse 2s ease-in-out infinite;
+    flex-shrink: 0;
+}
+
+@keyframes logoPulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.25); box-shadow: 0 0 20px var(--crimson), 0 0 50px var(--crimson), 0 0 90px rgba(255,23,68,0.6); }
+}
+
+.logo h2 {
+    font-family: 'Orbitron', sans-serif;
+    letter-spacing: 5px;
+    font-size: 24px;
+    background: linear-gradient(135deg, #fff 30%, var(--crimson) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+
+nav ul {
+    display: flex;
+    gap: 38px;
+    list-style: none;
+}
+
+nav ul li a {
+    text-decoration: none;
+    color: var(--text-muted);
+    transition: 0.3s;
+    font-size: 14px;
+    position: relative;
+}
+
+nav ul li a::after {
+    content: '';
+    position: absolute;
+    width: 0; left: 0; bottom: -6px;
+    height: 2px;
+    background: var(--crimson);
+    box-shadow: 0 0 8px var(--crimson);
+    transition: 0.35s;
+}
+
+nav ul li a:hover::after { width: 100%; }
+nav ul li a:hover { color: var(--crimson); }
+
+/* ===========================
+   REGISTER CONTAINER
+=========================== */
+
+.register-container {
+    min-height: 100vh;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 140px 7% 80px;
+    gap: 70px;
+}
+
+/* ===========================
+   LEFT PANEL
+=========================== */
+
+.left-panel { width: 48%; }
+
+.left-panel h4 {
+    color: var(--crimson);
+    letter-spacing: 5px;
+    margin-bottom: 16px;
+    font-size: 13px;
+    font-family: 'JetBrains Mono', monospace;
+    text-shadow: 0 0 16px var(--crimson-glow);
+    border-left: 3px solid var(--crimson);
+    padding-left: 14px;
+}
+
+.left-panel h1 {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 72px;
+    line-height: 80px;
+    margin-bottom: 30px;
+    background: linear-gradient(160deg, #ffffff 40%, var(--crimson) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+
+.left-panel p {
+    font-size: 17px;
+    line-height: 34px;
+    color: var(--text-muted);
+    margin-bottom: 45px;
+}
+
+/* Feature List */
+.features {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+}
+
+.features div {
+    padding: 18px;
+    background: rgba(255,23,68,0.05);
+    border: 1px solid rgba(255,23,68,0.14);
+    border-radius: 16px;
+    transition: 0.35s;
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.features div:hover {
+    transform: translateY(-8px);
+    border-color: rgba(255,23,68,0.40);
+    box-shadow: 0 0 25px rgba(255,23,68,0.18), 0 10px 30px rgba(0,0,0,0.4);
+}
+
+.features i {
+    color: var(--crimson);
+    margin-right: 10px;
+    text-shadow: 0 0 12px var(--crimson-glow);
+}
+
+/* ===========================
+   REGISTER CARD – 3D GLASS
+=========================== */
+
+.register-card {
+    width: 560px;
+    padding: 44px;
+    border-radius: 26px;
+    background: rgba(17,17,17,0.85);
+    border: 1px solid rgba(255,23,68,0.22);
+    backdrop-filter: blur(24px);
+    -webkit-backdrop-filter: blur(24px);
+    box-shadow:
+        0 0 50px rgba(255,23,68,0.12),
+        0 30px 70px rgba(0,0,0,0.7),
+        inset 0 0 40px rgba(255,23,68,0.04);
+    position: relative;
+    overflow: hidden;
+    transition: box-shadow 0.4s, border-color 0.4s;
+}
+
+.register-card:hover {
+    border-color: rgba(255,23,68,0.45);
+    box-shadow:
+        0 0 70px rgba(255,23,68,0.25),
+        0 0 140px rgba(255,23,68,0.10),
+        0 30px 70px rgba(0,0,0,0.7),
+        inset 0 0 60px rgba(255,23,68,0.06);
+}
+
+.register-card::after {
+    content: '';
+    position: absolute;
+    top: 0; right: 0;
+    width: 120px; height: 120px;
+    background: radial-gradient(circle at top right, rgba(255,23,68,0.16), transparent 70%);
+    border-radius: 0 26px 0 0;
+    pointer-events: none;
+}
+
+/* Static shine accent (no motion) */
+.register-card::before {
+    content: "";
+    position: absolute;
+    top: -160%; left: -50%;
+    width: 200%; height: 260%;
+    background: linear-gradient(
+        120deg,
+        transparent,
+        rgba(255,23,68,0.07),
+        rgba(255,255,255,0.04),
+        transparent
+    );
+    transform: rotate(25deg);
+    pointer-events: none;
+    z-index: 1;
+}
+
+/* Header */
+.card-header {
+    text-align: center;
+    margin-bottom: 32px;
+    position: relative;
+    z-index: 2;
+}
+
+.card-header h2 {
+    font-size: 32px;
+    font-family: 'Orbitron', sans-serif;
+    margin-bottom: 8px;
+    background: linear-gradient(135deg, #fff, var(--crimson));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+
+.card-header p { color: var(--text-muted); font-size: 14px; }
+
+/* ===========================
+   FORM ROW
+=========================== */
+
+.row {
+    display: flex;
+    gap: 16px;
+    margin-bottom: 18px;
+}
+
+.row .input-box { flex: 1; }
+
+/* ===========================
+   INPUT BOX
+=========================== */
+
+.input-box {
+    position: relative;
+    margin-bottom: 18px;
+    z-index: 2;
+}
+
+.input-box i:first-child {
+    position: absolute;
+    left: 18px; top: 50%;
+    transform: translateY(-50%);
+    color: var(--crimson);
+    font-size: 16px;
+    text-shadow: 0 0 10px var(--crimson-glow);
+    z-index: 3;
+}
+
+.input-box input,
+.input-box select {
+    width: 100%;
+    padding: 15px 18px 15px 50px;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,23,68,0.15);
+    border-radius: 14px;
+    outline: none;
+    color: var(--text);
+    font-size: 14px;
+    transition: 0.35s;
+}
+
+.input-box input::placeholder { color: #555; }
+
+.input-box select {
+    appearance: none;
+    cursor: pointer;
+    color: var(--text-muted);
+}
+
+.input-box select option {
+    background: #111;
+    color: var(--text);
+}
+
+.input-box input:focus,
+.input-box select:focus {
+    border-color: var(--crimson);
+    background: rgba(255,23,68,0.05);
+    box-shadow: 0 0 0 3px var(--crimson-dim), 0 0 20px rgba(255,23,68,0.12);
+}
+
+/* Password Eye */
+.eye {
+    position: absolute;
+    right: 18px; top: 50%;
+    transform: translateY(-50%);
+    cursor: pointer;
+    color: #444;
+    transition: 0.3s;
+    z-index: 3;
+}
+.eye:hover { color: var(--crimson); }
+
+/* ===========================
+   PASSWORD STRENGTH
+=========================== */
+
+.strength {
+    margin-top: 6px;
+    margin-bottom: 22px;
+    position: relative;
+    z-index: 2;
+}
+
+.bar {
+    width: 100%;
+    height: 6px;
+    background: rgba(255,255,255,0.06);
+    border-radius: 30px;
+    overflow: hidden;
+    margin-bottom: 8px;
+}
+
+#strength-bar {
+    height: 100%;
+    width: 20%;
+    background: var(--crimson);
+    transition: 0.4s;
+    border-radius: 30px;
+    box-shadow: 0 0 10px var(--crimson-glow);
+}
+
+#strength-text {
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
+/* ===========================
+   TERMS
+=========================== */
+
+.terms {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 26px;
+    font-size: 13px;
+    color: var(--text-muted);
+    cursor: pointer;
+    position: relative;
+    z-index: 2;
+}
+.terms input { accent-color: var(--crimson); }
+
+/* ===========================
+   REGISTER BUTTON
+=========================== */
+
+.register-btn {
+    width: 100%;
+    padding: 16px;
+    border: none;
+    border-radius: 14px;
+    background: linear-gradient(135deg, var(--crimson), var(--crimson-deep));
+    color: #fff;
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    cursor: pointer;
+    transition: 0.35s;
+    box-shadow: 0 4px 24px rgba(255,23,68,0.35);
+    position: relative;
+    z-index: 2;
+    font-family: 'Orbitron', sans-serif;
+}
+
+.register-btn:hover {
+    transform: translateY(-5px);
+    box-shadow:
+        0 0 30px var(--crimson),
+        0 0 70px rgba(255,23,68,0.40),
+        0 10px 30px rgba(255,23,68,0.25);
+}
+
+/* ===========================
+   DIVIDER
+=========================== */
+
+.divider {
+    display: flex;
+    align-items: center;
+    margin: 26px 0;
+    position: relative;
+    z-index: 2;
+}
+.divider::before, .divider::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: rgba(255,255,255,0.07);
+}
+.divider span { padding: 0 18px; color: #444; font-size: 13px; }
+
+/* ===========================
+   GOOGLE BUTTON
+=========================== */
+
+.google-btn {
+    width: 100%;
+    padding: 15px;
+    border-radius: 14px;
+    background: transparent;
+    border: 1px solid rgba(255,255,255,0.10);
+    color: var(--text);
+    font-size: 15px;
+    cursor: pointer;
+    transition: 0.35s;
+    position: relative;
+    z-index: 2;
+}
+.google-btn i { margin-right: 10px; color: #EA4335; }
+.google-btn:hover {
+    border-color: rgba(255,23,68,0.35);
+    background: rgba(255,255,255,0.03);
+    box-shadow: 0 0 20px rgba(255,23,68,0.10);
+}
+
+/* ===========================
+   LOGIN LINK
+=========================== */
+
+.login-link {
+    text-align: center;
+    margin-top: 24px;
+    color: var(--text-muted);
+    font-size: 14px;
+    position: relative;
+    z-index: 2;
+}
+.login-link a { text-decoration: none; color: var(--crimson); font-weight: 600; }
+.login-link a:hover { text-shadow: 0 0 10px var(--crimson-glow); text-decoration: underline; }
+
+/* ===========================
+   FOOTER
+=========================== */
+
+footer {
+    margin-top: 60px;
+    padding: 25px;
+    text-align: center;
+    color: #333;
+    border-top: 1px solid rgba(255,23,68,0.10);
+    background: rgba(6,6,6,0.5);
+    font-size: 13px;
+    font-family: 'JetBrains Mono', monospace;
+    letter-spacing: 0.04em;
+}
+
+::-webkit-scrollbar { width: 5px; }
+::-webkit-scrollbar-track { background: var(--obsidian); }
+::-webkit-scrollbar-thumb { background: var(--crimson-deep); border-radius: 30px; }
+
+/* ===========================
+   RESPONSIVE
+=========================== */
+
+@media (max-width: 1100px) {
+    .register-container { flex-direction: column; padding-top: 150px; text-align: center; }
+    .left-panel { width: 100%; }
+    .features { grid-template-columns: repeat(2,1fr); }
+    .register-card { width: 100%; max-width: 560px; }
+    .left-panel h4 { border-left: none; padding-left: 0; display: block; }
+}
+
+@media (max-width: 700px) {
+    .row { flex-direction: column; gap: 0; }
+    .left-panel h1 { font-size: 48px; line-height: 58px; }
+    .register-card { padding: 28px 20px; }
+}

@@ -1,0 +1,459 @@
+/* ==========================================================================
+   CYVERION – AUTOMATED PIPELINE WORKSPACE STYLES
+   ========================================================================== */
+
+.pipeline-control-panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 24px;
+    box-shadow: var(--shadow);
+    backdrop-filter: blur(20px);
+    width: 100%;
+    margin-top: 10px;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+.pipeline-control-panel::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 3px;
+    background: linear-gradient(90deg, var(--accent), var(--accent-2));
+}
+
+.pipeline-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    padding-bottom: 12px;
+}
+
+.pipeline-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: var(--font-display);
+    font-size: 1.15rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    color: var(--text);
+}
+
+.pipeline-title i {
+    color: var(--accent);
+    text-shadow: 0 0 10px rgba(255, 23, 68, 0.5);
+}
+
+.pipeline-status-badge {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    padding: 4px 10px;
+    border-radius: 99px;
+    background: rgba(255, 23, 68, 0.08);
+    border: 1px solid rgba(255, 23, 68, 0.2);
+    color: var(--accent);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+}
+
+.pipeline-status-badge.running {
+    background: rgba(255, 109, 0, 0.1);
+    border-color: rgba(255, 109, 0, 0.3);
+    color: var(--accent-2);
+    animation: badgePulse 2s infinite ease-in-out;
+}
+
+.pipeline-status-badge.success {
+    background: rgba(34, 197, 94, 0.1);
+    border-color: rgba(34, 197, 94, 0.3);
+    color: var(--success);
+}
+
+@keyframes badgePulse {
+    0%, 100% { opacity: 0.8; }
+    50% { opacity: 1; box-shadow: 0 0 10px rgba(255, 109, 0, 0.2); }
+}
+
+/* ================= Drag-and-drop Dropzone ================= */
+.pipeline-upload-zone {
+    border: 2px dashed rgba(255, 23, 68, 0.25);
+    background: rgba(17, 17, 17, 0.5);
+    border-radius: var(--radius-md);
+    padding: 30px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    margin-bottom: 24px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+}
+
+.pipeline-upload-zone:hover, .pipeline-upload-zone.dragover {
+    border-color: var(--accent);
+    background: rgba(255, 23, 68, 0.04);
+    box-shadow: 0 0 20px rgba(255, 23, 68, 0.1) inset;
+}
+
+.upload-icon {
+    font-size: 2.2rem;
+    color: var(--accent-2);
+    text-shadow: 0 0 15px rgba(255, 109, 0, 0.3);
+    transition: transform 0.3s ease;
+}
+
+.pipeline-upload-zone:hover .upload-icon {
+    transform: translateY(-4px);
+}
+
+.upload-text {
+    font-size: 0.9rem;
+    color: var(--text-muted);
+    line-height: 1.4;
+}
+
+.upload-text strong {
+    color: var(--text);
+}
+
+.upload-actions {
+    display: flex;
+    gap: 12px;
+    margin-top: 8px;
+}
+
+.btn-upload {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: var(--text);
+    padding: 6px 16px;
+    border-radius: 8px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.btn-upload:hover {
+    background: var(--accent);
+    border-color: var(--accent);
+    box-shadow: 0 0 12px rgba(255, 23, 68, 0.4);
+}
+
+.selected-files-summary {
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    color: var(--success);
+    background: rgba(34, 197, 94, 0.05);
+    border: 1px solid rgba(34, 197, 94, 0.2);
+    padding: 6px 12px;
+    border-radius: 6px;
+    margin-top: 10px;
+    display: none;
+    align-items: center;
+    gap: 8px;
+}
+
+/* ================= Flow Progress Tracker ================= */
+.pipeline-flow {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    position: relative;
+    margin-bottom: 24px;
+    padding: 10px 0;
+}
+
+.pipeline-flow::before {
+    content: '';
+    position: absolute;
+    top: 27px;
+    left: 10%;
+    right: 10%;
+    height: 2px;
+    background: rgba(255, 255, 255, 0.08);
+    z-index: 1;
+}
+
+.pipeline-progress-bar {
+    position: absolute;
+    top: 27px;
+    left: 10%;
+    width: 0%;
+    height: 2px;
+    background: linear-gradient(90deg, var(--accent), var(--success));
+    z-index: 2;
+    transition: width 0.4s ease;
+    box-shadow: 0 0 8px rgba(34, 197, 94, 0.5);
+}
+
+.flow-step {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    z-index: 3;
+    position: relative;
+}
+
+.step-node {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: #111;
+    border: 2px solid rgba(255, 255, 255, 0.12);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--text-dim);
+    transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    box-shadow: 0 0 10px rgba(0,0,0,0.5);
+}
+
+.step-node i {
+    font-size: 0.75rem;
+    display: none;
+}
+
+.step-label {
+    margin-top: 8px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    letter-spacing: 0.02em;
+    max-width: 80px;
+    line-height: 1.2;
+    transition: color 0.3s ease;
+}
+
+/* Node States */
+.flow-step.active .step-node {
+    border-color: var(--accent-2);
+    color: var(--accent-2);
+    box-shadow: 0 0 15px rgba(255, 109, 0, 0.4);
+    background: rgba(255, 109, 0, 0.05);
+    transform: scale(1.12);
+}
+.flow-step.active .step-label {
+    color: var(--text);
+    font-weight: 700;
+}
+
+.flow-step.completed .step-node {
+    border-color: var(--success);
+    color: var(--success);
+    background: rgba(34, 197, 94, 0.05);
+    box-shadow: 0 0 12px rgba(34, 197, 94, 0.3);
+}
+.flow-step.completed .step-node span {
+    display: none;
+}
+.flow-step.completed .step-node i {
+    display: block;
+}
+.flow-step.completed .step-label {
+    color: var(--success);
+}
+
+.flow-step.error .step-node {
+    border-color: var(--danger);
+    color: var(--danger);
+    background: rgba(239, 68, 68, 0.05);
+    box-shadow: 0 0 12px rgba(239, 68, 68, 0.3);
+}
+.flow-step.error .step-node span {
+    display: none;
+}
+.flow-step.error .step-node i {
+    display: block;
+}
+.flow-step.error .step-label {
+    color: var(--danger);
+}
+
+/* ================= Launch Console Button ================= */
+.btn-pipeline-launch {
+    width: 100%;
+    background: linear-gradient(135deg, var(--accent) 0%, var(--purple) 100%);
+    border: 1px solid rgba(255, 23, 68, 0.3);
+    color: var(--text);
+    font-family: var(--font-display);
+    font-size: 0.95rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    padding: 14px 20px;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: all 0.3s cubic-bezier(0.165, 0.84, 0.44, 1);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin-bottom: 20px;
+}
+
+.btn-pipeline-launch:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(255, 23, 68, 0.35);
+    border-color: var(--accent);
+}
+
+.btn-pipeline-launch:active:not(:disabled) {
+    transform: translateY(0);
+}
+
+.btn-pipeline-launch:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    background: #222;
+    border-color: rgba(255,255,255,0.05);
+}
+
+/* ================= Hacker Console Terminal ================= */
+.pipeline-terminal {
+    background: #080808;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 12px;
+    font-family: var(--font-mono);
+    box-shadow: 0 4px 30px rgba(0,0,0,0.8) inset;
+    overflow: hidden;
+}
+
+.terminal-topbar {
+    background: #121212;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    padding: 10px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.terminal-dots {
+    display: flex;
+    gap: 6px;
+}
+
+.dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+}
+.dot.red { background: #ff5f56; }
+.dot.yellow { background: #ffbd2e; }
+.dot.green { background: #27c93f; }
+
+.terminal-title {
+    font-size: 0.72rem;
+    color: var(--text-dim);
+    letter-spacing: 0.08em;
+}
+
+.terminal-log-screen {
+    padding: 16px;
+    height: 240px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 0.78rem;
+    line-height: 1.4;
+    scroll-behavior: smooth;
+}
+
+.log-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+}
+
+.log-timestamp {
+    color: var(--text-dim);
+    flex-shrink: 0;
+    user-select: none;
+}
+
+.log-content {
+    color: var(--text-muted);
+    word-break: break-all;
+    white-space: pre-wrap;
+}
+
+/* Log Typologies */
+.log-cmd {
+    color: #38bdf8;
+    font-weight: 600;
+}
+.log-info {
+    color: var(--text-muted);
+}
+.log-success {
+    color: var(--success);
+    font-weight: 600;
+}
+.log-warn {
+    color: var(--accent-2);
+}
+.log-err {
+    color: var(--danger);
+    font-weight: 600;
+}
+.log-header {
+    color: #e2e8f0;
+    border-bottom: 1px dashed rgba(255,255,255,0.08);
+    padding-bottom: 4px;
+    margin-top: 6px;
+    margin-bottom: 4px;
+    font-weight: 600;
+}
+
+/* ================= Diff Patch Code block ================= */
+.log-diff-container {
+    background: #0f172a;
+    border: 1px solid rgba(255, 23, 68, 0.15);
+    border-radius: 6px;
+    padding: 10px;
+    margin: 8px 0;
+    font-size: 0.72rem;
+    max-height: 140px;
+    overflow-y: auto;
+}
+
+.diff-line {
+    display: block;
+    white-space: pre;
+}
+
+.diff-line.del {
+    background: rgba(239, 68, 68, 0.15);
+    color: #fca5a5;
+}
+
+.diff-line.add {
+    background: rgba(34, 197, 94, 0.15);
+    color: #86efac;
+}
+
+.diff-line.normal {
+    color: #94a3b8;
+}
+
+/* Responsiveness adjustments */
+@media (max-width: 992px) {
+    .pipeline-flow {
+        grid-template-columns: repeat(5, 1fr);
+    }
+    .step-label {
+        font-size: 0.65rem;
+        max-width: 60px;
+    }
+}

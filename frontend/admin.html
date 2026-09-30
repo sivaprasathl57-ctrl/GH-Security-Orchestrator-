@@ -1,0 +1,1211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- 1. Meta Tags -->
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="CYVERION Administration console. Manage users, roles, scan activity, and platform analytics.">
+  <meta name="theme-color" content="#09101c">
+
+  <!-- 2. Page Title -->
+  <title>CYVERION — Admin Console</title>
+
+  <!-- 3. Typography & Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Orbitron:wght@500;600;700;800;900&family=Poppins:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+
+  <!-- 4. Vendor Frameworks & Icon Libraries -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+
+  <!-- 5. Core Application Design System Stylesheets -->
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/recon.css">
+
+  <!-- 6. Security Guard & Role Enforcement -->
+  <script src="js/auth-guard.js"></script>
+  <script>AuthGuard.enforceRole(['admin', 'administrator']);</script>
+
+  <!-- 7. 3D Graphics Library -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+  <!-- 8. Component-scoped Custom Styles -->
+  <style>
+  :root {
+    --crimson-dim: rgba(255, 23, 68, 0.10);
+    --ok: #00FF84;
+    --admin-row-py: 10px;
+  }
+
+  /* ---- Density ---- */
+  body.density-compact { --admin-row-py: 5px; }
+
+  /* ================= Topbar / Header Layout ================= */
+  .topbar.glass-header {
+    background: rgba(9, 16, 28, 0.82) !important;
+    backdrop-filter: blur(26px) !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+    padding: 12px 24px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .topbar-nav-container {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    gap: 16px;
+  }
+  .topbar-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+    flex-shrink: 0;
+  }
+  .topbar-brand:hover { text-decoration: none; }
+  .topbar-brand .brand-mark {
+    color: var(--crimson);
+    font-size: 20px;
+    text-shadow: 0 0 16px rgba(255, 23, 68, 0.5);
+  }
+  .topbar-brand .brand-text {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.15;
+  }
+  .topbar-brand .brand-name {
+    font-family: var(--font-display, 'Orbitron', 'Space Grotesk', sans-serif);
+    font-size: 16px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    background: linear-gradient(135deg, #ffffff 0%, var(--crimson) 65%, #ff80ab 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .topbar-brand .brand-sub {
+    font-size: 10.5px;
+    color: var(--text-dim);
+    font-family: var(--font-mono, 'JetBrains Mono', monospace);
+    letter-spacing: 0.02em;
+  }
+  .topbar-nav {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .topbar-nav a {
+    color: var(--text-muted);
+    font-family: var(--font-mono, 'JetBrains Mono', monospace);
+    font-size: 11.5px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    border: 1px solid transparent;
+    text-decoration: none;
+    transition: all .2s ease;
+    white-space: nowrap;
+  }
+  .topbar-nav a:hover {
+    color: var(--text);
+    border-color: rgba(255, 23, 68, 0.35);
+    background: rgba(255, 23, 68, 0.08);
+  }
+  .topbar-nav a.active {
+    color: #fff !important;
+    border-color: var(--crimson);
+    background: var(--crimson);
+    box-shadow: 0 0 12px rgba(255, 23, 68, 0.4);
+  }
+  .topbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+  .topbar-role-badge {
+    font-family: var(--font-mono, 'JetBrains Mono', monospace);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .08em;
+    padding: 4px 8px;
+    border-radius: 6px;
+    background: rgba(255, 23, 68, 0.12);
+    border: 1px solid rgba(255, 23, 68, 0.35);
+    color: #ff5252;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .theme-switch {
+    display: flex;
+    align-items: center;
+    background: rgba(0, 0, 0, 0.35);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 999px;
+    padding: 2px;
+    gap: 2px;
+  }
+  .theme-btn {
+    background: transparent;
+    border: none;
+    color: var(--text-dim);
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    cursor: pointer;
+    transition: all .15s ease;
+  }
+  .theme-btn:hover { color: var(--text); background: rgba(255, 255, 255, 0.08); }
+  .theme-btn.active { color: #fff; background: var(--crimson); box-shadow: 0 0 8px rgba(255, 23, 68, 0.4); }
+
+  /* ================= Layout tweaks ================= */
+  .layout.admin-layout { grid-template-columns: 250px minmax(0, 1fr) 300px; }
+  @media (max-width: 1300px) { .layout.admin-layout { grid-template-columns: 220px minmax(0,1fr) 270px; } }
+
+  .admin-tabs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+  .admin-tab { cursor: pointer; }
+  .admin-tab .node-desc { max-width: 190px; }
+  .tab-icon { color: var(--crimson); font-size: 11px; margin-right: 6px; }
+  .admin-tab.active .node-name { color: #fff; }
+
+  .admin-panel-section { display: none; }
+  .admin-panel-section.active { display: block; }
+
+  /* ================= Toolbar / filters ================= */
+  .panel-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+  .toolbar-left { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .toolbar-right { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .panel-toolbar input[type="search"] {
+    background: rgba(0,0,0,0.35); border: 1px solid rgba(255,23,68,0.25); border-radius: 10px;
+    color: var(--text); padding: 8px 12px; font-family: var(--font-mono); font-size: 12.5px; min-width: 220px;
+  }
+  .panel-toolbar input[type="search"]:focus { outline: none; border-color: var(--crimson); }
+  .filter-chip-row { display: flex; gap: 6px; flex-wrap: wrap; }
+  .filter-chip {
+    background: rgba(17,17,17,0.6); border: 1px solid rgba(255,23,68,0.2); color: var(--text-muted);
+    border-radius: 999px; padding: 5px 12px; font-family: var(--font-mono); font-size: 11px; cursor: pointer; transition: all .15s ease;
+    white-space: nowrap;
+  }
+  .filter-chip:hover { border-color: rgba(255,23,68,0.4); color: var(--text); }
+  .filter-chip.active { color: #fff; background: var(--crimson); border-color: var(--crimson); }
+
+  .btn-mini {
+    background: rgba(17,17,17,0.6); border: 1px solid rgba(255,23,68,0.25); color: var(--text-muted);
+    border-radius: 8px; padding: 7px 12px; font-family: var(--font-mono); font-size: 11.5px; cursor: pointer; transition: all .15s ease;
+    display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; text-decoration: none;
+  }
+  .btn-mini:hover { color: #fff; border-color: var(--crimson); background: rgba(255,23,68,0.12); text-decoration: none; }
+  .btn-mini:disabled { opacity: .4; cursor: not-allowed; }
+  .btn-mini.primary { background: var(--crimson); border-color: var(--crimson); color: #fff; }
+  .btn-mini.primary:hover { box-shadow: 0 4px 18px rgba(255,23,68,0.4); color: #fff; }
+
+  .role-select {
+    background: rgba(0,0,0,0.4); color: var(--text); border: 1px solid rgba(255,23,68,0.25);
+    border-radius: 8px; padding: 4px 6px; font-family: var(--font-mono); font-size: 11px; max-width: 130px;
+  }
+
+  /* ================= Bulk action bar ================= */
+  .bulk-bar {
+    display: none; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    background: rgba(255,23,68,0.08); border: 1px solid rgba(255,23,68,0.3); border-radius: 10px;
+    padding: 8px 12px; margin-bottom: 10px; font-family: var(--font-mono); font-size: 11.5px;
+  }
+  .bulk-bar.show { display: flex; }
+  .bulk-bar .bulk-count { color: #fff; font-weight: 600; }
+  .bulk-bar .bulk-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+
+  /* ================= Status / role badges ================= */
+  .status-badge { display: inline-block; padding: 2px 9px; border-radius: 20px; font-family: var(--font-mono); font-size: 10px; font-weight: 600; border: 1px solid; }
+  .status-badge.active { color: var(--ok); border-color: var(--ok); background: rgba(0,255,132,0.08); }
+  .status-badge.suspended { color: var(--crimson); border-color: var(--crimson); background: var(--crimson-dim); }
+  .status-badge.queued, .status-badge.running { color: var(--amber); border-color: var(--amber); background: rgba(255,180,84,0.1); }
+  .status-badge.completed, .status-badge.done { color: var(--ok); border-color: var(--ok); background: rgba(0,255,132,0.08); }
+  .status-badge.failed, .status-badge.error { color: var(--crimson); border-color: var(--crimson); background: var(--crimson-dim); }
+
+  .row-action-btn {
+    background: transparent; border: 1px solid rgba(255,23,68,0.3); color: var(--text-muted);
+    border-radius: 7px; padding: 3px 9px; font-size: 11px; font-family: var(--font-mono); cursor: pointer; transition: all .15s ease;
+  }
+  .row-action-btn:hover { color: #fff; border-color: var(--crimson); background: rgba(255,23,68,0.12); }
+  .row-action-btn.danger:hover { background: var(--crimson-dim); border-color: var(--crimson); color: var(--crimson); }
+  .mini-table td.actions-cell { white-space: nowrap; display: flex; gap: 6px; }
+  .mini-table td, .mini-table th { padding-top: var(--admin-row-py); padding-bottom: var(--admin-row-py); }
+  .mini-table tbody tr { cursor: pointer; }
+  .mini-table tbody tr:hover { background: rgba(255,255,255,0.03); }
+  .mini-table th.sortable { cursor: pointer; user-select: none; white-space: nowrap; }
+  .mini-table th.sortable:hover { color: var(--text); }
+  .mini-table th.sortable .sort-arrow { font-size: 9px; opacity: .5; margin-left: 4px; }
+  .mini-table th.sortable.sorted .sort-arrow { opacity: 1; color: var(--crimson); }
+  .mini-table td.checkbox-cell, .mini-table th.checkbox-cell { width: 30px; }
+  .mini-table input[type="checkbox"] { accent-color: var(--crimson); width: 14px; height: 14px; cursor: pointer; }
+
+  .user-cell { display: flex; align-items: center; gap: 9px; max-width: 230px; }
+  .user-avatar {
+    width: 28px; height: 28px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+    font-family: var(--font-display); font-weight: 700; font-size: 11px; color: #fff;
+    background: linear-gradient(135deg, var(--crimson), var(--amber));
+  }
+  .user-cell-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+  .user-cell .u-name { font-weight: 600; color: var(--text); font-size: 12.5px; }
+  .user-cell .u-email { color: var(--text-muted); font-size: 11px; overflow: hidden; text-overflow: ellipsis; }
+  .user-cell .u-org { color: var(--text-dim); font-size: 10.5px; }
+  .icon-btn { width: 26px; height: 26px; display: inline-flex; align-items: center; justify-content: center; padding: 0; flex-shrink: 0; }
+  #usersTable table, #scansTable table { table-layout: auto; }
+  #usersTable.table-responsive, #scansTable.table-responsive { overflow-x: auto; }
+
+  /* ================= Pagination ================= */
+  .pagination-bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-top: 12px; font-family: var(--font-mono); font-size: 11.5px; color: var(--text-muted); }
+  .pagination-controls { display: flex; align-items: center; gap: 6px; }
+
+  /* ================= Header / hero ================= */
+  .admin-hero {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+    margin-bottom: 18px;
+    padding: 16px 20px;
+    background: linear-gradient(135deg, rgba(9, 16, 28, 0.75), rgba(17, 27, 43, 0.85));
+    border: 1px solid rgba(255, 23, 68, 0.18);
+    border-radius: 12px;
+    box-shadow: var(--shadow);
+  }
+  .admin-hero h1 {
+    font-family: var(--font-display, 'Orbitron', sans-serif);
+    font-size: 22px;
+    font-weight: 700;
+    margin: 0;
+    background: linear-gradient(135deg, #ffffff 0%, var(--crimson) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .admin-hero-actions { display: flex; gap: 8px; align-items: center; }
+
+  /* ================= KPI grid ================= */
+  .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 18px; }
+  @media (max-width: 1300px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+  .kpi-card {
+    background: rgba(17,17,17,0.55); border: 1px solid rgba(255,23,68,0.14); border-radius: 12px;
+    padding: 12px 14px; display: flex; align-items: center; gap: 11px; transition: border-color .15s ease;
+  }
+  .kpi-card:hover { border-color: rgba(255,23,68,0.35); }
+  .kpi-icon { width: 34px; height: 34px; border-radius: 9px; display: flex; align-items: center; justify-content: center; background: var(--crimson-dim); color: var(--crimson); flex-shrink: 0; font-size: 14px; }
+  .kpi-body { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+  .kpi-num { font-family: var(--font-display); font-size: 20px; font-weight: 700; color: #fff; line-height: 1.1; }
+  .kpi-label { font-family: var(--font-mono); font-size: 10px; letter-spacing: .04em; color: var(--text-dim); text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* ================= Chart cards ================= */
+  .chart-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 16px; }
+  @media (max-width: 1300px) { .chart-row { grid-template-columns: 1fr; } }
+  .chart-card {
+    background: rgba(17,17,17,0.5); border: 1px solid rgba(255,23,68,0.14); border-radius: 12px; padding: 14px 16px;
+  }
+  .chart-card h3 { font-size: 12.5px; margin: 0 0 10px 0; color: var(--text-muted); font-family: var(--font-mono); letter-spacing: 0.05em; text-transform: uppercase; }
+  .chart-empty { color: var(--text-dim); font-size: 12px; padding: 20px 0; text-align: center; }
+  .bar-list { display: flex; flex-direction: column; gap: 9px; }
+  .bar-list-row { display: grid; grid-template-columns: 90px 1fr 40px; align-items: center; gap: 8px; font-size: 11.5px; }
+  .bar-list-row .bl-label { color: var(--text-muted); font-family: var(--font-mono); font-size: 10.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bar-list-track { height: 8px; border-radius: 5px; background: rgba(255,255,255,0.05); overflow: hidden; }
+  .bar-list-fill { height: 100%; border-radius: 5px; background: linear-gradient(90deg, var(--crimson), var(--amber)); }
+  .bar-list-row .bl-num { color: var(--text); font-family: var(--font-mono); font-size: 10.5px; text-align: right; }
+
+  .quick-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+  .quick-list li { border: 1px solid rgba(255,23,68,0.14); border-radius: 10px; padding: 10px 12px; background: rgba(17,17,17,0.55); }
+  .quick-list .ql-title { font-size: 12.5px; font-weight: 600; color: var(--text); }
+  .quick-list .ql-meta { font-size: 11px; color: var(--text-dim); font-family: var(--font-mono); margin-top: 2px; }
+  .load-error { color: var(--crimson); font-size: 12.5px; }
+
+  /* ================= Global search ================= */
+  .global-search-wrap { position: relative; }
+  #globalSearch {
+    background: rgba(0,0,0,0.35); border: 1px solid rgba(255,255,255,0.12); border-radius: 10px;
+    color: var(--text); padding: 6px 12px 6px 30px; font-family: var(--font-mono); font-size: 11.5px; width: 190px; transition: all .2s;
+  }
+  #globalSearch:focus { outline: none; border-color: var(--crimson); width: 230px; }
+  .global-search-wrap .gs-icon { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--text-dim); font-size: 11px; pointer-events: none; }
+  .gs-dropdown {
+    position: absolute; top: calc(100% + 6px); right: 0; width: 320px; max-height: 360px; overflow-y: auto;
+    background: rgba(10,10,12,0.97); border: 1px solid rgba(255,23,68,0.25); border-radius: 12px; box-shadow: var(--shadow);
+    display: none; z-index: 150; padding: 6px;
+  }
+  .gs-dropdown.show { display: block; }
+  .gs-group-label { font-family: var(--font-mono); font-size: 10px; color: var(--text-dim); text-transform: uppercase; letter-spacing: .05em; padding: 8px 8px 4px; }
+  .gs-item { padding: 7px 8px; border-radius: 8px; cursor: pointer; }
+  .gs-item:hover { background: rgba(255,23,68,0.1); }
+  .gs-item .gs-title { font-size: 12px; color: var(--text); font-weight: 600; }
+  .gs-item .gs-sub { font-size: 10.5px; color: var(--text-dim); font-family: var(--font-mono); }
+  .gs-empty { padding: 14px 8px; font-size: 11.5px; color: var(--text-dim); text-align: center; }
+
+  /* ================= Settings tab ================= */
+  .settings-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 1300px) { .settings-grid { grid-template-columns: 1fr; } }
+  .settings-card { background: rgba(17,17,17,0.5); border: 1px solid rgba(255,23,68,0.14); border-radius: 12px; padding: 16px 18px; }
+  .settings-card h3 { font-size: 13px; margin: 0 0 12px 0; color: var(--text); font-family: var(--font-mono); letter-spacing: .04em; text-transform: uppercase; }
+  .settings-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 0; border-bottom: 1px solid rgba(255,255,255,0.05); }
+  .settings-row:last-child { border-bottom: none; }
+  .settings-row-label { font-size: 12.5px; color: var(--text); }
+  .settings-row-desc { font-size: 11px; color: var(--text-dim); margin-top: 1px; }
+  .settings-select {
+    background: rgba(0,0,0,0.4); color: var(--text); border: 1px solid rgba(255,23,68,0.25);
+    border-radius: 8px; padding: 5px 8px; font-family: var(--font-mono); font-size: 11.5px;
+  }
+  .kv-row { display: flex; justify-content: space-between; padding: 7px 0; border-bottom: 1px solid rgba(255,255,255,0.05); font-size: 12px; }
+  .kv-row:last-child { border-bottom: none; }
+  .kv-row span:first-child { color: var(--text-dim); }
+  .kv-row span:last-child { color: var(--text); font-family: var(--font-mono); }
+
+  /* toggle switch */
+  .switch { position: relative; display: inline-block; width: 38px; height: 21px; flex-shrink: 0; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .switch-slider { position: absolute; cursor: pointer; inset: 0; background: rgba(255,255,255,0.12); border-radius: 999px; transition: .2s; }
+  .switch-slider::before { content: ""; position: absolute; height: 15px; width: 15px; left: 3px; top: 3px; background: #fff; border-radius: 50%; transition: .2s; }
+  .switch input:checked + .switch-slider { background: var(--crimson); }
+  .switch input:checked + .switch-slider::before { transform: translateX(17px); }
+
+  /* ================= Security & Hardening settings ================= */
+  .security-card { grid-column: 1 / -1; border: 1px solid rgba(255,23,68,0.3); }
+  .security-card h3 { color: var(--text); }
+  .security-card h3 i { color: var(--crimson); margin-right: 6px; }
+  .settings-status-badge { font-family: var(--font-mono); font-size: 10px; padding: 2px 8px; border-radius: 999px; border: 1px solid; }
+  .settings-status-badge.on { color: var(--ok); border-color: var(--ok); background: rgba(0,255,132,0.08); }
+  .settings-status-badge.off { color: var(--text-dim); border-color: rgba(255,255,255,0.15); background: rgba(255,255,255,0.03); }
+  .settings-more-wrap { margin-top: 14px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,0.07); display: flex; }
+  .settings-more-wrap .btn-mini { width: 100%; justify-content: center; border-color: rgba(255,23,68,0.4); color: var(--crimson); }
+  .settings-more-wrap .btn-mini:hover { background: rgba(255,23,68,0.12); }
+  .sec-more-caret { margin-left: 6px; transition: transform .2s; display: inline-block; }
+  .sec-more-caret.expanded { transform: rotate(180deg); }
+  .settings-more-panel { margin-top: 4px; padding-top: 8px; }
+  .sec-note { font-size: 11px; color: var(--text-dim); line-height: 1.6; margin: 8px 0 0; }
+  .sec-info-row { padding: 9px 0; border-bottom: 1px solid rgba(255,255,255,0.05); }
+  .sec-info-row:last-child { border-bottom: none; }
+  .sec-token-chip { font-family: var(--font-mono); font-size: 11px; color: var(--text-muted); background: rgba(0,0,0,0.4); border: 1px solid rgba(255,23,68,0.2); border-radius: 8px; padding: 5px 9px; }
+
+  /* ================= Maintenance mode ================= */
+  .maintenance-card { grid-column: 1 / -1; border: 1px solid rgba(255,193,7,0.3); }
+  .maintenance-card h3 i { color: var(--amber); margin-right: 6px; }
+  .maint-status-flag { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-mono); font-size: 11px; padding: 3px 10px; border-radius: 999px; border: 1px solid; }
+  .maint-status-flag.live { color: var(--ok); border-color: var(--ok); background: rgba(0,255,132,0.08); }
+  .maint-status-flag.maintenance { color: var(--amber); border-color: var(--amber); background: rgba(255,193,7,0.12); animation: maintPulse 1.6s ease-in-out infinite; }
+  @keyframes maintPulse { 0%,100% { box-shadow: 0 0 0 0 rgba(255,193,7,0.25); } 50% { box-shadow: 0 0 0 6px rgba(255,193,7,0); } }
+  .maint-pass-input {
+    background: rgba(0,0,0,0.4); color: var(--text); border: 1px solid rgba(255,23,68,0.25);
+    border-radius: 8px; padding: 6px 10px; font-family: var(--font-mono); font-size: 11.5px; width: 150px;
+  }
+  .maint-pass-input:focus { outline: none; border-color: var(--crimson); }
+  .maint-pass-input.input-invalid { border-color: var(--crimson); box-shadow: 0 0 0 3px rgba(255,23,68,0.2); }
+  .adv-feature-i { color: var(--crimson); margin-right: 6px; font-size: 11px; }
+  .settings-row-desc.warn { color: var(--amber); }
+  .settings-banner { margin-top: 6px; padding: 10px 12px; border-radius: 10px; font-size: 11.5px; line-height: 1.5; background: rgba(255,193,7,0.08); border: 1px solid rgba(255,193,7,0.25); color: var(--text-muted); }
+
+  /* ================= Drawer ================= */
+  .drawer-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.55); backdrop-filter: blur(2px);
+    display: none; z-index: 200; opacity: 0; transition: opacity .2s ease;
+  }
+  .drawer-overlay.show { display: block; opacity: 1; }
+  .drawer {
+    position: fixed; top: 0; right: 0; height: 100%; width: 400px; max-width: 92vw;
+    background: linear-gradient(160deg, rgba(15,15,17,0.98), rgba(9,9,10,0.98));
+    border-left: 1px solid rgba(255,23,68,0.25); box-shadow: -20px 0 60px rgba(0,0,0,0.5);
+    z-index: 201; transform: translateX(100%); transition: transform .25s ease; overflow-y: auto; padding: 20px 22px 30px;
+  }
+  .drawer-overlay.show .drawer { transform: translateX(0); }
+  .drawer-close { position: absolute; top: 16px; right: 16px; background: transparent; border: none; color: var(--text-muted); font-size: 18px; cursor: pointer; }
+  .drawer-close:hover { color: var(--crimson); }
+  .drawer-header { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; padding-right: 26px; }
+  .drawer-avatar { width: 46px; height: 46px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-family: var(--font-display); font-weight: 700; font-size: 16px; color: #fff; background: linear-gradient(135deg, var(--crimson), var(--amber)); flex-shrink: 0; }
+  .drawer-title { font-family: var(--font-display); font-size: 16px; color: #fff; font-weight: 700; }
+  .drawer-subtitle { font-size: 11.5px; color: var(--text-dim); font-family: var(--font-mono); }
+  .drawer-section { margin-bottom: 18px; }
+  .drawer-section h4 { font-size: 10.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--text-dim); font-family: var(--font-mono); margin: 0 0 8px 0; }
+  .drawer-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+  .drawer-scan-item { padding: 8px 10px; border: 1px solid rgba(255,255,255,0.06); border-radius: 8px; margin-bottom: 6px; font-size: 11.5px; }
+  .drawer-scan-item .ds-target { color: var(--text); font-weight: 600; }
+  .drawer-scan-item .ds-meta { color: var(--text-dim); font-family: var(--font-mono); font-size: 10.5px; margin-top: 2px; }
+
+  /* ================= Confirm modal ================= */
+  .confirm-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.6); display: none; align-items: center; justify-content: center; z-index: 300;
+  }
+  .confirm-overlay.show { display: flex; }
+  .confirm-box {
+    width: 380px; max-width: 90vw; background: linear-gradient(160deg, rgba(20,20,22,0.98), rgba(10,10,11,0.98));
+    border: 1px solid rgba(255,23,68,0.3); border-radius: 14px; padding: 20px; box-shadow: var(--shadow);
+  }
+  .confirm-box h3 { font-size: 15px; margin: 0 0 8px 0; color: #fff; font-family: var(--font-display); }
+  .confirm-box p { font-size: 12.5px; color: var(--text-muted); margin: 0 0 18px 0; line-height: 1.5; }
+  .confirm-box .confirm-actions { display: flex; justify-content: flex-end; gap: 8px; }
+
+  /* ================= Toasts ================= */
+  .toast-stack { position: fixed; top: 78px; right: 20px; z-index: 400; display: flex; flex-direction: column; gap: 8px; width: 300px; max-width: 90vw; }
+  .toast {
+    background: rgba(15,15,17,0.97); border: 1px solid rgba(255,255,255,0.1); border-left: 3px solid var(--text-dim);
+    border-radius: 10px; padding: 10px 14px; font-size: 12px; color: var(--text); box-shadow: 0 12px 30px rgba(0,0,0,0.4);
+    display: flex; align-items: flex-start; gap: 8px; animation: toastIn .2s ease;
+  }
+  .toast.success { border-left-color: var(--ok); }
+  .toast.error { border-left-color: var(--crimson); }
+  .toast.info { border-left-color: var(--amber); }
+  .toast i { margin-top: 1px; }
+  .toast.success i { color: var(--ok); }
+  .toast.error i { color: var(--crimson); }
+  .toast.info i { color: var(--amber); }
+  @keyframes toastIn { from { opacity: 0; transform: translateX(16px); } to { opacity: 1; transform: translateX(0); } }
+
+  @media (max-width: 992px) {
+    .topbar-nav-container { flex-wrap: wrap; }
+    .topbar-nav { order: 3; width: 100%; justify-content: center; overflow-x: auto; padding-top: 6px; }
+    #globalSearch { width: 150px; }
+    #globalSearch:focus { width: 180px; }
+    .kpi-grid { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 640px) {
+    #globalSearch { width: 120px; }
+    #globalSearch:focus { width: 150px; }
+    .topbar-status span#statusLabel { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="bg-canvas"></canvas>
+
+<div class="ambient-orbs">
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+  <div class="orb orb-3"></div>
+</div>
+<div class="scanlines" aria-hidden="true"></div>
+
+<!-- ================= NAVBAR ================= -->
+<header class="topbar glass-header">
+  <div class="topbar-nav-container">
+    <!-- Brand -->
+    <a class="topbar-brand" href="admin.html">
+      <span class="brand-mark">◆</span>
+      <div class="brand-text">
+        <span class="brand-name">CYVERION</span>
+        <span class="brand-sub">Admin Console — Security &amp; Oversight</span>
+      </div>
+    </a>
+
+    <!-- Main Navigation Links -->
+    <ul class="topbar-nav" id="adminTopnav">
+      <li><a href="index.html">Home</a></li>
+      <li><a href="about.html">About</a></li>
+      <li><a href="recon.html">Recon</a></li>
+      <li><a href="module2.html">Module 2</a></li>
+      <li><a href="developer.html">Developer</a></li>
+      <li><a href="github-publish.html?origin=admin.html"><i class="fa-brands fa-github me-1"></i>GitHub Hub</a></li>
+      <li><a href="admin.html" class="active">Admin</a></li>
+    </ul>
+
+    <!-- Action & Status Cluster -->
+    <div class="topbar-actions">
+      <!-- Global Search -->
+      <div class="global-search-wrap">
+        <i class="fa-solid fa-magnifying-glass gs-icon"></i>
+        <input type="search" id="globalSearch" placeholder="Search users &amp; scans...">
+        <div class="gs-dropdown" id="gsDropdown"></div>
+      </div>
+
+      <!-- Theme Switcher -->
+      <div class="theme-switch" id="themeSwitch" title="Switch console theme">
+        <button type="button" class="theme-btn" data-theme-btn="classic" title="Classic"><i class="fa-solid fa-sliders"></i></button>
+        <button type="button" class="theme-btn" data-theme-btn="hacker" title="Hacker"><i class="fa-solid fa-terminal"></i></button>
+        <button type="button" class="theme-btn" data-theme-btn="ceo" title="CEO"><i class="fa-solid fa-briefcase"></i></button>
+      </div>
+
+      <!-- Role Badge -->
+      <span class="topbar-role-badge">ADMIN</span>
+
+      <!-- Status Indicator -->
+      <div class="topbar-status" id="pipelineStatus">
+        <span class="status-dot done" id="statusDot"></span>
+        <span id="statusLabel">Signed in as <strong id="adminNameLabel">admin</strong></span>
+      </div>
+
+      <!-- Logout -->
+      <a class="btn-mini" id="logoutLink" href="#" title="Sign out of Admin Console" style="border-color: rgba(255,23,68,0.4);"><i class="fa-solid fa-arrow-right-from-bracket"></i> Logout</a>
+    </div>
+  </div>
+</header>
+
+<main class="layout admin-layout">
+
+  <!-- LEFT: Admin navigation rail -->
+  <aside class="agent-rail glass-panel" aria-label="Admin console sections">
+    <div class="rail-line" id="railLine">
+      <div class="rail-line-glow"></div>
+    </div>
+    <div class="rail-header">
+      <span class="rail-header-icon">◈</span>
+      <span>Console Sections</span>
+    </div>
+    <ol class="agent-list admin-tabs" id="adminTabs">
+      <li class="agent-node admin-tab active" data-tab="overview">
+        <div class="node-dot"><div class="node-dot-inner"></div></div>
+        <div class="node-body">
+          <span class="node-index">01</span>
+          <span class="node-name"><i class="fa-solid fa-gauge-high tab-icon"></i>Overview</span>
+          <span class="node-desc">Platform-wide counters, trends and scan status</span>
+        </div>
+      </li>
+      <li class="agent-node admin-tab" data-tab="monitor">
+        <div class="node-dot"><div class="node-dot-inner"></div></div>
+        <div class="node-body">
+          <span class="node-index">02</span>
+          <span class="node-name"><i class="fa-solid fa-satellite-dish tab-icon"></i>Live Monitor</span>
+          <span class="node-desc">24x7 real-time platform activity feed</span>
+        </div>
+      </li>
+      <li class="agent-node admin-tab" data-tab="users">
+        <div class="node-dot"><div class="node-dot-inner"></div></div>
+        <div class="node-body">
+          <span class="node-index">03</span>
+          <span class="node-name"><i class="fa-solid fa-users tab-icon"></i>Users</span>
+          <span class="node-desc">Accounts, roles, status &amp; bulk actions</span>
+        </div>
+      </li>
+      <li class="agent-node admin-tab" data-tab="scans">
+        <div class="node-dot"><div class="node-dot-inner"></div></div>
+        <div class="node-body">
+          <span class="node-index">04</span>
+          <span class="node-name"><i class="fa-solid fa-shield-halved tab-icon"></i>Scans</span>
+          <span class="node-desc">Recon &amp; Module 2 jobs across every user</span>
+        </div>
+      </li>
+<li class="agent-node admin-tab" data-tab="analytics">
+        <div class="node-dot"><div class="node-dot-inner"></div></div>
+        <div class="node-body">
+          <span class="node-index">05</span>
+          <span class="node-name"><i class="fa-solid fa-chart-line tab-icon"></i>Analytics</span>
+          <span class="node-desc">Growth, activity trends &amp; top targets</span>
+        </div>
+      </li>
+      <li class="agent-node admin-tab" data-tab="audit">
+        <div class="node-dot"><div class="node-dot-inner"></div></div>
+        <div class="node-body">
+          <span class="node-index">06</span>
+          <span class="node-name"><i class="fa-solid fa-clipboard-list tab-icon"></i>Audit Log</span>
+          <span class="node-desc">Security &amp; administrative event trail</span>
+        </div>
+      </li>
+      <li class="agent-node admin-tab" data-tab="approvals">
+        <div class="node-dot"><div class="node-dot-inner"></div></div>
+        <div class="node-body">
+          <span class="node-index">07</span>
+          <span class="node-name"><i class="fa-solid fa-circle-check tab-icon"></i>Approvals</span>
+          <span class="node-desc">Scan requests awaiting admin approval</span>
+        </div>
+      </li>
+      <li class="agent-node admin-tab" data-tab="settings">
+        <div class="node-dot"><div class="node-dot-inner"></div></div>
+        <div class="node-body">
+          <span class="node-index">08</span>
+          <span class="node-name"><i class="fa-solid fa-sliders tab-icon"></i>Settings</span>
+          <span class="node-desc">Console density, refresh &amp; session info</span>
+        </div>
+      </li>
+    </ol>
+    <p class="rail-note">⚠ Admin actions (role changes, suspensions, deletions) apply immediately and affect other users' access.</p>
+  </aside>
+
+  <!-- CENTER: Active panel -->
+  <section class="console" aria-label="Admin panel">
+
+    <div class="admin-hero">
+      <div>
+        <h1 id="panelTitle">Overview</h1>
+        <p class="text-muted mb-0" id="panelSubtitle">Snapshot of everything running on CYVERION right now.</p>
+      </div>
+      <div class="admin-hero-actions">
+        <button type="button" class="btn-ghost" id="refreshBtn"><i class="fa-solid fa-rotate"></i> Refresh</button>
+      </div>
+    </div>
+
+    <!-- OVERVIEW -->
+    <div class="admin-panel-section active" id="panel-overview">
+      <div class="kpi-grid" id="statsGrid">
+        <div class="kpi-card"><div class="kpi-icon"><i class="fa-solid fa-users"></i></div><div class="kpi-body"><span class="kpi-num">—</span><span class="kpi-label">Total users</span></div></div>
+        <div class="kpi-card"><div class="kpi-icon"><i class="fa-solid fa-user-shield"></i></div><div class="kpi-body"><span class="kpi-num">—</span><span class="kpi-label">Admins</span></div></div>
+        <div class="kpi-card"><div class="kpi-icon"><i class="fa-solid fa-user-plus"></i></div><div class="kpi-body"><span class="kpi-num">—</span><span class="kpi-label">New users (7d)</span></div></div>
+        <div class="kpi-card"><div class="kpi-icon"><i class="fa-solid fa-user-slash"></i></div><div class="kpi-body"><span class="kpi-num">—</span><span class="kpi-label">Suspended</span></div></div>
+        <div class="kpi-card"><div class="kpi-icon"><i class="fa-solid fa-magnifying-glass-chart"></i></div><div class="kpi-body"><span class="kpi-num">—</span><span class="kpi-label">Recon scans total</span></div></div>
+        <div class="kpi-card"><div class="kpi-icon"><i class="fa-solid fa-bolt"></i></div><div class="kpi-body"><span class="kpi-num">—</span><span class="kpi-label">Scans (7d)</span></div></div>
+        <div class="kpi-card"><div class="kpi-icon"><i class="fa-solid fa-spinner"></i></div><div class="kpi-body"><span class="kpi-num">—</span><span class="kpi-label">Module 2 running</span></div></div>
+        <div class="kpi-card"><div class="kpi-icon"><i class="fa-solid fa-satellite-dish"></i></div><div class="kpi-body"><span class="kpi-num">—</span><span class="kpi-label">Active scans now</span></div></div>
+      </div>
+
+      <div class="chart-row">
+        <div class="chart-card">
+          <h3>Signups — last 14 days</h3>
+          <div id="signupsChart"><p class="chart-empty">Loading...</p></div>
+        </div>
+        <div class="chart-card">
+          <h3>Scan activity — last 14 days</h3>
+          <div id="scansChart"><p class="chart-empty">Loading...</p></div>
+        </div>
+      </div>
+
+<div class="chart-card" style="margin-top:14px;">
+        <h3>Recon jobs by status</h3>
+        <div class="tag-list" id="statusTagList"><span class="tag">Loading...</span></div>
+      </div>
+    </div>
+
+    <!-- LIVE MONITOR -->
+    <div class="admin-panel-section" id="panel-monitor">
+      <div class="monitor-hero">
+        <div class="monitor-radar"><span class="monitor-radar-dot"></span></div>
+        <div class="monitor-hero-text">
+          <h3><span class="monitor-live-tag"><span class="status-dot done"></span> SYSTEM LIVE</span></h3>
+          <p>Streaming 24x7 platform activity — live counts, uptime and a rolling event feed.</p>
+        </div>
+        <div class="monitor-clock" id="monitorClock">--:--:--</div>
+      </div>
+
+      <div class="monitor-tick-grid" id="monitorTickGrid">
+        <div class="monitor-tick"><div class="mt-num" id="mtRunning">—</div><div class="mt-label">Running now</div></div>
+        <div class="monitor-tick"><div class="mt-num" id="mtQueued">—</div><div class="mt-label">Queued</div></div>
+        <div class="monitor-tick ok"><div class="mt-num" id="mtCompleted">—</div><div class="mt-label">Completed</div></div>
+        <div class="monitor-tick err"><div class="mt-num" id="mtFailed">—</div><div class="mt-label">Failed / errors</div></div>
+      </div>
+
+      <div class="monitor-tick-grid" id="monitorTickGrid2">
+        <div class="monitor-tick"><div class="mt-num" id="mtUptime">—</div><div class="mt-label">Server uptime</div></div>
+        <div class="monitor-tick"><div class="mt-num" id="mtTotal">—</div><div class="mt-label">Total jobs</div></div>
+        <div class="monitor-tick"><div class="mt-num" id="mtM2">—</div><div class="mt-label">Module 2 scans</div></div>
+        <div class="monitor-tick"><div class="mt-num" id="mtRecon">—</div><div class="mt-label">Recon scans</div></div>
+      </div>
+
+      <div class="monitor-feed" id="monitorFeed">
+        <h3>Live activity feed</h3>
+        <p class="section-note">Waiting for live stream...</p>
+      </div>
+    </div>
+
+    <!-- USERS -->
+    <div class="admin-panel-section" id="panel-users">
+      <div class="panel-toolbar">
+        <div class="toolbar-left">
+          <input type="search" id="userSearch" placeholder="Search by name, email or organization...">
+          <div class="filter-chip-row" id="userStatusFilter">
+            <span class="filter-chip active" data-status="all">All</span>
+            <span class="filter-chip" data-status="active">Active</span>
+            <span class="filter-chip" data-status="suspended">Suspended</span>
+          </div>
+        </div>
+        <div class="toolbar-right">
+          <div class="filter-chip-row" id="userRoleFilter"><span class="filter-chip active" data-role="all">All roles</span></div>
+          <button type="button" class="btn-mini" id="exportUsersBtn"><i class="fa-solid fa-download"></i> Export CSV</button>
+        </div>
+      </div>
+
+      <div class="bulk-bar" id="userBulkBar">
+        <span><span class="bulk-count" id="userBulkCount">0</span> selected</span>
+        <div class="bulk-actions">
+          <button type="button" class="btn-mini" id="bulkReinstateBtn"><i class="fa-solid fa-user-check"></i> Reinstate</button>
+          <button type="button" class="btn-mini" id="bulkSuspendBtn"><i class="fa-solid fa-user-slash"></i> Suspend</button>
+          <button type="button" class="btn-mini" id="bulkDeleteBtn"><i class="fa-solid fa-trash"></i> Delete</button>
+          <button type="button" class="btn-mini" id="bulkClearBtn">Clear</button>
+        </div>
+      </div>
+
+      <div id="usersTable" class="table-responsive">
+        <p class="section-note">Loading users...</p>
+      </div>
+      <div class="pagination-bar" id="usersPagination"></div>
+    </div>
+
+    <!-- SCANS -->
+    <div class="admin-panel-section" id="panel-scans">
+      <div class="panel-toolbar">
+        <div class="toolbar-left">
+          <input type="search" id="scanSearch" placeholder="Search by target or user email...">
+          <div class="filter-chip-row" id="scanTypeFilter">
+            <span class="filter-chip active" data-scan-type="all">All types</span>
+            <span class="filter-chip" data-scan-type="recon">Recon</span>
+            <span class="filter-chip" data-scan-type="module2">Module 2</span>
+          </div>
+        </div>
+        <div class="toolbar-right">
+          <div class="filter-chip-row" id="scanStatusFilter"><span class="filter-chip active" data-status="all">All statuses</span></div>
+          <button type="button" class="btn-mini" id="exportScansBtn"><i class="fa-solid fa-download"></i> Export CSV</button>
+        </div>
+      </div>
+      <div id="scansTable" class="table-responsive">
+        <p class="section-note">Loading scans...</p>
+      </div>
+      <div class="pagination-bar" id="scansPagination"></div>
+    </div>
+
+    <!-- ANALYTICS -->
+    <div class="admin-panel-section" id="panel-analytics">
+      <div class="chart-row">
+        <div class="chart-card">
+          <h3>Signups — last 30 days</h3>
+          <div id="signupsChart30"><p class="chart-empty">Loading...</p></div>
+        </div>
+        <div class="chart-card">
+          <h3>Scan activity — last 30 days</h3>
+          <div id="scansChart30"><p class="chart-empty">Loading...</p></div>
+        </div>
+      </div>
+      <div class="chart-row" style="margin-top:14px;">
+        <div class="chart-card">
+          <h3>Users by role</h3>
+          <div class="bar-list" id="roleBreakdown"><p class="chart-empty">Loading...</p></div>
+        </div>
+        <div class="chart-card">
+          <h3>Scan status distribution</h3>
+          <div class="bar-list" id="scanStatusBreakdown"><p class="chart-empty">Loading...</p></div>
+        </div>
+      </div>
+      <div class="chart-card" style="margin-top:14px;">
+        <h3>Most-scanned targets</h3>
+        <div id="topTargets"><p class="chart-empty">Loading...</p></div>
+      </div>
+    </div>
+
+<!-- AUDIT LOG -->
+    <div class="admin-panel-section" id="panel-audit">
+      <div class="panel-toolbar">
+        <div class="toolbar-left">
+          <input type="search" id="auditSearch" placeholder="Filter by action, actor, detail...">
+        </div>
+        <div class="toolbar-right">
+          <button type="button" class="btn-mini" id="auditRefreshBtn"><i class="fa-solid fa-rotate"></i> Refresh</button>
+        </div>
+      </div>
+      <div id="auditTable" class="table-responsive">
+        <p class="section-note">Loading audit log...</p>
+      </div>
+      <div class="pagination-bar" id="auditPagination"></div>
+    </div>
+
+    <!-- APPROVALS -->
+    <div class="admin-panel-section" id="panel-approvals">
+      <div class="panel-toolbar">
+        <div class="toolbar-left">
+          <span class="section-note"><strong>Scan Authorization Requests</strong> — Scans awaiting manual clearance.</span>
+        </div>
+        <div class="toolbar-right">
+          <button type="button" class="btn-mini" id="approvalsRefreshBtn"><i class="fa-solid fa-rotate"></i> Refresh Scans</button>
+        </div>
+      </div>
+      <div id="approvalsTable" class="table-responsive">
+        <p class="section-note">Loading pending scan approvals...</p>
+      </div>
+
+      <div class="panel-toolbar" style="margin-top: 32px; border-top: 1px solid rgba(255,255,255,0.08); padding-top: 20px;">
+        <div class="toolbar-left">
+          <span class="section-note"><strong>User Reactivation Appeals ("Request to Admin")</strong> — Suspended accounts requesting reinstatement.</span>
+        </div>
+        <div class="toolbar-right">
+          <button type="button" class="btn-mini" id="reactivationsRefreshBtn"><i class="fa-solid fa-rotate"></i> Refresh Appeals</button>
+        </div>
+      </div>
+      <div id="reactivationsTable" class="table-responsive">
+        <p class="section-note">Loading reactivation requests...</p>
+      </div>
+    </div>
+
+    <!-- SETTINGS -->
+    <div class="admin-panel-section" id="panel-settings">
+      <div class="settings-grid">
+        <div class="settings-card">
+          <h3>Console preferences</h3>
+          <div class="settings-row">
+            <div>
+              <div class="settings-row-label">Compact tables</div>
+              <div class="settings-row-desc">Tighter row spacing for scanning long lists.</div>
+            </div>
+            <label class="switch"><input type="checkbox" id="densityToggle"><span class="switch-slider"></span></label>
+          </div>
+          <div class="settings-row">
+            <div>
+              <div class="settings-row-label">Auto-refresh</div>
+              <div class="settings-row-desc">Reload the active panel's data automatically.</div>
+            </div>
+            <label class="switch"><input type="checkbox" id="autoRefreshToggle"><span class="switch-slider"></span></label>
+          </div>
+          <div class="settings-row">
+            <div class="settings-row-label">Refresh interval</div>
+            <select class="settings-select" id="refreshIntervalSelect">
+              <option value="15000">15s</option>
+              <option value="30000" selected>30s</option>
+              <option value="60000">60s</option>
+              <option value="120000">2m</option>
+            </select>
+          </div>
+          <div class="settings-row">
+            <div class="settings-row-label">Rows per page</div>
+            <select class="settings-select" id="pageSizeSelect">
+              <option value="10">10</option>
+              <option value="25" selected>25</option>
+              <option value="50">50</option>
+              <option value="100">100</option>
+            </select>
+          </div>
+          <div class="settings-row">
+            <div>
+              <div class="settings-row-label">Reset to defaults</div>
+              <div class="settings-row-desc">Clears saved console preferences on this device.</div>
+            </div>
+            <button type="button" class="btn-mini" id="resetSettingsBtn">Reset</button>
+          </div>
+        </div>
+
+<div class="settings-card">
+          <h3>Session</h3>
+          <div class="kv-row"><span>Name</span><span id="sessAdminName">—</span></div>
+          <div class="kv-row"><span>Email</span><span id="sessAdminEmail">—</span></div>
+          <div class="kv-row"><span>Role</span><span id="sessAdminRole">—</span></div>
+          <div class="kv-row"><span>Session started</span><span id="sessStarted">This browser tab</span></div>
+          <div class="kv-row"><span>Data source</span><span>Live API — no cached/demo data</span></div>
+        </div>
+
+        <div class="settings-card security-card">
+          <h3><i class="fa-solid fa-shield-halved"></i>Security &amp; Hardening</h3>
+
+          <div class="settings-row">
+            <div>
+              <div class="settings-row-label">Require 2FA on admin accounts</div>
+              <div class="settings-row-desc">Force admins to confirm a one-time code at sign-in.</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span class="settings-status-badge" id="sec2faStatus">off</span>
+              <label class="switch"><input type="checkbox" id="sec2faToggle"><span class="switch-slider"></span></label>
+            </div>
+          </div>
+
+          <div class="settings-row">
+            <div>
+              <div class="settings-row-label">Session timeout lock</div>
+              <div class="settings-row-desc">Auto sign-out after a period of inactivity.</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span class="settings-status-badge" id="secTimeoutStatus">off</span>
+              <label class="switch"><input type="checkbox" id="secTimeoutToggle"><span class="switch-slider"></span></label>
+            </div>
+          </div>
+
+          <div class="settings-row">
+            <div>
+              <div class="settings-row-label">Audit log retention</div>
+              <div class="settings-row-desc">How long platform activity + auth events are kept.</div>
+            </div>
+            <select class="settings-select" id="secAuditSelect">
+              <option value="30">30 days</option>
+              <option value="90" selected>90 days</option>
+              <option value="180">180 days</option>
+              <option value="365">1 year</option>
+            </select>
+          </div>
+
+          <div class="settings-row">
+            <div>
+              <div class="settings-row-label">Block brute-force login</div>
+              <div class="settings-row-desc">Rate-limit failed sign-in attempts by IP + account.</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span class="settings-status-badge" id="secBruteStatus">off</span>
+              <label class="switch"><input type="checkbox" id="secBruteToggle"><span class="switch-slider"></span></label>
+            </div>
+          </div>
+
+          <div class="settings-more-wrap">
+            <button type="button" class="btn-mini" id="secMoreBtn"><i class="fa-solid fa-shield"></i> More security features <span class="sec-more-caret" id="secMoreCaret">▾</span></button>
+          </div>
+
+          <div class="settings-more-panel" id="secMorePanel" hidden>
+            <div class="settings-row">
+              <div>
+                <div class="settings-row-label">Force strong passwords</div>
+                <div class="settings-row-desc">Reject weak passwords on registration &amp; password change.</div>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <span class="settings-status-badge" id="secStrongPwStatus">off</span>
+                <label class="switch"><input type="checkbox" id="secStrongPwToggle"><span class="switch-slider"></span></label>
+              </div>
+            </div>
+
+            <div class="settings-row">
+              <div>
+                <div class="settings-row-label">Notify on new admin login</div>
+                <div class="settings-row-desc">Flag/sign-in alerts when an admin authenticates.</div>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <span class="settings-status-badge" id="secNotifyLoginStatus">off</span>
+                <label class="switch"><input type="checkbox" id="secNotifyLoginToggle"><span class="switch-slider"></span></label>
+              </div>
+            </div>
+
+            <div class="settings-row">
+              <div>
+                <div class="settings-row-label">Encrypt stored reports</div>
+                <div class="settings-row-desc">Encrypt persisted scan reports at rest.</div>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <span class="settings-status-badge" id="secEncryptStatus">off</span>
+                <label class="switch"><input type="checkbox" id="secEncryptToggle"><span class="switch-slider"></span></label>
+              </div>
+            </div>
+
+            <div class="settings-row">
+              <div>
+                <div class="settings-row-label">Revoke all other sessions</div>
+                <div class="settings-row-desc">Invalidate every active token except this one.</div>
+              </div>
+              <button type="button" class="btn-mini" id="secRevokeBtn"><i class="fa-solid fa-key"></i> Revoke now</button>
+            </div>
+
+            <div class="settings-row">
+              <div>
+                <div class="settings-row-label">API access token</div>
+                <div class="settings-row-desc">Regenerate your personal API token.</div>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <span class="sec-token-chip" id="secApiToken">••••••••</span>
+                <button type="button" class="btn-mini" id="secRegenTokenBtn"><i class="fa-solid fa-arrows-rotate"></i> Regenerate</button>
+              </div>
+            </div>
+
+<p class="sec-note">⚡ Security hardening preferences are applied to future sessions and platform-wide policies. Changing them here records an audit event and updates the admin console instantly; live enforcement on the API is controlled by the backend security policy for this deployment.</p>
+          </div>
+        </div>
+
+        <div class="settings-card maintenance-card">
+          <h3><i class="fa-solid fa-tower-broadcast"></i>Maintenance &amp; Advanced Controls</h3>
+
+          <div class="settings-row">
+            <div>
+              <div class="settings-row-label">Maintenance mode</div>
+              <div class="settings-row-desc warn">When enabled, the platform is taken down and visitors see a maintenance page. Re-enter your admin password to unlock &amp; restore service.</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:10px;">
+              <span class="maint-status-flag live" id="maintStatus">● LIVE</span>
+              <label class="switch"><input type="checkbox" id="maintToggle"><span class="switch-slider"></span></label>
+            </div>
+          </div>
+
+          <div class="settings-row" id="maintPassRow" hidden>
+            <div>
+              <div class="settings-row-label">Admin password</div>
+              <div class="settings-row-desc">Required to enter or exit maintenance mode.</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <input type="password" class="maint-pass-input" id="maintPass" placeholder="••••••••" autocomplete="off">
+              <button type="button" class="btn-mini" id="maintConfirmBtn">Confirm</button>
+            </div>
+          </div>
+
+          <div class="settings-banner" id="maintBanner" hidden>
+            <i class="fa-solid fa-triangle-exclamation"></i> <span id="maintBannerText"></span>
+          </div>
+
+          <div class="settings-more-wrap">
+            <button type="button" class="btn-mini" id="advMoreBtn"><i class="fa-solid fa-sliders"></i> More advanced settings <span class="sec-more-caret" id="advMoreCaret">▾</span></button>
+          </div>
+
+          <div class="settings-more-panel" id="advMorePanel" hidden>
+            <div class="settings-row">
+              <div>
+                <div class="settings-row-label"><i class="fa-solid fa-database adv-feature-i"></i>Auto backup database</div>
+                <div class="settings-row-desc">Schedule periodic backups of users, reports &amp; audit logs.</div>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <span class="settings-status-badge" id="advBackupStatus">off</span>
+                <label class="switch"><input type="checkbox" id="advBackupToggle"><span class="switch-slider"></span></label>
+              </div>
+            </div>
+
+            <div class="settings-row">
+              <div>
+                <div class="settings-row-label"><i class="fa-solid fa-clock adv-feature-i"></i>Backup schedule</div>
+                <div class="settings-row-desc">How often an automatic backup is taken.</div>
+              </div>
+              <select class="settings-select" id="advBackupSchedule">
+                <option value="daily">Daily</option>
+                <option value="weekly" selected>Weekly</option>
+                <option value="monthly">Monthly</option>
+              </select>
+            </div>
+
+            <div class="settings-row">
+              <div>
+                <div class="settings-row-label"><i class="fa-solid fa-gauge-high adv-feature-i"></i>Rate limiting</div>
+                <div class="settings-row-desc">Global API request throttling to protect the backend.</div>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <span class="settings-status-badge" id="advRateStatus">off</span>
+                <label class="switch"><input type="checkbox" id="advRateToggle"><span class="switch-slider"></span></label>
+              </div>
+            </div>
+
+            <div class="settings-row">
+              <div>
+                <div class="settings-row-label"><i class="fa-solid fa-fire adv-feature-i"></i>Auto-scan approval</div>
+                <div class="settings-row-desc">Require admin approval before active scans run.</div>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <span class="settings-status-badge" id="advApprovalStatus">off</span>
+                <label class="switch"><input type="checkbox" id="advApprovalToggle"><span class="switch-slider"></span></label>
+              </div>
+            </div>
+
+            <div class="settings-row">
+              <div>
+                <div class="settings-row-label"><i class="fa-solid fa-bell adv-feature-i"></i>Email alerts</div>
+                <div class="settings-row-desc">Send scan-completion &amp; critical-finding alerts.</div>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <span class="settings-status-badge" id="advEmailStatus">off</span>
+                <label class="switch"><input type="checkbox" id="advEmailToggle"><span class="switch-slider"></span></label>
+              </div>
+            </div>
+
+            <div class="settings-row">
+              <div>
+                <div class="settings-row-label"><i class="fa-solid fa-rotate adv-feature-i"></i>Auto video-log retention</div>
+                <div class="settings-row-desc">Keep session recordings for a fixed period.</div>
+              </div>
+              <select class="settings-select" id="advVideoRetention">
+                <option value="7">7 days</option>
+                <option value="30" selected>30 days</option>
+                <option value="90">90 days</option>
+              </select>
+            </div>
+
+            <div class="settings-row">
+              <div>
+                <div class="settings-row-label"><i class="fa-solid fa-lock adv-feature-i"></i>Lock scan config</div>
+                <div class="settings-row-desc">Prevent non-admins from changing scan parameters.</div>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <span class="settings-status-badge" id="advLockCfgStatus">off</span>
+                <label class="switch"><input type="checkbox" id="advLockCfgToggle"><span class="switch-slider"></span></label>
+              </div>
+            </div>
+
+            <div class="settings-row">
+              <div>
+                <div class="settings-row-label"><i class="fa-solid fa-flag adv-feature-i"></i>Compliance mode</div>
+                <div class="settings-row-desc">Enforce audit-friendly defaults for regulated teams.</div>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <span class="settings-status-badge" id="advComplianceStatus">off</span>
+                <label class="switch"><input type="checkbox" id="advComplianceToggle"><span class="switch-slider"></span></label>
+              </div>
+            </div>
+
+            <div class="settings-row">
+              <div>
+                <div class="settings-row-label"><i class="fa-solid fa-cloud-arrow-up adv-feature-i"></i>Cloud sync</div>
+                <div class="settings-row-desc">Push reports &amp; audit events to connected cloud storage.</div>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <span class="settings-status-badge" id="advCloudStatus">off</span>
+                <label class="switch"><input type="checkbox" id="advCloudToggle"><span class="switch-slider"></span></label>
+              </div>
+            </div>
+
+            <div class="settings-row">
+              <div>
+                <div class="settings-row-label"><i class="fa-solid fa-user-shield adv-feature-i"></i>Restrict admin creation</div>
+                <div class="settings-row-desc">Only senior admins may promote users to admin.</div>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <span class="settings-status-badge" id="advRestrictAdminStatus">off</span>
+                <label class="switch"><input type="checkbox" id="advRestrictAdminToggle"><span class="switch-slider"></span></label>
+              </div>
+            </div>
+
+            <div class="settings-row">
+              <div>
+                <div class="settings-row-label"><i class="fa-solid fa-broom adv-feature-i"></i>Clear cached reports</div>
+                <div class="settings-row-desc">Purge temporary report caches across the platform.</div>
+              </div>
+              <button type="button" class="btn-mini" id="advClearCacheBtn"><i class="fa-solid fa-broom"></i> Clear now</button>
+            </div>
+
+            <div class="settings-row">
+              <div>
+                <div class="settings-row-label"><i class="fa-solid fa-wrench adv-feature-i"></i>Run integrity check</div>
+                <div class="settings-row-desc">Verify backend modules &amp; data integrity.</div>
+              </div>
+              <button type="button" class="btn-mini" id="advIntegrityBtn"><i class="fa-solid fa-stethoscope"></i> Run check</button>
+            </div>
+
+            <p class="sec-note">🛠️ Advanced &amp; maintenance controls affect the whole platform and are persisted as admin preferences. Maintenance mode takes the project down behind a password-protected gate until an admin re-authenticates to restore service.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </section>
+
+  <!-- RIGHT: Quick glance -->
+  <aside class="findings-panel report-panel glass-panel" aria-label="Admin quick glance">
+    <div class="findings-header report-header-row">
+      <h2>📡 Live Snapshot</h2>
+    </div>
+    <div class="history-section">
+      <div class="history-header">
+        <h3>Recent Signups</h3>
+        <p class="section-note">Newest accounts first.</p>
+      </div>
+      <ul class="quick-list" id="recentUsersList"><li class="section-note">Loading...</li></ul>
+    </div>
+    <div class="history-section" style="margin-top:18px;">
+      <div class="history-header">
+        <h3>Recent Scans</h3>
+        <p class="section-note">Across all users.</p>
+      </div>
+      <ul class="quick-list" id="recentScansList"><li class="section-note">Loading...</li></ul>
+    </div>
+  </aside>
+
+</main>
+
+<!-- ================= Drawer (user / scan detail) ================= -->
+<div class="drawer-overlay" id="drawerOverlay">
+  <div class="drawer" id="drawer" role="dialog" aria-modal="true">
+    <button type="button" class="drawer-close" id="drawerClose"><i class="fa-solid fa-xmark"></i></button>
+    <div id="drawerContent"></div>
+  </div>
+</div>
+
+<!-- ================= Confirm modal ================= -->
+<div class="confirm-overlay" id="confirmOverlay">
+  <div class="confirm-box">
+    <h3 id="confirmTitle">Are you sure?</h3>
+    <p id="confirmMessage"></p>
+    <div class="confirm-actions">
+      <button type="button" class="btn-mini" id="confirmCancelBtn">Cancel</button>
+      <button type="button" class="btn-mini primary" id="confirmOkBtn">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= Toasts ================= -->
+<div class="toast-stack" id="toastStack"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="js/cyber-bg.js"></script>
+<script src="js/activity-logger.js"></script>
+<script src="js/theme.js"></script>
+<script src="js/role-router.js"></script>
+<script src="js/admin.js?v=3"></script>
+</body>
+</html>

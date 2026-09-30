@@ -1,0 +1,765 @@
+/* ===========================================
+   CYVERION – RED & BLACK LOGIN CSS
+===========================================*/
+
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;800;900&family=Poppins:wght@300;400;500;600&family=JetBrains+Mono:wght@400;600&display=swap');
+
+/* ===========================
+   RESET
+=========================== */
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Poppins', sans-serif;
+    scroll-behavior: smooth;
+}
+
+/* ===========================
+   ROOT TOKENS
+=========================== */
+
+:root {
+    --crimson:      #ff1745f3;
+    --crimson-deep: #ec1111;
+    --crimson-glow: rgba(255,23,68,0.30);
+    --crimson-dim:  rgba(255,23,68,0.10);
+    --ember:        #FF6D00;
+    --obsidian:     #060606;
+    --carbon:       #111111;
+    --graphite:     #1A1A1A;
+    --text:         #F0F0F0;
+    --text-muted:   #888888;
+}
+
+/* ===========================
+   BODY
+=========================== */
+
+body {
+    background: var(--obsidian);
+    overflow-x: hidden;
+    color: var(--text);
+    min-height: 100vh;
+    position: relative;
+}
+
+/* ===========================
+   BACKGROUND – RED GLOWS
+=========================== */
+
+body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    background:
+        radial-gradient(ellipse 80% 60% at 10% 5%,  rgba(255,23,68,0.18) 0%, transparent 55%),
+        radial-gradient(ellipse 70% 50% at 90% 95%, rgba(183,28,28,0.20) 0%, transparent 55%),
+        radial-gradient(ellipse 40% 30% at 50% 50%, rgba(255,109,0,0.05) 0%, transparent 60%),
+        var(--obsidian);
+    z-index: -5;
+}
+
+/* Grid */
+.grid {
+    position: fixed;
+    width: 100%;
+    height: 100%;
+    top: 0; left: 0;
+    background-image:
+        linear-gradient(rgba(255,23,68,0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,23,68,0.04) 1px, transparent 1px);
+    background-size: 44px 44px;
+    animation: gridMove 10s linear infinite;
+    z-index: -4;
+}
+
+@keyframes gridMove {
+    from { transform: translateY(0); }
+    to   { transform: translateY(44px); }
+}
+
+/* ===========================
+   PARTICLES
+=========================== */
+
+#particles {
+    position: fixed;
+    width: 100%; height: 100%;
+    top: 0; left: 0;
+    pointer-events: none;
+    z-index: -3;
+}
+
+/* ===========================
+   NAVBAR
+=========================== */
+
+header {
+    position: fixed;
+    top: 0;
+    width: 100%;
+    padding: 20px 7%;
+    backdrop-filter: blur(24px);
+    -webkit-backdrop-filter: blur(24px);
+    background: rgba(6,6,6,0.55);
+    border-bottom: 1px solid rgba(255,23,68,0.14);
+    z-index: 999;
+    transition: all 0.4s;
+}
+
+nav {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.logo {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.logo-circle {
+    width: 16px; height: 16px;
+    border-radius: 50%;
+    background: var(--crimson);
+    box-shadow:
+        0 0 12px var(--crimson),
+        0 0 30px var(--crimson),
+        0 0 60px rgba(255,23,68,0.4);
+    animation: logoPulse 2s ease-in-out infinite;
+    flex-shrink: 0;
+}
+
+@keyframes logoPulse {
+    0%, 100% {
+        transform: scale(1);
+        box-shadow: 0 0 12px var(--crimson), 0 0 30px var(--crimson), 0 0 60px rgba(255,23,68,0.4);
+    }
+    50% {
+        transform: scale(1.25);
+        box-shadow: 0 0 20px var(--crimson), 0 0 50px var(--crimson), 0 0 90px rgba(255,23,68,0.6);
+    }
+}
+
+.logo h2 {
+    font-family: 'Orbitron', sans-serif;
+    letter-spacing: 5px;
+    font-size: 24px;
+    background: linear-gradient(135deg, #fff 30%, var(--crimson) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+
+nav ul {
+    display: flex;
+    list-style: none;
+    gap: 38px;
+}
+
+nav ul li a {
+    text-decoration: none;
+    color: var(--text-muted);
+    transition: 0.3s;
+    font-size: 14px;
+    position: relative;
+}
+
+nav ul li a::after {
+    content: '';
+    position: absolute;
+    width: 0; left: 0; bottom: -6px;
+    height: 2px;
+    background: var(--crimson);
+    box-shadow: 0 0 8px var(--crimson);
+    transition: 0.35s;
+}
+
+nav ul li a:hover::after { width: 100%; }
+nav ul li a:hover { color: var(--crimson); }
+
+/* ===========================
+   LOGIN SECTION
+=========================== */
+
+.login-container {
+    min-height: 100vh;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 140px 7% 80px;
+    gap: 80px;
+}
+
+/* ===========================
+   LEFT PANEL
+=========================== */
+
+.left-panel { width: 50%; }
+
+.left-panel h4 {
+    color: var(--crimson);
+    letter-spacing: 5px;
+    margin-bottom: 16px;
+    font-weight: 600;
+    font-size: 13px;
+    font-family: 'JetBrains Mono', monospace;
+    text-shadow: 0 0 16px var(--crimson-glow);
+    border-left: 3px solid var(--crimson);
+    padding-left: 14px;
+}
+
+.left-panel h1 {
+    font-size: 72px;
+    font-family: 'Orbitron', sans-serif;
+    line-height: 80px;
+    margin-bottom: 30px;
+    background: linear-gradient(160deg, #ffffff 40%, var(--crimson) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    text-shadow: none;
+}
+
+.left-panel p {
+    font-size: 17px;
+    color: var(--text-muted);
+    line-height: 34px;
+    margin-bottom: 40px;
+}
+
+/* Feature List */
+.features {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+}
+
+.features div {
+    background: rgba(255,23,68,0.05);
+    padding: 18px;
+    border-radius: 16px;
+    border: 1px solid rgba(255,23,68,0.14);
+    transition: 0.35s;
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.features div:hover {
+    transform: translateY(-8px);
+    border-color: rgba(255,23,68,0.40);
+    box-shadow: 0 0 25px rgba(255,23,68,0.18), 0 10px 30px rgba(0,0,0,0.4);
+}
+
+.features i {
+    margin-right: 12px;
+    color: var(--crimson);
+    text-shadow: 0 0 12px var(--crimson-glow);
+}
+
+/* ===========================
+   LOGIN CARD – 3D GLASS
+=========================== */
+
+.login-card {
+    width: 430px;
+    background: rgba(17,17,17,0.85);
+    border: 1px solid rgba(255,23,68,0.22);
+    backdrop-filter: blur(24px);
+    -webkit-backdrop-filter: blur(24px);
+    padding: 44px;
+    border-radius: 26px;
+    box-shadow:
+        0 0 50px rgba(255,23,68,0.12),
+        0 30px 70px rgba(0,0,0,0.7),
+        inset 0 0 40px rgba(255,23,68,0.04);
+    position: relative;
+    overflow: hidden;
+    transition: box-shadow 0.4s, border-color 0.4s;
+}
+
+.login-card:hover {
+    border-color: rgba(255,23,68,0.45);
+    box-shadow:
+        0 0 70px rgba(255,23,68,0.25),
+        0 0 140px rgba(255,23,68,0.10),
+        0 30px 70px rgba(0,0,0,0.7),
+        inset 0 0 60px rgba(255,23,68,0.06);
+}
+
+/* Top right glow accent */
+.login-card::after {
+    content: '';
+    position: absolute;
+    top: 0; right: 0;
+    width: 120px; height: 120px;
+    background: radial-gradient(circle at top right, rgba(255,23,68,0.18), transparent 70%);
+    border-radius: 0 26px 0 0;
+    pointer-events: none;
+}
+
+/* Static shine accent (no motion) */
+.login-card::before {
+    content: "";
+    position: absolute;
+    top: -160%; left: -50%;
+    width: 200%; height: 260%;
+    background: linear-gradient(
+        120deg,
+        transparent,
+        rgba(255,23,68,0.07),
+        rgba(255,255,255,0.05),
+        transparent
+    );
+    transform: rotate(25deg);
+    pointer-events: none;
+    z-index: 1;
+}
+
+/* Card Header */
+.card-header {
+    text-align: center;
+    margin-bottom: 36px;
+    position: relative;
+    z-index: 2;
+}
+
+.card-header h2 {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 34px;
+    margin-bottom: 8px;
+    background: linear-gradient(135deg, #fff, var(--crimson));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+
+.card-header p { color: var(--text-muted); font-size: 14px; }
+
+/* ===========================
+   INPUT BOXES
+=========================== */
+
+.input-box {
+    position: relative;
+    margin-bottom: 22px;
+    z-index: 2;
+}
+
+.input-box input {
+    width: 100%;
+    padding: 16px 50px;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,23,68,0.15);
+    border-radius: 14px;
+    color: var(--text);
+    font-size: 15px;
+    outline: none;
+    transition: 0.35s;
+}
+
+.input-box input::placeholder { color: #555; }
+
+.input-box input:focus {
+    border-color: var(--crimson);
+    background: rgba(255,23,68,0.05);
+    box-shadow: 0 0 0 3px var(--crimson-dim), 0 0 20px rgba(255,23,68,0.15);
+}
+
+.input-box i:first-child {
+    position: absolute;
+    left: 18px; top: 50%;
+    transform: translateY(-50%);
+    color: var(--crimson);
+    font-size: 16px;
+    text-shadow: 0 0 10px var(--crimson-glow);
+    z-index: 3;
+}
+
+.eye {
+    position: absolute;
+    right: 18px; top: 50%;
+    transform: translateY(-50%);
+    cursor: pointer;
+    color: #444;
+    transition: 0.3s;
+    z-index: 3;
+}
+.eye:hover { color: var(--crimson); }
+
+/* ===========================
+   OPTIONS
+=========================== */
+
+.options {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 28px;
+    font-size: 14px;
+    position: relative;
+    z-index: 2;
+}
+
+.options label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    color: var(--text-muted);
+}
+
+.options input { accent-color: var(--crimson); }
+
+.options a {
+    color: var(--crimson);
+    text-decoration: none;
+    transition: 0.3s;
+    font-size: 13px;
+}
+.options a:hover { text-shadow: 0 0 10px var(--crimson-glow); text-decoration: underline; }
+
+/* ===========================
+   LOGIN BUTTON – GLOWING RED
+=========================== */
+
+.login-btn {
+    width: 100%;
+    padding: 16px;
+    border: none;
+    border-radius: 14px;
+    background: linear-gradient(135deg, var(--crimson), var(--crimson-deep));
+    color: #fff;
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    cursor: pointer;
+    transition: 0.35s;
+    box-shadow: 0 4px 24px rgba(255,23,68,0.35);
+    position: relative;
+    z-index: 2;
+    font-family: 'Orbitron', sans-serif;
+    /* Always visible by default — GSAP animates in but must not hide permanently */
+    opacity: 1;
+    visibility: visible;
+}
+
+.login-btn:hover {
+    transform: translateY(-4px);
+    box-shadow:
+        0 0 30px var(--crimson),
+        0 0 70px rgba(255,23,68,0.40),
+        0 10px 30px rgba(255,23,68,0.25);
+}
+
+/* ===========================
+   DIVIDER
+=========================== */
+
+.divider {
+    display: flex;
+    align-items: center;
+    margin: 28px 0;
+    position: relative;
+    z-index: 2;
+}
+.divider::before,
+.divider::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: rgba(255,255,255,0.08);
+}
+.divider span {
+    padding: 0 18px;
+    color: #444;
+    font-size: 13px;
+}
+
+/* ===========================
+   GOOGLE BUTTON
+=========================== */
+
+.google-btn {
+    width: 100%;
+    padding: 15px;
+    border-radius: 14px;
+    background: transparent;
+    border: 1px solid rgba(255,255,255,0.10);
+    color: var(--text);
+    cursor: pointer;
+    font-size: 15px;
+    transition: 0.35s;
+    position: relative;
+    z-index: 2;
+}
+.google-btn i { margin-right: 10px; color: #EA4335; }
+.google-btn:hover {
+    background: rgba(255,255,255,0.04);
+    border-color: rgba(255,23,68,0.35);
+    box-shadow: 0 0 20px rgba(255,23,68,0.12);
+}
+
+/* ===========================
+   REGISTER LINK
+=========================== */
+
+.register-link {
+    margin-top: 28px;
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 14px;
+    position: relative;
+    z-index: 2;
+}
+.register-link a {
+    color: var(--crimson);
+    font-weight: 600;
+    text-decoration: none;
+}
+.register-link a:hover {
+    text-shadow: 0 0 10px var(--crimson-glow);
+    text-decoration: underline;
+}
+
+/* ===========================
+   FOOTER
+=========================== */
+
+footer {
+    text-align: center;
+    padding: 30px;
+    margin-top: 50px;
+    border-top: 1px solid rgba(255,23,68,0.10);
+    color: #333;
+    background: rgba(6,6,6,0.5);
+    font-size: 13px;
+    font-family: 'JetBrains Mono', monospace;
+    letter-spacing: 0.04em;
+}
+
+/* ===========================
+   SCROLLBAR
+=========================== */
+
+::-webkit-scrollbar { width: 5px; }
+::-webkit-scrollbar-track { background: var(--obsidian); }
+::-webkit-scrollbar-thumb { background: var(--crimson-deep); border-radius: 30px; }
+
+/* ===========================
+   RESPONSIVE
+=========================== */
+
+@media (max-width: 1100px) {
+    .login-container {
+        flex-direction: column;
+        padding-top: 150px;
+        text-align: center;
+    }
+    .left-panel { width: 100%; }
+    .features { grid-template-columns: repeat(2, 1fr); }
+    .login-card { width: 100%; max-width: 500px; }
+    .left-panel h4 { border-left: none; padding-left: 0; text-align: center; display: block; }
+}
+
+@media (max-width: 600px) {
+    .left-panel h1 { font-size: 48px; line-height: 58px; }
+    nav ul { gap: 20px; }
+    .login-card { padding: 30px 22px; }
+}
+
+/* ===========================
+   MOCK GOOGLE SIGN-IN MODAL
+=========================== */
+
+.mock-google-modal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background: rgba(0, 0, 0, 0.75);
+    backdrop-filter: blur(10px);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 10000;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s ease;
+}
+
+.mock-google-modal.active {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+.mock-google-card {
+    background: #ffffff;
+    color: #202124;
+    width: 100%;
+    max-width: 450px;
+    border-radius: 16px;
+    box-shadow: 0 4px 25px rgba(0, 0, 0, 0.3);
+    padding: 36px 40px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    transform: scale(0.9);
+    transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.mock-google-modal.active .mock-google-card {
+    transform: scale(1);
+}
+
+.mock-google-header {
+    text-align: center;
+    margin-bottom: 25px;
+}
+
+.google-logo {
+    display: block;
+    margin: 0 auto 16px;
+}
+
+.mock-google-header h3 {
+    font-size: 24px;
+    font-weight: 400;
+    margin: 0 0 8px;
+    color: #202124;
+}
+
+.mock-subtitle {
+    font-size: 16px;
+    color: #5f6368;
+    margin: 0;
+}
+
+.mock-subtitle span {
+    font-weight: 600;
+    color: #FF1744;
+}
+
+.mock-google-body {
+    margin-bottom: 25px;
+}
+
+.mock-account-list {
+    border: 1px solid #dadce0;
+    border-radius: 8px;
+    overflow: hidden;
+    margin-bottom: 15px;
+}
+
+.mock-account-item {
+    display: flex;
+    align-items: center;
+    padding: 12px 16px;
+    border-bottom: 1px solid #dadce0;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+}
+
+.mock-account-item:last-child {
+    border-bottom: none;
+}
+
+.mock-account-item:hover {
+    background-color: #f7f8f9;
+}
+
+.account-avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    color: white;
+    font-weight: bold;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    margin-right: 12px;
+}
+
+.account-details {
+    flex-grow: 1;
+    display: flex;
+    flex-direction: column;
+    text-align: left;
+}
+
+.account-name {
+    font-size: 14px;
+    font-weight: 500;
+    color: #3c4043;
+}
+
+.account-email {
+    font-size: 12px;
+    color: #5f6368;
+}
+
+.account-badge {
+    font-size: 11px;
+    padding: 3px 8px;
+    background-color: #f1f3f4;
+    color: #5f6368;
+    border-radius: 12px;
+    font-weight: 600;
+}
+
+.mock-use-another {
+    display: flex;
+    align-items: center;
+    padding: 12px 16px;
+    cursor: pointer;
+    font-size: 14px;
+    color: #1a73e8;
+    transition: background-color 0.2s ease;
+    border: 1px dashed #dadce0;
+    border-radius: 8px;
+}
+
+.mock-use-another:hover {
+    background-color: #f7f8f9;
+}
+
+.mock-use-another i {
+    margin-right: 12px;
+    font-size: 16px;
+}
+
+.mock-google-footer {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+}
+
+.footer-left {
+    font-size: 12px;
+    color: #5f6368;
+    line-height: 1.4;
+    text-align: center;
+}
+
+.mock-cancel-btn {
+    width: 100%;
+    padding: 10px;
+    border-radius: 8px;
+    border: 1px solid #dadce0;
+    background: transparent;
+    color: #5f6368;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.mock-cancel-btn:hover {
+    background-color: #f7f8f9;
+    border-color: #c3c4c6;
+    color: #202124;
+}

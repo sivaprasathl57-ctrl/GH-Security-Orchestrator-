@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="CYVERION Module 2 — Active Vulnerability Agents. Real-time, live-target testing agents for XSS, SQL Injection, CSRF, IDOR, Path Traversal, Auth/Authz, SSRF, Upload, and Security Misconfiguration.">
+<title>CYVERION — Module 2: Active Vulnerability Agents</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800;900&family=Poppins:wght@300;400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<!-- Icons -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/recon.css">
+<link rel="stylesheet" href="css/module2.css">
+<script src="js/auth-guard.js"></script>
+<script>AuthGuard.enforceRole(['penetration tester', 'pentester', 'developer', 'security analyst', 'student', 'admin', 'administrator', 'user']);</script>
+</head>
+<body>
+
+<div class="grid"></div>
+<div id="particles"></div>
+
+<div class="scanlines" aria-hidden="true"></div>
+
+<!-- ================= NAVBAR ================= -->
+<header class="topbar glass-header">
+  <nav class="navbar w-100 d-flex align-items-center justify-content-between">
+    <div class="brand">
+      <span class="brand-mark">◆</span>
+      <div class="brand-text">
+        <span class="brand-name">CYVERION</span>
+        <span class="brand-sub">Module 2 — Active Vulnerability Agents</span>
+      </div>
+    </div>
+    <ul class="topnav">
+      <li><a href="index.html">Home</a></li>
+      <li><a href="about.html">About</a></li>
+      <li id="navLoginLink"><a href="login.html">Login</a></li>
+      <li id="navRegisterLink"><a href="register.html">Register</a></li>
+      <li><a href="recon.html">Recon</a></li>
+      <li><a href="module2.html" class="active">Module 2</a></li>
+      <li><a href="developer.html">Developer</a></li>
+      <li><a href="github-publish.html?origin=module2.html" id="navGithubHubLink"><i class="fa-brands fa-github me-1"></i>GitHub Hub</a></li>
+      <li id="adminLink" style="display:none"><a href="admin.html">Admin</a></li>
+      <li><a href="#" id="logoutLink">Logout</a></li>
+    </ul>
+    <div class="d-flex align-items-center gap-2">
+      <button type="button" id="oneClickPushTopBtn" class="btn-launch" disabled style="padding:6px 14px; font-size:11.5px; background:linear-gradient(90deg, #444c56, #2d333b); border:1px solid rgba(255,255,255,0.1); box-shadow:none; display:flex; align-items:center; gap:6px; cursor:not-allowed; opacity:0.5; color:#8b9bb4; transition:all 0.3s ease;" title="Please upload a project folder, run Module 2 scan, and auto-fix any vulnerabilities before pushing to GitHub">
+        <i class="fa-brands fa-github"></i> ⚡ 1-Click Push
+      </button>
+      <button type="button" id="reviewPushTopBtn" class="btn-ghost" disabled style="padding:6px 14px; font-size:11.5px; border:1px solid rgba(0,243,255,0.25); color:#8b9bb4; display:flex; align-items:center; gap:6px; cursor:not-allowed; opacity:0.5; transition:all 0.3s ease;" title="Please upload a project folder, run Module 2 scan, and auto-fix any vulnerabilities before pushing to GitHub">
+        <i class="fa-solid fa-sliders"></i> Review &amp; Push
+      </button>
+      <div class="theme-switch" id="themeSwitch" title="Switch console theme">
+        <button type="button" class="theme-btn" data-theme-btn="classic"><i class="fa-solid fa-sliders"></i></button>
+        <button type="button" class="theme-btn" data-theme-btn="hacker"><i class="fa-solid fa-terminal"></i></button>
+        <button type="button" class="theme-btn" data-theme-btn="ceo"><i class="fa-solid fa-briefcase"></i></button>
+      </div>
+      <div class="topbar-status" id="pipelineStatus">
+        <span class="status-dot idle" id="statusDot"></span>
+        <span id="statusLabel" class="font-mono">Idle — awaiting target</span>
+      </div>
+    </div>
+  </nav>
+</header>
+
+<main class="layout">
+
+  <!-- LEFT: Agent constellation -->
+  <aside class="agent-rail glass-panel" aria-label="Agent pipeline">
+    <div class="rail-line" id="railLine">
+      <div class="rail-line-glow"></div>
+    </div>
+    <div class="rail-header">
+      <span class="rail-header-icon">◈</span>
+      <span>Active Agents</span>
+    </div>
+    <ol class="agent-list" id="agentList">
+      <li class="agent-node" data-agent="mapper">
+        <div class="node-dot"><div class="node-dot-inner"></div></div>
+        <div class="node-body">
+          <span class="node-index">00</span>
+          <span class="node-name">Target Mapper</span>
+          <span class="node-desc">Crawls the live site for real forms &amp; params</span>
+        </div>
+      </li>
+      <li class="agent-node" data-agent="xss">
+        <div class="node-dot"><div class="node-dot-inner"></div></div>
+        <div class="node-body">
+          <span class="node-index">01</span>
+          <span class="node-name">XSS Agent</span>
+          <span class="node-desc">Reflected XSS — 8 technique families</span>
+        </div>
+      </li>
+      <li class="agent-node" data-agent="sqli">
+        <div class="node-dot"><div class="node-dot-inner"></div></div>
+        <div class="node-body">
+          <span class="node-index">02</span>
+          <span class="node-name">SQL Injection Agent</span>
+          <span class="node-desc">Error-based, boolean-blind, time-blind</span>
+        </div>
+      </li>
+      <li class="agent-node" data-agent="csrf">
+        <div class="node-dot"><div class="node-dot-inner"></div></div>
+        <div class="node-body">
+          <span class="node-index">03</span>
+          <span class="node-name">CSRF Agent</span>
+          <span class="node-desc">Missing tokens &amp; cookie SameSite</span>
+        </div>
+      </li>
+      <li class="agent-node" data-agent="idor">
+        <div class="node-dot"><div class="node-dot-inner"></div></div>
+        <div class="node-body">
+          <span class="node-index">04</span>
+          <span class="node-name">IDOR Agent</span>
+          <span class="node-desc">Object reference tampering</span>
+        </div>
+      </li>
+      <li class="agent-node" data-agent="path_traversal">
+        <div class="node-dot"><div class="node-dot-inner"></div></div>
+        <div class="node-body">
+          <span class="node-index">05</span>
+          <span class="node-name">Path Traversal Agent</span>
+          <span class="node-desc">../../etc/passwd style LFI payloads</span>
+        </div>
+      </li>
+      <li class="agent-node" data-agent="auth">
+        <div class="node-dot"><div class="node-dot-inner"></div></div>
+        <div class="node-body">
+          <span class="node-index">06</span>
+          <span class="node-name">Auth &amp; Authz Agent</span>
+          <span class="node-desc">Cookies, JWT, exposed admin paths, enum</span>
+        </div>
+      </li>
+      <li class="agent-node" data-agent="ssrf_upload">
+        <div class="node-dot"><div class="node-dot-inner"></div></div>
+        <div class="node-body">
+          <span class="node-index">07</span>
+          <span class="node-name">SSRF &amp; Upload Agent</span>
+          <span class="node-desc">Internal-target SSRF, unrestricted upload</span>
+        </div>
+      </li>
+      <li class="agent-node" data-agent="misconfig">
+        <div class="node-dot"><div class="node-dot-inner"></div></div>
+        <div class="node-body">
+          <span class="node-index">08</span>
+          <span class="node-name">Misconfiguration Agent</span>
+          <span class="node-desc">Headers, exposed files, CORS, methods</span>
+        </div>
+      </li>
+    </ol>
+    <p class="rail-note">⚠ Active testing — only scan targets you own or are explicitly authorized to test.</p>
+  </aside>
+
+  <!-- CENTER: Console -->
+  <section class="console" aria-label="Scan console">
+    <form id="module2Form" class="scan-form glass-card">
+      <div class="form-glow"></div>
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; padding: 8px 14px; background: rgba(0, 243, 255, 0.06); border: 1px solid rgba(0, 243, 255, 0.25); border-radius: 8px; font-size: 12px;">
+        <span style="color: #00f3ff; font-weight: 600; display: flex; align-items: center; gap: 8px;">
+          <i class="fa-solid fa-brain"></i> CYVERION Trained AI Engine: <span id="aiModelStatusText" style="color: #00ff80;">Active (100% Offline · No API Key Needed)</span>
+        </span>
+        <span id="aiModelClassesBadge" style="background: rgba(0, 255, 128, 0.12); border: 1px solid rgba(0, 255, 128, 0.35); color: #00ff80; padding: 2px 10px; border-radius: 12px; font-size: 11px; font-weight: 600;">11 VAPT Classes Loaded</span>
+      </div>
+      <div class="field-group">
+        <label for="targetInput">Target URL <span class="optional">(optional if you upload a project folder below)</span></label>
+        <input type="text" id="targetInput" name="target" placeholder="https://your-authorized-target.com">
+        <span class="input-error-tip" id="targetErrorTip"></span>
+      </div>
+
+      <div class="field-group">
+        <label>Project folder <span class="optional">(optional — get exact file/line + suggested fix for each finding)</span></label>
+        <div class="dropzone" id="dropzone">
+          <input type="file" id="folderInput" webkitdirectory directory multiple hidden>
+          <input type="file" id="fileInput" multiple hidden>
+          <div class="dropzone-inner">
+            <span class="dropzone-icon">⌁</span>
+            <span class="dropzone-text">Drop a folder or click to select source code to scan</span>
+            <div class="dropzone-buttons">
+              <button type="button" id="pickFolderBtn" class="btn-ghost">Choose Folder</button>
+              <button type="button" id="pickFilesBtn" class="btn-ghost">Choose Files</button>
+            </div>
+            <span class="dropzone-count" id="fileCount"></span>
+          </div>
+        </div>
+        <span class="input-error-tip" id="folderErrorTip"></span>
+      </div>
+
+      <!-- Project Architecture & Metadata HUD -->
+      <div class="project-hud" id="projectHud" style="display: none;">
+        <div class="hud-title"><i class="fa-solid fa-microchip"></i> Project Architecture Detected</div>
+        <div class="hud-tags" id="projectHudTags">
+          <!-- Populated dynamically: Languages, Frameworks, Endpoints, Tree stats -->
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label>Remediation Mode</label>
+        <div class="autofix-mode-selector" id="autofixModeSelector">
+          <label class="mode-radio-label">
+            <input type="radio" name="remediationMode" value="manual" checked>
+            <span><i class="fa-solid fa-user-check"></i> Manual (Approve Each)</span>
+          </label>
+          <label class="mode-radio-label">
+            <input type="radio" name="remediationMode" value="assisted">
+            <span><i class="fa-solid fa-handshake-angle"></i> Assisted (Pre-Verify)</span>
+          </label>
+          <label class="mode-radio-label">
+            <input type="radio" name="remediationMode" value="automatic">
+            <span><i class="fa-solid fa-bolt-auto"></i> Autonomous (Auto-Fix &amp; Verify)</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label>Agents to run <span class="optional">(none selected = run all 8)</span></label>
+        <div class="agent-picker" id="agentPicker">
+          <label class="checkbox agent-pick"><input type="checkbox" value="xss" checked><span>XSS</span></label>
+          <label class="checkbox agent-pick"><input type="checkbox" value="sqli" checked><span>SQL Injection</span></label>
+          <label class="checkbox agent-pick"><input type="checkbox" value="csrf" checked><span>CSRF</span></label>
+          <label class="checkbox agent-pick"><input type="checkbox" value="idor" checked><span>IDOR</span></label>
+          <label class="checkbox agent-pick"><input type="checkbox" value="path_traversal" checked><span>Path Traversal</span></label>
+          <label class="checkbox agent-pick"><input type="checkbox" value="auth" checked><span>Auth &amp; Authz</span></label>
+          <label class="checkbox agent-pick"><input type="checkbox" value="ssrf_upload" checked><span>SSRF &amp; Upload</span></label>
+          <label class="checkbox agent-pick"><input type="checkbox" value="misconfig" checked><span>Misconfiguration</span></label>
+        </div>
+      </div>
+
+      <div class="field-group inline">
+        <label class="checkbox">
+          <input type="checkbox" id="aggressiveCheck">
+          <span>Aggressive mode — test every discovered parameter, not just likely-relevant ones (slower, more thorough)</span>
+        </label>
+      </div>
+
+      <div class="field-group inline">
+        <label class="checkbox">
+          <input type="checkbox" id="authorizedCheck">
+          <span>I confirm I own this target or am explicitly authorized to actively test it. <span class="optional">(required only if a Target URL is set — a source-code-only scan doesn't touch a live target.)</span></span>
+        </label>
+      </div>
+
+      <button type="submit" class="btn-launch" id="launchBtn">
+        <span class="btn-launch-icon">▶</span> Launch Active Scan
+      </button>
+    </form>
+
+    <div class="terminal glass-card" id="terminal" aria-live="polite">
+      <div class="terminal-header">
+        <span class="terminal-title">◉ LIVE AGENT FEED</span>
+        <span class="terminal-jobid" id="jobIdLabel"></span>
+      </div>
+      <div class="terminal-body" id="terminalBody">
+        <p class="term-line term-muted">// waiting for a scan to start...</p>
+      </div>
+    </div>
+
+    <div class="scorecard-wrap" id="scorecardWrap" hidden></div>
+
+    <!-- GitHub Push Banner -->
+    <div class="github-prompt-banner" id="githubPromptBanner" style="display:none; margin-top:20px; padding:20px 24px; background:linear-gradient(135deg, rgba(0, 243, 255, 0.12), rgba(157, 0, 255, 0.15)); border:1px solid #00f3ff; border-radius:10px; box-shadow:0 0 25px rgba(0, 243, 255, 0.25);">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px;">
+        <div style="display:flex; align-items:center; gap:14px;">
+          <div style="font-size:28px; color:#00f3ff;" id="githubPromptIcon"><i class="fa-brands fa-github"></i></div>
+          <div>
+            <h4 style="margin:0; font-family:var(--font-display, 'Orbitron', sans-serif); color:#fff; font-size:15px; letter-spacing:0.04em;" id="githubPromptTitle">Ready to Push Secured Project to GitHub?</h4>
+            <p style="margin:4px 0 0 0; font-size:12.5px; color:#c0c9d6;" id="githubPromptSubtitle">Review identity, verified fixes, and upload directly to your repository with 1 click.</p>
+          </div>
+        </div>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <button type="button" id="oneClickPushBannerBtn" class="btn-launch" disabled style="padding:10px 18px; font-size:13px; font-weight:700; background:linear-gradient(90deg, #00ff80, #00f3ff); color:#070913; opacity:0.5; cursor:not-allowed;" title="Auto-fix all vulnerabilities before pushing to GitHub">
+            <i class="fa-solid fa-bolt"></i> 1-Click Push to GitHub
+          </button>
+          <button type="button" id="goToGithubBtn" class="btn-ghost" disabled style="padding:10px 18px; font-size:13px; opacity:0.5; cursor:not-allowed;" title="Auto-fix all vulnerabilities before pushing to GitHub">
+            <i class="fa-solid fa-sliders"></i> Review &amp; Push
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+<!-- RIGHT: Findings & History Tabs -->
+  <aside class="findings-panel glass-panel" aria-label="Findings">
+    <div class="findings-header">
+      <div class="findings-header-top">
+        <div class="findings-title-wrap">
+          <i class="fa-solid fa-shield-halved findings-title-icon"></i>
+          <h2>Security Findings</h2>
+        </div>
+        <div class="findings-header-actions">
+          <button type="button" class="btn-action-fix" id="fixAllBtn" style="display: none;" title="Auto-remediate all vulnerability findings in source code">
+            <i class="fa-solid fa-wand-magic-sparkles"></i> Fix All Code
+          </button>
+          <button type="button" class="btn-action-zip" id="downloadZipBtn" style="display: none;" title="Download fixed project source as ZIP">
+            <i class="fa-solid fa-file-zipper"></i> Download ZIP
+          </button>
+        </div>
+      </div>
+      <div class="severity-summary" id="severitySummary">
+        <span class="chip chip-critical" data-sev="critical" title="Critical Severity"><i class="fa-solid fa-circle-exclamation"></i> <strong>0</strong> Critical</span>
+        <span class="chip chip-high" data-sev="high" title="High Severity"><i class="fa-solid fa-triangle-exclamation"></i> <strong>0</strong> High</span>
+        <span class="chip chip-medium" data-sev="medium" title="Medium Severity"><i class="fa-solid fa-circle-half-stroke"></i> <strong>0</strong> Med</span>
+        <span class="chip chip-low" data-sev="low" title="Low Severity"><i class="fa-solid fa-circle-info"></i> <strong>0</strong> Low</span>
+        <span class="chip chip-info" data-sev="info" title="Informational"><i class="fa-solid fa-info"></i> <strong>0</strong> Info</span>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs: Live Findings vs Remediation History -->
+    <div class="findings-nav-tabs">
+      <button type="button" class="findings-tab-btn active" id="tabLiveFindingsBtn">
+        <i class="fa-solid fa-shield-virus"></i> Active Findings (<span id="activeFindingsCount">0</span>)
+      </button>
+      <button type="button" class="findings-tab-btn" id="tabRemediationHistoryBtn">
+        <i class="fa-solid fa-clock-rotate-left"></i> Verified History &amp; Regressions (<span id="historyRecordsCount">0</span>)
+      </button>
+    </div>
+
+    <div class="findings-list" id="findingsList">
+      <p class="empty-state">No findings yet. Launch a scan against an authorized target or upload code to populate this panel.</p>
+    </div>
+
+    <div class="remediation-history-container" id="remediationHistoryContainer" style="display: none;">
+      <div id="remediationHistoryList">
+        <p class="empty-state">No persistent remediation history recorded yet.</p>
+      </div>
+    </div>
+
+    <div class="history-section" style="margin-top:20px;">
+      <div class="history-header">
+        <h3>Recent Scan Jobs</h3>
+        <p class="section-note">Click any entry to open the saved report.</p>
+      </div>
+      <div id="module2HistoryList"><p class="section-note">Loading history...</p></div>
+    </div>
+  </aside>
+
+</main>
+
+<!-- Finding detail modal -->
+<div class="modal-backdrop" id="modalBackdrop">
+  <div class="modal" id="findingModal">
+    <button class="modal-close" id="modalClose" aria-label="Close">✕</button>
+    <div class="modal-head">
+      <div style="display: flex; align-items: center; gap: 8px;">
+        <span class="modal-severity" id="modalSeverity">HIGH</span>
+        <span class="lifecycle-badge lifecycle-open" id="modalLifecycleBadge">OPEN</span>
+        <span class="fp-badge" id="modalFpBadge" title="Vulnerability Fingerprint">FP: 0x...</span>
+      </div>
+      <h3 id="modalTitle" style="margin-top: 6px;">Finding title</h3>
+      <p class="modal-meta" id="modalMeta">agent — CWE-89</p>
+    </div>
+    <p class="modal-desc" id="modalDesc"></p>
+
+    <div class="code-block" id="modalEvidenceBlock">
+      <div class="code-label" id="modalEvidenceLabel">Vulnerable Code / Live Evidence</div>
+      <pre id="modalEvidence"></pre>
+    </div>
+
+    <!-- Unified Diff Block -->
+    <div class="code-block" id="modalDiffBlock" hidden>
+      <div class="code-label" style="display:flex; justify-content:space-between; align-items:center;">
+        <span><i class="fa-solid fa-code-compare"></i> Unified Security Diff Patch</span>
+        <span style="font-size:10.5px; color:#00f3ff;">Minimal surgical change</span>
+      </div>
+      <div class="diff-viewer" id="modalDiffViewer"></div>
+    </div>
+
+    <div class="code-block" id="modalFixBlock" hidden>
+      <div class="code-label" style="display: flex; justify-content: space-between; align-items: center;">
+        <span>Suggested Fix (editable — tweak variable names/code before applying)</span>
+      </div>
+      <textarea id="modalFixTextarea" class="modal-fix-textarea" autocomplete="off" spellcheck="false"></textarea>
+      <div style="margin-top: 10px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+        <button type="button" class="btn-fix" id="applyFixBtn">
+          <i class="fa-solid fa-wand-magic-sparkles"></i> Apply Fix
+        </button>
+        <button type="button" class="btn-verify" id="verifyFixBtn">
+          <i class="fa-solid fa-check-double"></i> Verify Fix
+        </button>
+        <button type="button" class="btn-fp" id="markFpBtn" title="Suppress finding as false positive for this code fingerprint">
+          <i class="fa-solid fa-ban"></i> False Positive
+        </button>
+        <span id="fixStatusMsg" style="font-family: var(--font-mono); font-size: 12px;"></span>
+      </div>
+    </div>
+
+    <div class="code-block">
+      <div class="code-label">Recommendation</div>
+      <p id="modalRecommendation" class="modal-recommendation"></p>
+    </div>
+
+    <div class="assistant-card" id="assistantCard">
+      <div class="assistant-head">
+        <div>
+          <div class="assistant-title"><i class="fa-solid fa-shield-halved" style="color:#00f3ff; margin-right:5px;"></i> CYVERION Security AI (CYVERION-SEC-1.0)</div>
+          <div class="assistant-subtitle">Autonomous Security Reasoning · AST Code Graph · RAG Mitigation Engine</div>
+        </div>
+        <div style="display:flex; gap:6px; align-items:center;">
+          <span class="assistant-status" id="assistantRagBadge" style="background: rgba(0,243,255,0.12); color: #00f3ff; border: 1px solid rgba(0,243,255,0.35); padding: 3px 8px; border-radius: 6px; font-size: 11px; font-weight: 600;"><i class="fa-solid fa-book-bookmark me-1"></i>RAG Active</span>
+          <span class="assistant-status" id="assistantStatusBadge" style="background: rgba(0,255,128,0.15); color: #00ff80; border: 1px solid rgba(0,255,128,0.4); padding: 3px 8px; border-radius: 6px; font-size: 11px; font-weight: 600;">⚡ On-Device AI</span>
+        </div>
+      </div>
+
+      <div class="assistant-chat" id="assistantChat">
+        <div class="assistant-bubble assistant-bubble-bot">CYVERION Security AI is ready. You can instruct me to explain threat vectors, generate minimal verified patches, adapt fixes under user constraints ("Keep API unchanged", "Don't modify database"), or produce alternative defense-in-depth solutions.</div>
+      </div>
+
+      <div class="assistant-actions">
+        <button type="button" class="assistant-pill" data-prompt="Explain this issue and why it is exploitable"><i class="fa-solid fa-triangle-exclamation me-1"></i>Explain Threat</button>
+        <button type="button" class="assistant-pill" data-prompt="Fix this without changing the API signature"><i class="fa-solid fa-lock me-1"></i>Preserve API</button>
+        <button type="button" class="assistant-pill" data-prompt="Give me a minimal surgical patch without database changes"><i class="fa-solid fa-code-commit me-1"></i>Zero DB Change</button>
+        <button type="button" class="assistant-pill" data-prompt="Suggest an alternative defense-in-depth fix"><i class="fa-solid fa-shield-virus me-1"></i>Alternative Fix</button>
+        <button type="button" class="assistant-pill" data-prompt="How should this fix be verified and regression-tested?"><i class="fa-solid fa-check-double me-1"></i>Verification Plan</button>
+      </div>
+
+      <form class="assistant-form" id="assistantForm">
+        <input type="text" id="assistantInput" placeholder="Enter instructions (e.g. 'keep API unchanged', 'make smallest diff', 'verify fix')..." autocomplete="off">
+        <button type="submit"><i class="fa-solid fa-paper-plane me-1"></i>Ask AI</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="js/cyber-bg.js"></script>
+<script src="js/activity-logger.js"></script>
+<script src="js/theme.js"></script>
+<script src="js/module2.js"></script>
+</body>
+</html>

@@ -1,0 +1,36 @@
+{
+    "scan_time": "2026-09-14T15:50:04.938482",
+    "scanned_file": "sample_vulnerable_app/test_sql.py",
+    "ml_prediction": "security_issue",
+    "ml_confidence": 39.89,
+    "risk_score": 75,
+    "risk_level": "High",
+    "severity_counts": {
+        "High": 1,
+        "Medium": 1,
+        "Low": 0
+    },
+    "rule_findings_count": 2,
+    "rule_findings": [
+        {
+            "type": "SQL Injection",
+            "rule": "SQL query string construction",
+            "severity": "High",
+            "line": 7,
+            "code": "query = \"SELECT * FROM users WHERE username = '\" + username + \"'\"",
+            "message": "SQL query may be constructed using string concatenation or string formatting. User input may be directly inserted into the SQL query.",
+            "correction": "Use parameterized queries or prepared statements. Pass user values separately from the SQL query."
+        },
+        {
+            "type": "Possible Unsafe SQL Execution",
+            "rule": "Dynamic SQL execution",
+            "severity": "Medium",
+            "line": 9,
+            "code": "result = connection.execute(query)",
+            "message": "A query is passed to a database execution function. Check whether the query contains unsafe user-controlled input.",
+            "correction": "Use parameterized queries and pass user values separately."
+        }
+    ],
+    "final_result": "Security patterns detected",
+    "manual_review_required": true
+}

@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="CYVERION - Account Suspended. Your access is currently restricted. Submit a reactivation request to the system administrator.">
+    <title>CYVERION — Account Suspended</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;800;900&family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+    <style>
+        :root {
+            --bg: #07070a;
+            --card-bg: rgba(14, 14, 20, 0.85);
+            --card-border: rgba(255, 23, 68, 0.3);
+            --text: #f4f4f7;
+            --text-muted: #a1a1b0;
+            --crimson: #ff1744;
+            --crimson-dim: rgba(255, 23, 68, 0.12);
+            --crimson-glow: rgba(255, 23, 68, 0.35);
+            --amber: #ff9100;
+            --amber-dim: rgba(255, 145, 0, 0.12);
+            --emerald: #00e676;
+            --emerald-dim: rgba(0, 230, 118, 0.12);
+            --font-display: 'Orbitron', sans-serif;
+            --font-heading: 'Space Grotesk', sans-serif;
+            --font-sans: 'Inter', sans-serif;
+            --font-mono: 'JetBrains Mono', monospace;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            font-family: var(--font-sans);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            align-items: center;
+            position: relative;
+            overflow-x: hidden;
+            background-image: 
+                radial-gradient(circle at 50% 20%, rgba(255, 23, 68, 0.12) 0%, transparent 60%),
+                radial-gradient(circle at 80% 80%, rgba(255, 145, 0, 0.05) 0%, transparent 50%);
+        }
+
+        /* Cyber Grid Background */
+        body::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: 
+                linear-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+            background-size: 40px 40px;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        header {
+            width: 100%;
+            padding: 24px 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 10;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            text-decoration: none;
+        }
+
+        .logo-badge {
+            width: 36px;
+            height: 36px;
+            background: linear-gradient(135deg, var(--crimson), #b71c1c);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            font-size: 18px;
+            box-shadow: 0 0 15px var(--crimson-glow);
+        }
+
+        .logo h2 {
+            font-family: var(--font-display);
+            font-size: 20px;
+            letter-spacing: 2px;
+            color: #fff;
+            font-weight: 800;
+        }
+
+        .header-links {
+            display: flex;
+            gap: 20px;
+        }
+
+        .header-links a {
+            color: var(--text-muted);
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 500;
+            transition: color 0.2s ease;
+        }
+
+        .header-links a:hover {
+            color: #fff;
+        }
+
+        main {
+            z-index: 10;
+            width: 100%;
+            max-width: 640px;
+            padding: 40px 20px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .blocked-card {
+            width: 100%;
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 20px;
+            padding: 44px 36px;
+            box-shadow: 
+                0 20px 50px rgba(0, 0, 0, 0.7),
+                0 0 30px rgba(255, 23, 68, 0.1);
+            backdrop-filter: blur(16px);
+            text-align: center;
+            position: relative;
+            animation: cardEntrance 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        @keyframes cardEntrance {
+            from {
+                opacity: 0;
+                transform: translateY(24px) scale(0.98);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        .blocked-card::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 20%;
+            right: 20%;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, var(--crimson), transparent);
+            box-shadow: 0 0 12px var(--crimson);
+        }
+
+        .icon-container {
+            position: relative;
+            width: 90px;
+            height: 90px;
+            margin: 0 auto 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .icon-pulse-ring {
+            position: absolute;
+            inset: -8px;
+            border-radius: 50%;
+            border: 2px dashed rgba(255, 23, 68, 0.4);
+            animation: spinRing 20s linear infinite;
+        }
+
+        @keyframes spinRing {
+            100% { transform: rotate(360deg); }
+        }
+
+        .icon-circle {
+            width: 80px;
+            height: 80px;
+            background: var(--crimson-dim);
+            border: 1px solid var(--crimson);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 34px;
+            color: var(--crimson);
+            box-shadow: 0 0 25px var(--crimson-glow);
+        }
+
+        .status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 14px;
+            border-radius: 999px;
+            background: rgba(255, 23, 68, 0.15);
+            border: 1px solid rgba(255, 23, 68, 0.4);
+            color: #ff5252;
+            font-family: var(--font-mono);
+            font-size: 12px;
+            font-weight: 600;
+            letter-spacing: 1px;
+            margin-bottom: 16px;
+            text-transform: uppercase;
+        }
+
+        .status-pill i {
+            font-size: 8px;
+            animation: blinkDot 1.5s infinite;
+        }
+
+        @keyframes blinkDot {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+
+        h1 {
+            font-family: var(--font-heading);
+            font-size: 28px;
+            font-weight: 700;
+            color: #fff;
+            margin-bottom: 12px;
+            letter-spacing: -0.5px;
+        }
+
+        .description {
+            color: var(--text-muted);
+            font-size: 15px;
+            line-height: 1.6;
+            margin-bottom: 28px;
+        }
+
+        .user-info-box {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.07);
+            border-radius: 12px;
+            padding: 16px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 28px;
+            text-align: left;
+        }
+
+        .user-info-meta {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+        }
+
+        .user-info-meta .label {
+            font-size: 11px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            font-family: var(--font-mono);
+        }
+
+        .user-info-meta .value {
+            font-family: var(--font-mono);
+            font-size: 14px;
+            color: #fff;
+            font-weight: 600;
+            word-break: break-all;
+        }
+
+        .user-info-badge {
+            background: rgba(255, 23, 68, 0.2);
+            color: #ff6b81;
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 600;
+            font-family: var(--font-mono);
+            border: 1px solid rgba(255, 23, 68, 0.3);
+        }
+
+        .actions-wrapper {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .btn-primary {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            width: 100%;
+            padding: 15px 24px;
+            background: linear-gradient(135deg, #ff1744, #d50000);
+            border: none;
+            border-radius: 10px;
+            color: #fff;
+            font-family: var(--font-heading);
+            font-size: 15px;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            cursor: pointer;
+            box-shadow: 0 4px 20px rgba(255, 23, 68, 0.4);
+            transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .btn-primary:hover {
+            background: linear-gradient(135deg, #ff3366, #ff1744);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(255, 23, 68, 0.6);
+        }
+
+        .btn-secondary {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            width: 100%;
+            padding: 13px 20px;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 10px;
+            color: var(--text);
+            font-family: var(--font-sans);
+            font-size: 14px;
+            font-weight: 500;
+            text-decoration: none;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.08);
+            border-color: rgba(255, 255, 255, 0.25);
+            color: #fff;
+        }
+
+        /* Modal styling for Request to Admin */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(4, 4, 7, 0.85);
+            backdrop-filter: blur(12px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            padding: 20px;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+            opacity: 1;
+        }
+
+        .modal-box {
+            background: #0d0d13;
+            border: 1px solid rgba(255, 23, 68, 0.4);
+            border-radius: 18px;
+            width: 100%;
+            max-width: 520px;
+            padding: 32px 28px;
+            position: relative;
+            box-shadow: 0 25px 60px rgba(0, 0, 0, 0.9), 0 0 35px rgba(255, 23, 68, 0.15);
+            transform: translateY(20px) scale(0.96);
+            transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .modal-overlay.active .modal-box {
+            transform: translateY(0) scale(1);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .modal-header h3 {
+            font-family: var(--font-heading);
+            font-size: 20px;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .modal-header h3 i {
+            color: var(--crimson);
+        }
+
+        .close-btn {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            font-size: 20px;
+            cursor: pointer;
+            padding: 4px;
+            transition: color 0.2s ease;
+        }
+
+        .close-btn:hover {
+            color: #fff;
+        }
+
+        .form-group {
+            margin-bottom: 18px;
+            text-align: left;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 13px;
+            font-weight: 500;
+            color: #d1d1db;
+            margin-bottom: 7px;
+            font-family: var(--font-heading);
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 12px 14px;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 8px;
+            color: #fff;
+            font-family: var(--font-sans);
+            font-size: 14px;
+            outline: none;
+            transition: all 0.2s ease;
+        }
+
+        .form-control:focus {
+            border-color: var(--crimson);
+            box-shadow: 0 0 10px rgba(255, 23, 68, 0.25);
+            background: rgba(255, 255, 255, 0.07);
+        }
+
+        textarea.form-control {
+            resize: vertical;
+            min-height: 110px;
+            line-height: 1.5;
+        }
+
+        .form-hint {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-top: 6px;
+        }
+
+        .status-alert {
+            display: none;
+            padding: 14px 16px;
+            border-radius: 8px;
+            font-size: 13px;
+            margin-bottom: 18px;
+            text-align: left;
+            line-height: 1.5;
+        }
+
+        .status-alert.success {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: var(--emerald-dim);
+            border: 1px solid var(--emerald);
+            color: #b9f6ca;
+        }
+
+        .status-alert.error {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: var(--crimson-dim);
+            border: 1px solid var(--crimson);
+            color: #ff8a80;
+        }
+
+        footer {
+            width: 100%;
+            padding: 20px;
+            text-align: center;
+            color: rgba(255, 255, 255, 0.3);
+            font-size: 12px;
+            font-family: var(--font-mono);
+            z-index: 10;
+        }
+
+        @media (max-width: 600px) {
+            header {
+                padding: 16px 20px;
+            }
+            .blocked-card {
+                padding: 30px 20px;
+            }
+            h1 {
+                font-size: 24px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <a href="index.html" class="logo">
+        <div class="logo-badge">
+            <i class="fa-solid fa-shield-halved"></i>
+        </div>
+        <h2>CYVERION</h2>
+    </a>
+    <div class="header-links">
+        <a href="login.html"><i class="fa-solid fa-arrow-left"></i> Login</a>
+        <a href="about.html">About</a>
+    </div>
+</header>
+
+<main>
+    <div class="blocked-card">
+        <div class="icon-container">
+            <div class="icon-pulse-ring"></div>
+            <div class="icon-circle">
+                <i class="fa-solid fa-ban"></i>
+            </div>
+        </div>
+
+        <div class="status-pill">
+            <i class="fa-solid fa-circle"></i> Access Restricted
+        </div>
+
+        <h1>Account Suspended</h1>
+        <p class="description">
+            Your access to CYVERION security modules and scanner tools has been suspended by a platform administrator. 
+            You cannot log in until your account is reinstated.
+        </p>
+
+        <div class="user-info-box">
+            <div class="user-info-meta">
+                <span class="label">Target Account</span>
+                <span class="value" id="displayEmail">user@example.com</span>
+            </div>
+            <span class="user-info-badge">SUSPENDED</span>
+        </div>
+
+        <div id="appealStatusContainer" class="status-alert"></div>
+
+        <div class="actions-wrapper">
+            <button type="button" class="btn-primary" id="openAppealModalBtn">
+                <i class="fa-solid fa-paper-plane"></i> Request to Admin
+            </button>
+            <a href="login.html" class="btn-secondary">
+                <i class="fa-solid fa-arrow-left"></i> Return to Login
+            </a>
+        </div>
+    </div>
+</main>
+
+<!-- Request to Admin Modal -->
+<div class="modal-overlay" id="appealModal">
+    <div class="modal-box">
+        <div class="modal-header">
+            <h3><i class="fa-solid fa-envelope-open-text"></i> Request Reactivation</h3>
+            <button type="button" class="close-btn" id="closeAppealModalBtn">&times;</button>
+        </div>
+
+        <div id="modalAlert" class="status-alert"></div>
+
+        <form id="appealForm">
+            <div class="form-group">
+                <label for="appealEmail">Registered Email</label>
+                <input type="email" id="appealEmail" class="form-control" placeholder="your.email@example.com" required readonly>
+                <div class="form-hint">The email address of the suspended account.</div>
+            </div>
+
+            <div class="form-group">
+                <label for="appealName">Your Full Name (Optional)</label>
+                <input type="text" id="appealName" class="form-control" placeholder="e.g., Alex Carter">
+            </div>
+
+            <div class="form-group">
+                <label for="appealReason">Reason / Message for Administrator</label>
+                <textarea id="appealReason" class="form-control" placeholder="Please describe why your account should be reactivated or provide context for your request..." required></textarea>
+                <div class="form-hint">Be clear and concise. Your message is delivered directly to the platform administrators.</div>
+            </div>
+
+            <div class="form-group">
+                <label for="appealContact">Alternative Contact Info (Optional)</label>
+                <input type="text" id="appealContact" class="form-control" placeholder="Phone or secondary email">
+            </div>
+
+            <div style="display: flex; gap: 12px; margin-top: 24px;">
+                <button type="button" class="btn-secondary" style="width: 40%;" id="cancelAppealBtn">Cancel</button>
+                <button type="submit" class="btn-primary" style="width: 60%;" id="submitAppealBtn">
+                    <i class="fa-solid fa-paper-plane"></i> Submit Request
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<footer>
+    &copy; 2026 CYVERION Multi-Agent VAPT Security Suite. All rights reserved.
+</footer>
+
+<script>
+    const API_BASE = window.location.origin;
+
+    // Extract email from query param or session
+    const urlParams = new URLSearchParams(window.location.search);
+    const emailParam = urlParams.get("email") || sessionStorage.getItem("userEmail") || "";
+
+    const displayEmail = document.getElementById("displayEmail");
+    const appealEmail = document.getElementById("appealEmail");
+
+    if (emailParam) {
+        displayEmail.textContent = emailParam;
+        appealEmail.value = emailParam;
+        appealEmail.readOnly = true;
+    } else {
+        displayEmail.textContent = "Account Not Specified";
+        appealEmail.readOnly = false;
+        appealEmail.placeholder = "Enter your registered email";
+    }
+
+    const modal = document.getElementById("appealModal");
+    const openBtn = document.getElementById("openAppealModalBtn");
+    const closeBtn = document.getElementById("closeAppealModalBtn");
+    const cancelBtn = document.getElementById("cancelAppealBtn");
+    const appealForm = document.getElementById("appealForm");
+    const submitBtn = document.getElementById("submitAppealBtn");
+    const modalAlert = document.getElementById("modalAlert");
+    const appealStatusContainer = document.getElementById("appealStatusContainer");
+
+    function openModal() {
+        modal.classList.add("active");
+        modalAlert.className = "status-alert";
+        modalAlert.style.display = "none";
+    }
+
+    function closeModal() {
+        modal.classList.remove("active");
+    }
+
+    if (openBtn) openBtn.addEventListener("click", openModal);
+    if (closeBtn) closeBtn.addEventListener("click", closeModal);
+    if (cancelBtn) cancelBtn.addEventListener("click", closeModal);
+
+    modal.addEventListener("click", (e) => {
+        if (e.target === modal) closeModal();
+    });
+
+    if (appealForm) {
+        appealForm.addEventListener("submit", async (e) => {
+            e.preventDefault();
+
+            const email = appealEmail.value.trim();
+            const fullName = document.getElementById("appealName").value.trim();
+            const reason = document.getElementById("appealReason").value.trim();
+            const contactInfo = document.getElementById("appealContact").value.trim();
+
+            if (!email || !reason) {
+                showModalAlert("Please fill in your email address and reason.", "error");
+                return;
+            }
+
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Submitting...';
+
+            try {
+                const res = await fetch(`${API_BASE}/api/auth/reactivate-request`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        email: email,
+                        reason: reason,
+                        full_name: fullName,
+                        contact_info: contactInfo
+                    })
+                });
+
+                const data = await res.json();
+
+                if (res.ok && data.success) {
+                    showModalAlert(`✔ ${data.message} (Reference: ${data.request_id || 'Submitted'})`, "success");
+                    
+                    // Also show on main card
+                    appealStatusContainer.className = "status-alert success";
+                    appealStatusContainer.innerHTML = `<i class="fa-solid fa-circle-check"></i> <div><strong>Request Submitted!</strong> Reference ID: ${data.request_id || 'Pending'}. The administrator will review your account.</div>`;
+                    appealStatusContainer.style.display = "flex";
+
+                    openBtn.disabled = true;
+                    openBtn.innerHTML = '<i class="fa-solid fa-clock"></i> Request Pending Review';
+                    openBtn.style.background = "linear-gradient(135deg, #455a64, #263238)";
+                    openBtn.style.boxShadow = "none";
+
+                    setTimeout(() => {
+                        closeModal();
+                    }, 2200);
+                } else {
+                    const errorMsg = data.detail || data.message || "Failed to submit reactivation request.";
+                    showModalAlert(`❌ ${errorMsg}`, "error");
+                    submitBtn.disabled = false;
+                    submitBtn.innerHTML = '<i class="fa-solid fa-paper-plane"></i> Submit Request';
+                }
+            } catch (err) {
+                showModalAlert(`❌ Network error: ${err.message}. Is the backend running?`, "error");
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = '<i class="fa-solid fa-paper-plane"></i> Submit Request';
+            }
+        });
+    }
+
+    function showModalAlert(msg, type) {
+        modalAlert.className = `status-alert ${type}`;
+        modalAlert.innerHTML = type === "success" 
+            ? `<i class="fa-solid fa-circle-check"></i> <div>${msg}</div>`
+            : `<i class="fa-solid fa-triangle-exclamation"></i> <div>${msg}</div>`;
+        modalAlert.style.display = "flex";
+    }
+</script>
+<script src="js/cyber-bg.js"></script>
+</body>
+</html>

@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="CYVERION - Under Maintenance. The system is temporarily offline for scheduled upgrades.">
+<title>CYVERION — Under Maintenance</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+<style>
+  :root {
+    --bg: #0a0a0c;
+    --card-bg: rgba(17, 17, 21, 0.75);
+    --border: rgba(255, 193, 7, 0.2);
+    --text: #e4e4e7;
+    --text-muted: #a1a1aa;
+    --amber: #ffc107;
+    --amber-dim: rgba(255, 193, 7, 0.1);
+    --font-sans: 'Space Grotesk', 'Inter', sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    overflow: hidden;
+    position: relative;
+  }
+
+  /* Starfield / Cyber background mesh */
+  body::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: 
+      linear-gradient(rgba(255, 255, 255, 0.015) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255, 255, 255, 0.015) 1px, transparent 1px);
+    background-size: 40px 40px;
+    z-index: 1;
+    pointer-events: none;
+  }
+
+  .maint-container {
+    max-width: 550px;
+    width: 90%;
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.8), 0 0 20px rgba(255, 193, 7, 0.05);
+    border-radius: 16px;
+    padding: 40px 30px;
+    text-align: center;
+    backdrop-filter: blur(12px);
+    z-index: 10;
+    position: relative;
+    animation: fadeIn 0.8s ease-out;
+  }
+
+  /* Animated pulse border */
+  .maint-container::after {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    border-radius: 16px;
+    border: 1px solid var(--amber);
+    opacity: 0.15;
+    animation: borderPulse 3s infinite ease-in-out;
+    pointer-events: none;
+  }
+
+  .icon-wrapper {
+    width: 80px;
+    height: 80px;
+    background: var(--amber-dim);
+    border: 1px solid rgba(255, 193, 7, 0.3);
+    border-radius: 50%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    margin: 0 auto 24px;
+    font-size: 32px;
+    color: var(--amber);
+    box-shadow: 0 0 25px rgba(255, 193, 7, 0.15);
+    position: relative;
+  }
+
+  .icon-wrapper i {
+    animation: wrenchSpin 4s infinite linear;
+  }
+
+  h1 {
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    margin-bottom: 12px;
+    text-transform: uppercase;
+    background: linear-gradient(135deg, #ffffff 40%, var(--amber));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .status-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(255, 193, 7, 0.08);
+    border: 1px solid rgba(255, 193, 7, 0.25);
+    color: var(--amber);
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 24px;
+  }
+
+  .status-dot {
+    width: 6px;
+    height: 6px;
+    background-color: var(--amber);
+    border-radius: 50%;
+    box-shadow: 0 0 8px var(--amber);
+    animation: blink 1.2s infinite ease-in-out;
+  }
+
+  p.description {
+    color: var(--text-muted);
+    font-size: 14.5px;
+    line-height: 1.6;
+    margin-bottom: 30px;
+  }
+
+  .terminal-box {
+    background: rgba(0, 0, 0, 0.4);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    border-radius: 8px;
+    padding: 16px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--text-muted);
+    text-align: left;
+    margin-bottom: 20px;
+    overflow: hidden;
+  }
+
+  .terminal-line {
+    margin-bottom: 6px;
+    display: flex;
+    gap: 8px;
+  }
+
+  .terminal-line:last-child { margin-bottom: 0; }
+  .prompt { color: var(--amber); }
+
+  .footer-note {
+    font-size: 11px;
+    color: rgba(255, 255, 255, 0.3);
+    margin-top: 15px;
+  }
+
+  @keyframes wrenchSpin {
+    0% { transform: rotate(0deg); }
+    15% { transform: rotate(20deg); }
+    30% { transform: rotate(-10deg); }
+    45% { transform: rotate(15deg); }
+    60% { transform: rotate(0deg); }
+    100% { transform: rotate(0deg); }
+  }
+
+  @keyframes borderPulse {
+    0%, 100% { opacity: 0.15; box-shadow: inset 0 0 10px rgba(255, 193, 7, 0); }
+    50% { opacity: 0.35; box-shadow: inset 0 0 25px rgba(255, 193, 7, 0.1); }
+  }
+
+  @keyframes blink {
+    0%, 100% { opacity: 0.4; }
+    50% { opacity: 1; }
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(20deg); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .admin-login-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+    border: 1px solid rgba(255, 193, 7, 0.3);
+    color: var(--amber);
+    padding: 12px 24px;
+    border-radius: 8px;
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 600;
+    transition: all 0.3s ease;
+    box-shadow: 0 0 15px rgba(255, 193, 7, 0.05);
+    margin-top: 15px;
+    font-family: var(--font-sans);
+  }
+  .admin-login-btn:hover {
+    background: var(--amber);
+    color: var(--bg);
+    border-color: var(--amber);
+    box-shadow: 0 0 25px rgba(255, 193, 7, 0.3);
+    transform: translateY(-2px);
+  }
+</style>
+</head>
+<body>
+
+  <div class="maint-container">
+    <div class="icon-wrapper">
+      <i class="fa-solid fa-screwdriver-wrench"></i>
+    </div>
+    
+    <div class="status-tag">
+      <span class="status-dot"></span>
+      Maintenance mode active
+    </div>
+
+    <h1>Platform Down for Maintenance</h1>
+    
+    <p class="description">
+      🛠️ System updates are currently underway. The Cyverion platform is temporarily offline while we perform scheduled hardening, data migrations, and advanced security checks.
+    </p>
+
+    <div class="terminal-box">
+      <div class="terminal-line">
+        <span class="prompt">cyverion$</span>
+        <span>systemctl status cyverion-vapt</span>
+      </div>
+      <div class="terminal-line" style="color: var(--amber)">
+        <span>● cyverion.service - VAPT-AI Cyber Range (OFFLINE_MAINTENANCE)</span>
+      </div>
+      <div class="terminal-line">
+        <span class="prompt">cyverion$</span>
+        <span>tail -n 1 /var/log/cyverion/maint.log</span>
+      </div>
+      <div class="terminal-line" style="opacity: 0.7">
+        <span>[SYSTEM] Hardening scan engines; access locked by Administrator.</span>
+      </div>
+      <div class="terminal-line">
+        <span class="prompt">cyverion$</span>
+        <span style="color: #fff">Waiting for system to restore... <i class="fa-solid fa-spinner fa-spin"></i></span>
+      </div>
+    </div>
+
+    <div style="margin-top: 24px; margin-bottom: 10px;">
+      <a href="/cyverion/cyverion/admin/cy" class="admin-login-btn">
+        <i class="fa-solid fa-user-shield" style="margin-right: 8px;"></i>
+        Administrator Sign In
+      </a>
+    </div>
+
+    <p class="footer-note">
+      Admins: Click above to sign in and toggle maintenance mode or monitor systems.
+    </p>
+  </div>
+
+  <script>
+    // Poll the maintenance status endpoint.
+    async function checkStatus() {
+      try {
+        const res = await fetch('/api/maintenance/status');
+        if (res.ok) {
+          const data = await res.json();
+          if (data.maintenance === false) {
+            // Maintenance is off! Redirect to login/home.
+            window.location.href = 'login.html';
+          }
+        }
+      } catch (err) {
+        console.warn("Status check failed:", err);
+      }
+    }
+
+    // Check status every 3 seconds
+    setInterval(checkStatus, 3000);
+    // Check immediately
+    checkStatus();
+  </script>
+  <script src="js/cyber-bg.js"></script>
+</body>
+</html>

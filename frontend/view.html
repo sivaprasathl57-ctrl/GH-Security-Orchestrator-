@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="CYVERION Recon Result Viewer. Monitor and view intelligence reports, open port details, and domain intelligence findings.">
+<title>CYVERION — Recon Result Viewer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800;900&family=Poppins:wght@300;400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<!-- Icons -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/recon.css">
+<script src="js/auth-guard.js"></script>
+<script>AuthGuard.enforceRole(['security analyst', 'student', 'developer', 'pentester', 'admin', 'administrator', 'penetration tester', 'user']);</script>
+</head>
+<body>
+
+<div class="grid"></div>
+<div id="particles"></div>
+
+<div class="scanlines" aria-hidden="true"></div>
+
+<!-- ================= NAVBAR ================= -->
+<header class="topbar glass-header">
+  <nav class="navbar w-100 d-flex align-items-center justify-content-between">
+    <div class="brand">
+      <span class="brand-mark">◆</span>
+      <div class="brand-text">
+        <span class="brand-name">CYVERION</span>
+        <span class="brand-sub">Recon Result Viewer</span>
+      </div>
+    </div>
+    <ul class="topnav">
+      <li><a href="index.html">Home</a></li>
+      <li><a href="about.html">About</a></li>
+      <li><a href="login.html">Login</a></li>
+      <li><a href="register.html">Register</a></li>
+      <li><a href="module2.html">Module 2</a></li>
+      <li><a href="recon.html">Recon</a></li>
+    </ul>
+<div class="d-flex align-items-center flex-wrap gap-2">
+      <a class="btn-ghost btn-sm text-decoration-none" id="backToRecon" href="recon.html">Back to Recon</a>
+      <a class="btn-ghost btn-sm text-decoration-none" id="backToModule2" href="module2.html" style="display:none;">Back to Module 2</a>
+    </div>
+  </nav>
+</header>
+
+<main class="layout">
+  <section class="console" aria-label="Recon result viewer">
+    <div class="findings-header report-header-row" style="margin-bottom: 18px;">
+      <div>
+        <h1 style="margin:0;font-size:1.4rem; font-family: var(--font-display);">Recon Results</h1>
+        <div style="display:flex;align-items:center;gap:12px;margin-top:6px;">
+          <p id="jobIdLabel" class="section-note" style="margin:0;">Loading report details…</p>
+          <div class="topbar-status" id="pipelineStatus" style="display:flex;align-items:center;gap:6px;">
+            <span class="status-dot idle" id="statusDot"></span>
+            <span id="statusLabel" class="section-note" style="margin:0;">Loading</span>
+          </div>
+        </div>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+        <a href="recon.html" class="btn-ghost text-decoration-none">Back to Recon</a>
+        <button type="button" class="btn-ghost" id="refreshBtn">Reload report</button>
+      </div>
+    </div>
+
+    <div class="terminal glass-card" id="terminal" aria-live="polite">
+      <div class="terminal-header">
+        <span class="terminal-title">◉ RESULT FEED</span>
+      </div>
+      <div class="terminal-body" id="terminalBody">
+        <p class="term-line term-muted">Fetching completed recon report...</p>
+      </div>
+    </div>
+  </section>
+
+  <aside class="findings-panel report-panel glass-panel" aria-label="Recon report" id="reportPanel">
+    <div class="findings-header report-header-row">
+      <h2>📊 Intelligence Report</h2>
+      <div class="report-header-actions" id="reportActions" hidden>
+        <button type="button" class="btn-ghost" id="downloadZipBtn" style="display:none;align-items:center;gap:4px;"><i class="fa-solid fa-file-zipper"></i> ZIP</button>
+        <button type="button" class="btn-ghost" id="exportJsonBtn" title="Download report as JSON">⬇ JSON</button>
+        <button type="button" class="btn-ghost" id="exportMdBtn" title="Download report as Markdown">⬇ MD</button>
+        <button type="button" class="btn-ghost" id="exportPdfBtn" title="Download report as PDF">⬇ PDF</button>
+        <button type="button" class="btn-ghost" id="expandAllBtn">Expand All</button>
+        <button type="button" class="btn-ghost" id="collapseAllBtn">Collapse All</button>
+      </div>
+    </div>
+    <div id="reportBody">
+      <p class="empty-state">Loading report data. If this takes too long, check that the backend is running and the job ID is correct.</p>
+    </div>
+  </aside>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<script src="js/cyber-bg.js"></script>
+<script src="js/activity-logger.js"></script>
+<script src="js/view.js"></script>
+</body>
+</html>

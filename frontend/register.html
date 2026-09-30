@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Register for CYVERION – Join the next generation AI Vulnerability Assessment Platform. Monitor infrastructure, perform automated penetration testing, and secure your applications.">
+    <title>CYVERION | Register</title>
+
+    <link rel="stylesheet" href="css/register.css">
+
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;800;900&family=Poppins:wght@300;400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+</head>
+
+<body>
+
+<div class="grid"></div>
+<div id="particles"></div>
+
+<header>
+    <nav>
+        <div class="logo">
+            <div class="logo-circle"></div>
+            <h2>CYVERION</h2>
+        </div>
+        <ul>
+            <li><a href="index.html">Home</a></li>
+            <li><a href="about.html">About</a></li>
+            <li><a href="login.html">Login</a></li>
+        </ul>
+    </nav>
+</header>
+
+<section class="register-container">
+
+    <div class="left-panel">
+
+        <h4>AI POWERED SECURITY PLATFORM</h4>
+
+        <h1>
+            Create<br>
+            Account
+        </h1>
+
+        <p>
+            Join the next generation AI Vulnerability Assessment Platform.
+            Monitor infrastructure, perform automated penetration testing,
+            analyze source code and secure your applications.
+        </p>
+
+        <div class="features">
+
+            <div>
+                <i class="fa-solid fa-shield-halved"></i>
+                Enterprise Security
+            </div>
+
+            <div>
+                <i class="fa-solid fa-robot"></i>
+                Active Vulnerability Agents
+            </div>
+
+            <div>
+                <i class="fa-solid fa-code"></i>
+                SAST Scanner
+            </div>
+
+            <div>
+                <i class="fa-solid fa-network-wired"></i>
+                Threat Intelligence
+            </div>
+
+        </div>
+
+    </div>
+
+    <div class="register-card">
+
+        <div class="card-header">
+            <h2>REGISTER</h2>
+            <p>Create your CYVERION account</p>
+        </div>
+
+        <form>
+
+            <div class="row">
+                <div class="input-box">
+                    <i class="fa-solid fa-user"></i>
+                    <input
+                        type="text"
+                        placeholder="First Name"
+                        required>
+                </div>
+                <div class="input-box">
+                    <i class="fa-solid fa-user"></i>
+                    <input
+                        type="text"
+                        placeholder="Last Name"
+                        required>
+                </div>
+            </div>
+
+            <div class="input-box">
+                <i class="fa-solid fa-envelope"></i>
+                <input
+                    type="email"
+                    placeholder="Email Address"
+                    required>
+            </div>
+
+            <div class="input-box">
+                <i class="fa-solid fa-phone"></i>
+                <input
+                    type="tel"
+                    placeholder="Phone Number"
+                    required>
+            </div>
+
+            <div class="input-box">
+                <i class="fa-solid fa-building"></i>
+                <input
+                    type="text"
+                    placeholder="Organization / College"
+                    required>
+            </div>
+
+            <div class="input-box">
+                <i class="fa-solid fa-briefcase"></i>
+                <select required>
+                    <option value="">Select Role</option>
+                    <option>Student</option>
+                    <option>Developer</option>
+                    <option>Security Analyst</option>
+                    <option>Penetration Tester</option>
+                    <option>Administrator</option>
+                </select>
+            </div>
+
+            <div class="row">
+                <div class="input-box">
+                    <i class="fa-solid fa-lock"></i>
+                    <input
+                        type="password"
+                        id="password"
+                        placeholder="Password"
+                        required>
+                    <i class="fa-solid fa-eye eye" id="togglePassword"></i>
+                </div>
+                <div class="input-box">
+                    <i class="fa-solid fa-lock"></i>
+                    <input
+                        type="password"
+                        id="confirmPassword"
+                        placeholder="Confirm Password"
+                        required>
+                </div>
+            </div>
+
+            <div class="strength">
+                <div class="bar">
+                    <div id="strength-bar"></div>
+                </div>
+                <span id="strength-text">Password Strength</span>
+            </div>
+
+            <label class="terms">
+                <input type="checkbox" required>
+                I agree to the Terms &amp; Privacy Policy
+            </label>
+
+            <button
+                type="submit"
+                class="register-btn">
+                CREATE ACCOUNT
+            </button>
+
+            <div class="divider">
+                <span>OR</span>
+            </div>
+
+            <button
+                type="button"
+                class="google-btn">
+                <i class="fa-brands fa-google"></i>
+                Register with Google
+            </button>
+
+            <p class="login-link">
+                Already have an account?
+                <a href="login.html">Login</a>
+            </p>
+
+        </form>
+
+    </div>
+
+</section>
+
+<footer>
+    <p>© 2026 CYVERION &nbsp;|&nbsp; AI Vulnerability Assessment Platform</p>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="js/cyber-bg.js"></script>
+<script src="js/activity-logger.js"></script>
+<script src="js/register.js"></script>
+
+</body>
+</html>

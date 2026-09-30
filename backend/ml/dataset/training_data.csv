@@ -1,0 +1,193 @@
+text,label
+cursor.execute('SELECT * FROM users WHERE username = ' + user_input),sql_injection
+"query = f'SELECT id, email, password FROM accounts WHERE id = {user_id}'",sql_injection
+"raw_query = 'UPDATE users SET email=""' + email + '"" WHERE id=' + user_id",sql_injection
+cursor.execute('DELETE FROM orders WHERE order_id = %s' % order_param),sql_injection
+db.execute('SELECT * FROM articles WHERE slug = {}'.format(slug)),sql_injection
+db.engine.execute('SELECT balance FROM bank_accounts WHERE acc_no = ' + account_number),sql_injection
+"cursor.execute(f'SELECT * FROM employees WHERE department = ""{dept}""')",sql_injection
+"db.query(f'DELETE FROM cart_items WHERE session = ""{sess}""')",sql_injection
+"cursor.execute('SELECT count(*) FROM members WHERE email = ""' + email_val + '""')",sql_injection
+"db.query('SELECT * FROM products WHERE category = ""' + req.query.category + '""')",sql_injection
+connection.query(`SELECT * FROM customers WHERE name LIKE '%${searchTerm}%'`),sql_injection
+db.raw('SELECT * FROM transactions WHERE tx_id = ' + req.body.txId),sql_injection
+db.query(`UPDATE credentials SET reset_token = '${token}' WHERE email = '${email}'`),sql_injection
+db.run(`INSERT INTO audit_log (action) VALUES ('${userAction}')`),sql_injection
+prisma.$queryRawUnsafe(`SELECT * FROM users WHERE email = '${email}'`),sql_injection
+Statement stmt = conn.createStatement(); ResultSet rs = stmt.executeQuery('SELECT * FROM users WHERE name = ' + name);,sql_injection
+"String query = ""SELECT * FROM emp WHERE emp_id = '"" + empId + ""'""; stmt.execute(query);",sql_injection
+String sql = 'SELECT * FROM products WHERE title = ' + request.getParameter('title');,sql_injection
+"entityManager.createNativeQuery(""SELECT * FROM accounts WHERE iban = '"" + iban + ""'"").getResultList();",sql_injection
+"$query = ""SELECT * FROM users WHERE username = '"".$_GET['user'].""'""; $db->query($query);",sql_injection
+"pg_query($conn, ""SELECT * FROM comments WHERE post_id = "" . $_POST['post_id']);",sql_injection
+"$mysqli->query(""DELETE FROM sessions WHERE id = '"" . $_COOKIE['sid'] . ""'"");",sql_injection
+"db.Query(fmt.Sprintf(""SELECT id, name FROM users WHERE role = '%s'"", userRole))",sql_injection
+"rows, err := db.QueryContext(ctx, ""SELECT * FROM logs WHERE tag = '"" + tag + ""'"")",sql_injection
+"SqlCommand cmd = new SqlCommand(""SELECT * FROM Users WHERE UserName = '"" + userName + ""'"", conn);",sql_injection
+"var users = context.Database.SqlQuery<User>(""SELECT * FROM Users WHERE Email = '"" + email + ""'"").ToList();",sql_injection
+"User.find_by_sql(""SELECT * FROM users WHERE name = '#{params[:name]}'"")",sql_injection
+User input concatenated directly into database query without parameterized binding,sql_injection
+Dynamic SQL query constructed with string formatting allows boolean-blind and error-based injection,sql_injection
+Unescaped single quotes in search parameter permits SQL authentication bypass,sql_injection
+Raw SQL query executed via ORM bypass without placeholder escaping,sql_injection
+"element.innerHTML = '<div class=""result"">' + userSearchQuery + '</div>'",xss
+"document.write('Welcome back, ' + location.hash.substring(1));",xss
+document.getElementById('profile').innerHTML = userBio;,xss
+$('#output').html(decodeURIComponent(window.location.search));,xss
+dangerouslySetInnerHTML={{ __html: userProvidedHtml }},xss
+"v-html=""comment.bodyWithRawHtml""",xss
+"<div [innerHTML]=""trustedUserString""></div>",xss
+"document.body.insertAdjacentHTML('beforeend', '<div class=""alert"">' + message + '</div>')",xss
+window.location.href = 'javascript:' + userProvidedUrl;,xss
+"eval('displayMessage(""' + unescapedInput + '"")');",xss
+"setTimeout('runUserScript(' + req.params.fnName + ')', 1000);",xss
+"const markup = `<div class=""card"">${unescapedBio}</div>`; container.innerHTML = markup;",xss
+"return render_template_string('<h1>Hello, ' + request.args.get('name') + '</h1>')",xss
+"return Response('<html><body>' + user_input + '</body></html>', mimetype='text/html')",xss
+template = Template('Hello {{ name }}'); return template.render(name=Markup(raw_input)),xss
+echo '<p>Comment: ' . $_POST['comment'] . '</p>';,xss
+"printf('<span>User bio: %s</span>', $_GET['bio']);",xss
+"echo '<script>console.log(""User: ' . $username . '"");</script>';",xss
+"out.println(""<script>var username = '"" + request.getParameter(""username"") + ""';</script>"");",xss
+"response.getWriter().write(""<div>Welcome "" + request.getParameter(""name"") + ""</div>"");",xss
+"w.Write([]byte(fmt.Sprintf(""<p>Feedback: %s</p>"", r.URL.Query().Get(""msg""))))",xss
+Unsanitized client-side reflection of query string in innerHTML,xss
+Reflected XSS payload execution via script tag injection in response body,xss
+DOM-based cross-site scripting sink reading from document.location and writing to HTML,xss
+Stored user comments rendered without HTML entity encoding,xss
+os.system('ping -c 4 ' + target_ip),command_injection
+"subprocess.Popen('cat /var/log/' + log_name, shell=True)",command_injection
+"child_process.exec('nslookup ' + domainName, (err, stdout) => {})",command_injection
+"subprocess.check_output(f'traceroute {host}', shell=True)",command_injection
+exec('tar -czf ' + archive_name + ' ' + target_directory),command_injection
+"Runtime.getRuntime().exec(""sh -c /scripts/backup.sh "" + userParam);",command_injection
+system('convert ' . $uploaded_img . ' -resize 100x100 ' . $thumb);,command_injection
+passthru('whois ' . $_GET['domain']);,command_injection
+shell_exec('curl -s ' . $user_supplied_url);,command_injection
+os.popen('grep ' + search_keyword + ' /app/data.txt'),command_injection
+child_process.execSync(`git clone ${req.body.repoUrl}`),command_injection
+"subprocess.run('pdf2text ' + filename + ' output.txt', shell=True)",command_injection
+"ProcessBuilder pb = new ProcessBuilder(""bash"", ""-c"", ""ls -la "" + directory);",command_injection
+"cmd := exec.Command(""sh"", ""-c"", fmt.Sprintf(""ping %s"", ip))",command_injection
+"child_process.spawn('sh', ['-c', userCommand], { shell: true })",command_injection
+Unsanitized parameter passed to shell execution environment allows arbitrary command chaining,command_injection
+Subprocess invoked with shell=True and untrusted concatenated arguments,command_injection
+Remote code execution via command injection in system utility wrapper,command_injection
+"with open('/var/www/uploads/' + filename, 'r') as f: content = f.read()",path_traversal
+"res.sendFile(path.join(__dirname, 'public/docs', req.query.file))",path_traversal
+"return send_from_directory('/static/files', request.args.get('path'))",path_traversal
+include($_GET['page'] . '.php');,path_traversal
+require_once('/modules/' . $template_name);,path_traversal
+file_get_contents('../../templates/' . $_GET['view']);,path_traversal
+"File file = new File(""/var/data/files/"" + request.getParameter(""doc"")); FileInputStream fis = new FileInputStream(file);",path_traversal
+"fs.readFile('/var/app/reports/' + req.params.reportId, 'utf8', (err, data) => {})",path_traversal
+"with open(os.path.join(STATIC_DIR, user_file), 'rb') as f: return f.read()",path_traversal
+"http.ServeFile(w, r, ""./public/"" + r.URL.Query().Get(""name""))",path_traversal
+data = open(f'/srv/media/{requested_asset}').read(),path_traversal
+"res.download(path.resolve('storage', req.query.filename))",path_traversal
+Path traversal using dot-dot-slash sequence to read arbitrary system files like /etc/passwd,path_traversal
+Local file inclusion flaw allows attacker to load arbitrary server scripts,path_traversal
+Unvalidated filename parameter allows escape from designated root directory,path_traversal
+"jwt.decode(token, verify=False)",auth_vulnerability
+"jwt.decode(token, SECRET_KEY, algorithms=['none', 'HS256'])",auth_vulnerability
+if username == 'admin' and password == 'admin123': session['is_admin'] = True,auth_vulnerability
+password == request.form['password']  # plain text comparison without hashing,auth_vulnerability
+"resp.set_cookie('auth_token', token, httponly=False, secure=False)",auth_vulnerability
+verify_signature = False in JWT authorization header check,auth_vulnerability
+"claims = jwt.decode(token, options={'verify_signature': False})",auth_vulnerability
+"def verify_login(u, p): return p == db.get_user(u).password",auth_vulnerability
+session['user_id'] = request.cookies.get('user_id')  # insecure cookie trust,auth_vulnerability
+"jwt.verify(token, secret, { algorithms: ['none', 'HS256'] })",auth_vulnerability
+Hardcoded default admin credentials checked directly in source code,auth_vulnerability
+JWT alg=none vulnerability permits forged administrative identity tokens,auth_vulnerability
+Broken authentication mechanism allows session hijacking via unencrypted cookies,auth_vulnerability
+User.objects.get(id=request.GET['user_id'])  # No tenant or ownership verification,idor
+const account = await Account.findById(req.params.id); return res.json(account);,idor
+db.invoices.find_one({'_id': ObjectId(request.json['invoice_id'])}),idor
+Order.query.filter_by(id=order_id).first()  # does not check if order belongs to current user,idor
+SELECT * FROM patient_records WHERE record_id = req.body.record_id,idor
+"router.get('/documents/:docId', async (req, res) => { const doc = await Doc.findOne({ id: req.params.docId }); res.json(doc); });",idor
+"return db.query('SELECT ssn, salary, address FROM employee_data WHERE emp_no = ?', [empId])",idor
+CreditCard.query.get(req.args.get('card_id')).delete(),idor
+const profile = await Profile.findById(req.params.profileId); res.send(profile);,idor
+Record fetched by request-supplied ID with no visible ownership filter or session boundary,idor
+Horizontal privilege escalation allows viewing other tenants data by incrementing account ID,idor
+BOLA vulnerability: API exposes object state without verifying caller matches the resource owner,idor
+"@csrf_exempt
+@app.route('/api/account/transfer', methods=['POST'])",csrf
+csrf_protect = False in form validation middleware configuration,csrf
+enable_csrf: false in express-session and csurf setup,csrf
+"resp.set_cookie('session_id', sess_val)  # missing samesite and secure flag",csrf
+wtforms.CSRF = False; form = TransferFundsForm(),csrf
+app.use(cookieParser()); // csrf protection omitted for billing routes,csrf
+"cookie.set('session', sid, { sameSite: false, secure: false })",csrf
+State-changing POST request performed without anti-CSRF token verification,csrf
+Cookie set without SameSite attribute allowing cross-origin request inclusion,csrf
+CSRF protection explicitly disabled on sensitive state mutation route,csrf
+requests.get(request.args.get('webhook_url'))  # Unvalidated SSRF sink,ssrf_upload
+urllib.request.urlopen(user_provided_url),ssrf_upload
+"http.get(req.body.targetUrl, (response) => {})",ssrf_upload
+"file.save(os.path.join(UPLOAD_FOLDER, file.filename))  # Direct client filename use",ssrf_upload
+req.files.avatar.mv('/var/www/html/uploads/' + req.files.avatar.name),ssrf_upload
+"move_uploaded_file($_FILES['doc']['tmp_name'], 'uploads/' . $_FILES['doc']['name']);",ssrf_upload
+httpx.get(req.query.avatar_url)  # SSRF to cloud metadata service,ssrf_upload
+Uploaded file saved using client-supplied filename without extension or MIME check,ssrf_upload
+Server fetches arbitrary internal metadata endpoint 169.254.169.254 via unvalidated URL,ssrf_upload
+Unrestricted upload of executable PHP or JSP file to public webroot directory,ssrf_upload
+"app.run(debug=True, host='0.0.0.0')",security_misconfig
+DEBUG = True; ALLOWED_HOSTS = ['*'],security_misconfig
+Access-Control-Allow-Origin: * with Access-Control-Allow-Credentials: true,security_misconfig
+"requests.get(target_url, verify=False)",security_misconfig
+NODE_TLS_REJECT_UNAUTHORIZED = '0',security_misconfig
+ssl._create_default_https_context = ssl._create_unverified_context,security_misconfig
+print(f'User password is: {user_password}'),security_misconfig
+"console.log('API Secret Key:', process.env.SECRET_KEY || 'hardcoded_key')",security_misconfig
+"cors = CORS(app, origins='*', supports_credentials=True)",security_misconfig
+CORS Access-Control-Allow-Origin wildcard configured alongside credential support,security_misconfig
+Debug mode active in production environment leaking sensitive stack traces,security_misconfig
+TLS certificate verification disabled allowing Man-in-the-Middle attacks,security_misconfig
+SECRET_KEY = 'super_secret_jwt_key_12345',insecure_crypto_secret
+AWS_SECRET_ACCESS_KEY = 'AKIAIOSFODNN7EXAMPLE',insecure_crypto_secret
+"cipher = DES.new(key, DES.MODE_ECB)",insecure_crypto_secret
+hashlib.md5(password.encode()).hexdigest(),insecure_crypto_secret
+"random.seed(1234); token = random.randint(1000, 9999)",insecure_crypto_secret
+Math.random().toString(36).substring(2),insecure_crypto_secret
+Hardcoded private encryption key embedded in source control,insecure_crypto_secret
+Deprecated MD5 or SHA1 hash algorithm utilized for password protection,insecure_crypto_secret
+Predictable pseudo-random number generator utilized for security token generation,insecure_crypto_secret
+"cursor.execute('SELECT * FROM users WHERE username = %s', (user_input,))",secure_code
+"db.query('SELECT * FROM users WHERE id = $1', [userId])",secure_code
+"PreparedStatement ps = conn.prepareStatement('SELECT * FROM accounts WHERE id = ?'); ps.setInt(1, id);",secure_code
+element.textContent = userBio;,secure_code
+const cleanHtml = DOMPurify.sanitize(userInput);,secure_code
+safe_html = html.escape(user_comment),secure_code
+"subprocess.run(['ping', '-c', '4', ip], check=True, capture_output=True, shell=False)",secure_code
+"child_process.execFile('/bin/ls', ['-la', directory], (err, out) => {})",secure_code
+"safe_path = os.path.abspath(os.path.join(BASE_DIR, filename))
+if safe_path.startswith(BASE_DIR): pass",secure_code
+"const safe = path.resolve(BASE_DIR, filename); if (!safe.startsWith(BASE_DIR)) throw new Error();",secure_code
+"jwt.decode(token, SECRET_KEY, algorithms=['HS256'])",secure_code
+"bcrypt.checkpw(password.encode(), user.password_hash)",secure_code
+"response.set_cookie('token', token, httponly=True, secure=True, samesite='lax')",secure_code
+"User.objects.filter(id=user_id, organization_id=current_user.org_id).first()",secure_code
+parsed = urlparse(url); if parsed.hostname in ALLOWED_DOMAINS: requests.get(url),secure_code
+secrets.token_hex(32)  # Cryptographically secure randomness,secure_code
+app.config['DEBUG'] = False,secure_code
+"CORS(app, origins=['https://app.cyverion.io'], supports_credentials=True)",secure_code
+Code properly enforces parameterized queries with bound arguments,secure_code
+Contextual HTML entity encoding applied before DOM rendering,secure_code
+Subprocess executed with array argument list and shell=False,secure_code
+Canonical directory path containment verified before filesystem read,secure_code
+Ownership boundary enforced in database query using session identity,secure_code
+CSRF protection middleware active and verifying request headers,secure_code
+Environment variable used for credential storage with vault fallback,secure_code
+"query = 'SELECT * FROM users WHERE id = %s'  # Suspicious 'SELECT' string, but parameterized",secure_code
+"db.execute('SELECT name FROM items WHERE cat_id = ?', [catId])",secure_code
+"const userQuery = 'SELECT id, email FROM users WHERE org_id = $1 AND role = $2';",secure_code
+if (!/^[a-zA-Z0-9_-]+$/.test(filename)) throw new Error('Invalid'); fs.readFileSync('/uploads/' + filename);,secure_code
+"if not re.match(r'^[0-9]+$', user_id): raise ValueError('Invalid ID'); record = db.get(user_id)",secure_code
+"subprocess.run(['/usr/bin/git', 'status'], cwd=repo_dir, check=True)",secure_code
+"const clean = sanitizeHtml(req.body.comment, { allowedTags: ['b', 'i', 'em'] });",secure_code
+"auth_header = request.headers.get('Authorization'); jwt.decode(auth_header.split()[1], key, algorithms=['RS256'])",secure_code
+if invoice.owner_id != session['user_id']: abort(403); return jsonify(invoice),secure_code
+"resp.set_cookie('session', sid, secure=True, httponly=True, samesite='Strict')",secure_code

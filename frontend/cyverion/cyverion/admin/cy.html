@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Login to CYVERION – Admin Gateway during maintenance.">
+    <title>CYVERION | Admin Secret Gateway</title>
+
+    <link rel="stylesheet" href="/css/login.css">
+
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;800;900&family=Poppins:wght@300;400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+</head>
+
+<body>
+
+<div class="grid"></div>
+<div id="particles"></div>
+
+<header>
+    <nav>
+        <div class="logo">
+            <div class="logo-circle"></div>
+            <h2>CYVERION</h2>
+        </div>
+        <ul>
+            <li><a href="/index.html">Home</a></li>
+            <li><a href="/about.html">About</a></li>
+            <li><a href="/register.html">Register</a></li>
+        </ul>
+    </nav>
+</header>
+
+<section class="login-container">
+
+    <div class="left-panel">
+
+        <h4>ADMIN MAINTENANCE GATEWAY</h4>
+
+        <h1>
+            Secret<br>
+            Access
+        </h1>
+
+        <p>
+            Authorized Administrator portal only. Use this secure path during scheduled maintenance modes to log in and manage or restore system availability.
+        </p>
+
+        <div class="features">
+
+            <div>
+                <i class="fa-solid fa-shield-halved"></i>
+                Maintenance Bypassed
+            </div>
+
+            <div>
+                <i class="fa-solid fa-robot"></i>
+                AI Operations
+            </div>
+
+            <div>
+                <i class="fa-solid fa-network-wired"></i>
+                Platform Control
+            </div>
+
+            <div>
+                <i class="fa-solid fa-lock"></i>
+                Secure Gateway
+            </div>
+
+        </div>
+
+    </div>
+
+    <div class="login-card">
+
+        <div class="card-header">
+            <h2>ADMIN LOGIN</h2>
+            <p>Enter your administrator credentials</p>
+        </div>
+
+        <form>
+
+            <div class="input-box">
+                <i class="fa-solid fa-envelope"></i>
+                <input
+                    type="email"
+                    placeholder="Email Address"
+                    required
+                    id="emailInput">
+            </div>
+
+            <div class="input-box">
+                <i class="fa-solid fa-lock"></i>
+                <input
+                    type="password"
+                    id="password"
+                    placeholder="Password"
+                    required>
+                <i
+                    class="fa-solid fa-eye eye"
+                    id="togglePassword">
+                </i>
+            </div>
+
+            <div class="options">
+                <label>
+                    <input type="checkbox">
+                    Remember Me
+                </label>
+                <a href="#">Forgot Password?</a>
+            </div>
+
+            <button
+                type="submit"
+                class="login-btn"
+                id="loginBtn">
+                LOGIN
+            </button>
+
+            <div class="divider">
+                <span>OR</span>
+            </div>
+
+            <button
+                type="button"
+                class="google-btn">
+                <i class="fa-brands fa-google"></i>
+                Continue with Google
+            </button>
+
+            <p class="register-link">
+                Need help? Contact system support.
+            </p>
+
+        </form>
+
+    </div>
+
+</section>
+
+<footer>
+    <p>© 2026 CYVERION &nbsp;|&nbsp; AI Vulnerability Assessment Platform</p>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="/js/activity-logger.js"></script>
+<script src="/js/role-router.js"></script>
+<script src="/js/login.js"></script>
+
+</body>
+</html>
