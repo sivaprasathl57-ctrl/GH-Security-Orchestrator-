@@ -120,10 +120,11 @@
       document.documentElement.style.display = "none";
     }
 
-    let target = "login.html";
+    let target = "/login.html";
     const params = new URLSearchParams();
-    if (current && current !== "login.html" && current !== "index.html") {
-      params.set("redirect", current);
+    const fullPath = window.location.pathname + window.location.search;
+    if (fullPath && !fullPath.includes("login.html") && fullPath !== "/") {
+      params.set("redirect", fullPath);
     }
     if (reason) {
       params.set("reason", reason);
@@ -188,7 +189,7 @@
 
           // If on an account with suspended status
           if (data.user.account_status && data.user.account_status.toLowerCase() !== "active") {
-            window.location.replace(`suspended.html?email=${encodeURIComponent(data.user.email || "")}`);
+            window.location.replace(`/suspended.html?email=${encodeURIComponent(data.user.email || "")}`);
             return false;
           }
           return true;
@@ -225,9 +226,10 @@
           document.documentElement.style.display = "none";
         }
         if (typeof global.getPageForRole === "function") {
-          window.location.replace(global.getPageForRole(userRole));
+          const rolePage = global.getPageForRole(userRole);
+          window.location.replace(rolePage.startsWith("/") ? rolePage : "/" + rolePage);
         } else {
-          window.location.replace("recon.html");
+          window.location.replace("/recon.html");
         }
       }
     }
@@ -249,7 +251,7 @@
       console.warn("Logout error:", e);
     } finally {
       clearSession();
-      window.location.replace("login.html");
+      window.location.replace("/login.html");
     }
   }
 

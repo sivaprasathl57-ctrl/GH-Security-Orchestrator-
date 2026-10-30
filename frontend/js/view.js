@@ -217,15 +217,18 @@ function renderScorecard(s) {
         <div class="scorecard-label">/ 100 — ${escapeHtml(s.risk_rating)}</div>
       </div>
       <div class="scorecard-grid">
-        <div class="scorecard-item"><span class="sc-num">${s.open_ports}</span><span class="sc-label">Open Ports</span></div>
-        <div class="scorecard-item"><span class="sc-num">${s.subdomains_found}</span><span class="sc-label">Subdomains</span></div>
-        <div class="scorecard-item"><span class="sc-num">${s.endpoints_found}</span><span class="sc-label">Endpoints</span></div>
-        <div class="scorecard-item sev-critical-text"><span class="sc-num">${s.cve_critical}</span><span class="sc-label">Critical CVEs</span></div>
-        <div class="scorecard-item sev-high-text"><span class="sc-num">${s.cve_high}</span><span class="sc-label">High CVEs</span></div>
-        <div class="scorecard-item"><span class="sc-num">${s.total_cves}</span><span class="sc-label">Total CVEs</span></div>
-        <div class="scorecard-item"><span class="sc-num">${s.session_or_jwt_cookies}</span><span class="sc-label">Session/JWT Cookies</span></div>
-        <div class="scorecard-item"><span class="sc-num">${s.missing_security_headers}</span><span class="sc-label">Missing Headers</span></div>
-        <div class="scorecard-item"><span class="sc-num">${s.waf_detected ? "Yes" : "No"}</span><span class="sc-label">WAF Detected</span></div>
+        <div class="scorecard-item"><span class="sc-num">${s.open_ports ?? 0}</span><span class="sc-label">Open Ports</span></div>
+        <div class="scorecard-item ${s.high_risk_ports ? 'sev-critical-text' : ''}"><span class="sc-num">${s.high_risk_ports ?? 0}</span><span class="sc-label">High-Risk Ports</span></div>
+        <div class="scorecard-item"><span class="sc-num">${s.subdomains_found ?? 0}</span><span class="sc-label">Subdomains (${s.subdomains_alive ?? 0} Alive)</span></div>
+        <div class="scorecard-item"><span class="sc-num">${s.endpoints_found ?? 0}</span><span class="sc-label">Endpoints</span></div>
+        <div class="scorecard-item sev-critical-text"><span class="sc-num">${s.cve_critical ?? 0}</span><span class="sc-label">Critical CVEs</span></div>
+        <div class="scorecard-item sev-high-text"><span class="sc-num">${s.cve_high ?? 0}</span><span class="sc-label">High CVEs</span></div>
+        <div class="scorecard-item"><span class="sc-num">${s.total_cves ?? 0}</span><span class="sc-label">Total CVEs</span></div>
+        <div class="scorecard-item"><span class="sc-num" style="color: ${s.security_headers_grade === 'A' ? '#00ff84' : (s.security_headers_grade === 'B' ? '#00f3ff' : '#ff1744')}">${escapeHtml(s.security_headers_grade || "N/A")}</span><span class="sc-label">Security Headers</span></div>
+        <div class="scorecard-item"><span class="sc-num" style="color: ${s.email_security_grade === 'A' ? '#00ff84' : (s.email_security_grade === 'B' ? '#00f3ff' : '#ff1744')}">${escapeHtml(s.email_security_grade || "N/A")}</span><span class="sc-label">Email Auth Grade</span></div>
+        <div class="scorecard-item"><span class="sc-num">${s.session_or_jwt_cookies ?? 0}</span><span class="sc-label">Session/JWT Cookies</span></div>
+        <div class="scorecard-item"><span class="sc-num">${s.missing_security_headers ?? 0}</span><span class="sc-label">Missing Headers</span></div>
+        <div class="scorecard-item"><span class="sc-num">${s.waf_detected ? "Yes" : "No"}</span><span class="sc-label">WAF Protected</span></div>
       </div>
     </div>`;
 }
@@ -247,7 +250,7 @@ function kvTable(obj) {
     .filter(([k, v]) => v !== null && v !== undefined && !(Array.isArray(v) && v.length === 0))
     .map(([k, v]) => {
       let val = Array.isArray(v) ? v.join(", ") : (typeof v === "object" ? JSON.stringify(v) : v);
-      return `<tr><td>${escapeHtml(k)}</td><td>${escapeHtml(val)}</td></tr>`;
+      return `<tr><td>${escapeHtml(k.replace(/_/g, ' '))}</td><td>${escapeHtml(val)}</td></tr>`;
     }).join("");
   return rows ? `<table class="kv-table">${rows}</table>` : `<p class="section-note">No data returned.</p>`;
 }
@@ -263,13 +266,13 @@ function tagList(items, variantFn) {
 function miniTable(rows, columns) {
   if (!rows || !rows.length) return `<p class="section-note">None found.</p>`;
   const head = columns.map(c => `<th>${escapeHtml(c.label)}</th>`).join("");
-  const body = rows.map(r => `<tr>${columns.map(c => `<td class="${c.cls ? c.cls(r) : ''}">${escapeHtml(c.get(r))}</td>`).join("")}</tr>`).join("");
+  const body = rows.map(r => `<tr>${columns.map(c => `<td class="${c.cls ? c.cls(r) : ''}">${c.isHtml ? c.get(r) : escapeHtml(c.get(r))}</td>`).join("")}</tr>`).join("");
   return `<table class="mini-table"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
 }
 
 function linkList(items) {
   if (!items || !items.length) return `<p class="section-note">None found.</p>`;
-  return `<ul class="link-list">${items.slice(0, 60).map(l =>
+  return `<ul class="link-list">${items.slice(0, 80).map(l =>
     `<li><a href="${escapeHtml(l)}" target="_blank" rel="noopener">${escapeHtml(l)}</a></li>`).join("")}</ul>`;
 }
 
@@ -281,158 +284,422 @@ function rawToggle(id, content) {
 function renderReport(report) {
   let html = "";
 
+  // 1. Executive summary scorecard
   if (report.executive_summary) {
     html += renderScorecard(report.executive_summary);
   }
 
+  // 2. Target Summary & Network Infrastructure Profile
   if (report.target) {
-    html += section("target", "🎯 Target Summary", kvTable(report.target), true);
+    let body = kvTable(report.target);
+    const infra = report.dns_whois?.infrastructure;
+    if (infra) {
+      body += `<h4 style="margin:14px 0 6px;color:var(--teal);font-size:11.5px;"><i class="fa-solid fa-server me-1"></i> Infrastructure &amp; Network Routing Profile</h4>`;
+      body += kvTable({
+        "Primary IPv4": infra.ip,
+        "Reverse DNS (PTR)": infra.reverse_dns_ptr,
+        "Autonomous System (ASN)": infra.asn,
+        "Organization / ISP": infra.organization,
+        "Hosting / Cloud Provider": infra.provider,
+        "Geographic Location": `${infra.city || "Unknown"}, ${infra.country || "Global"}`,
+        "Network Classification": infra.is_private ? "Private RFC 1918 / Intranet" : "Public Internet Host",
+      });
+    }
+    html += section("target", "🎯 Target &amp; Infrastructure Profile", body, true);
   }
 
+  // 3. Domain, DNS & WHOIS (Deep Grid)
   if (report.dns_whois) {
     const d = report.dns_whois;
-    let body = `<h4 style="margin:0 0 6px;color:var(--teal);font-size:11.5px;">Primary IP</h4>${kvTable({ "IP Address": d.primary_ip })}`;
-    body += `<h4 style="margin:14px 0 6px;color:var(--teal);font-size:11.5px;">DNS Records</h4>`;
+    let body = "";
+    
+    const dnssecStatus = d.dnssec_validated 
+      ? `<span class="badge-pass"><i class="fa-solid fa-shield-halved me-1"></i> DNSSEC Validated &amp; Active</span>` 
+      : `<span class="badge-warn"><i class="fa-solid fa-triangle-exclamation me-1"></i> Unsigned (No DNSSEC Records)</span>`;
+    body += `<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <h4 style="margin:0;color:var(--teal);font-size:11.5px;"><i class="fa-solid fa-globe me-1"></i> DNS Records &amp; Cryptographic Delegation</h4>
+      ${dnssecStatus}
+    </div>`;
+
     if (d.dns_records && Object.keys(d.dns_records).length) {
+      const flattened = Object.entries(d.dns_records).flatMap(([type, vals]) => vals.map(v => ({ type, v })));
       body += miniTable(
-        Object.entries(d.dns_records).flatMap(([type, vals]) => vals.map(v => ({ type, v }))),
-        [{ label: "Type", get: r => r.type }, { label: "Value", get: r => r.v }]
+        flattened,
+        [
+          { label: "Type", get: r => `<span class="dns-type-tag">${escapeHtml(r.type)}</span>`, isHtml: true },
+          { label: "Value / Target", get: r => r.v }
+        ]
       );
     } else {
-      body += `<p class="section-note">No records resolved.</p>`;
+      body += `<p class="section-note">No DNS records resolved.</p>`;
     }
-    body += `<h4 style="margin:14px 0 6px;color:var(--teal);font-size:11.5px;">WHOIS</h4>`;
-    body += d.whois && !d.whois.error ? kvTable(d.whois) : `<p class="section-note">WHOIS lookup unavailable: ${escapeHtml(d.whois?.error || "unknown")}.</p>`;
-    html += section("dns", "🌐 Domain, DNS &amp; WHOIS", body);
+
+    body += `<h4 style="margin:16px 0 6px;color:var(--teal);font-size:11.5px;"><i class="fa-solid fa-id-card me-1"></i> WHOIS Domain Registration Details</h4>`;
+    body += d.whois && !d.whois.error ? kvTable(d.whois) : `<p class="section-note">WHOIS query unavailable: ${escapeHtml(d.whois?.error || "unknown")}.</p>`;
+    html += section("dns", "🌐 Domain, DNS &amp; WHOIS Records", body);
   }
 
+  // 4. Email Authentication & Anti-Spoofing (SPF / DMARC / DKIM)
+  if (report.dns_whois?.email_security) {
+    const em = report.dns_whois.email_security;
+    let body = "";
+
+    if (em.email_spoofing_vulnerable) {
+      body += `<div class="recon-alert-box alert-danger">
+        <i class="fa-solid fa-triangle-exclamation" style="font-size:16px; margin-top:2px;"></i>
+        <div>
+          <strong>HIGH SPOOFING RISK IDENTIFIED:</strong> This domain is vulnerable to email spoofing and fraudulent CEO/brand impersonation because of missing or permissive SPF/DMARC policies.
+        </div>
+      </div>`;
+    } else {
+      body += `<div class="recon-alert-box alert-success">
+        <i class="fa-solid fa-shield-check" style="font-size:16px; margin-top:2px;"></i>
+        <div>
+          <strong>EMAIL SPOOFING PROTECTED:</strong> Strict email authentication policies (SPF and DMARC enforcement) are active.
+        </div>
+      </div>`;
+    }
+
+    body += `<div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px; margin-bottom:12px;">
+      <div style="background:rgba(255,255,255,0.02); padding:10px; border-radius:8px; border:1px solid rgba(255,255,255,0.06);">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+          <strong style="color:#00f3ff; font-size:12px;">SPF (Sender Policy Framework)</strong>
+          <span class="${em.spf.status.includes('HARDFAIL') ? 'badge-pass' : (em.spf.status.includes('SOFTFAIL') ? 'badge-warn' : 'badge-fail')}">${escapeHtml(em.spf.status)}</span>
+        </div>
+        <div style="font-family:var(--font-mono); font-size:11px; color:#cbd5e1; word-break:break-all; margin-bottom:4px;">${escapeHtml(em.spf.record)}</div>
+        <div style="font-size:10.5px; color:#94a3b8;">${escapeHtml(em.spf.security_assessment)}</div>
+      </div>
+      <div style="background:rgba(255,255,255,0.02); padding:10px; border-radius:8px; border:1px solid rgba(255,255,255,0.06);">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+          <strong style="color:#00f3ff; font-size:12px;">DMARC (Domain-based Auth)</strong>
+          <span class="${em.dmarc.status.includes('ENFORCED') ? 'badge-pass' : (em.dmarc.status.includes('QUARANTINE') ? 'badge-warn' : 'badge-fail')}">${escapeHtml(em.dmarc.status)}</span>
+        </div>
+        <div style="font-family:var(--font-mono); font-size:11px; color:#cbd5e1; word-break:break-all; margin-bottom:4px;">${escapeHtml(em.dmarc.record)}</div>
+        <div style="font-size:10.5px; color:#94a3b8;">Policy: <strong>${escapeHtml(em.dmarc.policy)}</strong> | Reports: ${escapeHtml(em.dmarc.aggregate_reports)}</div>
+      </div>
+    </div>`;
+
+    if (em.dkim?.selectors_found && em.dkim.selectors_found.length) {
+      body += `<h4 style="margin:10px 0 6px;color:var(--teal);font-size:11.5px;"><i class="fa-solid fa-key me-1"></i> Discovered DKIM Selectors</h4>`;
+      body += miniTable(em.dkim.selectors_found, [
+        { label: "Selector", get: r => r.selector },
+        { label: "Public Key Record", get: r => r.record }
+      ]);
+    }
+
+    html += section("emailsec", "✉️ Email Authentication &amp; Anti-Spoofing (SPF / DMARC / DKIM)", body);
+  }
+
+  // 5. Subdomain Attack Surface Mapping
   if (report.subdomains) {
     const s = report.subdomains;
-    let body = `<p class="section-note">${s.total_found} subdomain(s) found via ${escapeHtml(s.source || "") }.</p>`;
-    body += tagList(s.subdomains);
-    if (s.resolved_with_ip && s.resolved_with_ip.length) {
-      body += `<h4 style="margin:14px 0 6px;color:var(--teal);font-size:11.5px;">Resolved with IP</h4>`;
+    let body = `<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <span class="section-note">${s.total_found} subdomain(s) discovered (${s.total_alive ?? s.resolved_with_ip?.length ?? 0} alive hosts responding).</span>
+    </div>`;
+
+    if (s.subdomains_deep && s.subdomains_deep.length) {
+      body += miniTable(s.subdomains_deep, [
+        { label: "Subdomain", get: r => r.subdomain },
+        { label: "Resolved IP", get: r => r.ip || "—" },
+        { 
+          label: "Live Status", 
+          get: r => r.alive ? `<span class="badge-alive"><i class="fa-solid fa-circle-check me-1"></i>ALIVE</span>` : `<span class="badge-dead">OFFLINE</span>`,
+          isHtml: true 
+        },
+        { 
+          label: "HTTP Status", 
+          get: r => {
+            const st = String(r.http_status);
+            const cls = st.startsWith("2") ? "http-2xx" : (st.startsWith("3") ? "http-3xx" : (st.startsWith("4") ? "http-4xx" : "http-5xx"));
+            return `<span class="badge-http ${cls}">${escapeHtml(st)}</span>`;
+          },
+          isHtml: true 
+        },
+        { label: "Server Banner", get: r => r.server || "—" },
+        { label: "Page Title", get: r => r.title || "—" },
+      ]);
+    } else if (s.resolved_with_ip && s.resolved_with_ip.length) {
+      body += `<h4 style="margin:14px 0 6px;color:var(--teal);font-size:11.5px;">Resolved Subdomains</h4>`;
       body += miniTable(s.resolved_with_ip, [{ label: "Subdomain", get: r => r.subdomain }, { label: "IP", get: r => r.ip }]);
     }
-    html += section("subs", "🧩 Subdomains", body);
+    
+    body += `<h4 style="margin:14px 0 6px;color:var(--teal);font-size:11.5px;">All Discovered Subdomain Names</h4>`;
+    body += tagList(s.subdomains);
+    html += section("subs", "🧩 Subdomains &amp; Surface Attack Map", body);
   }
 
+  // 6. Network Scan (Ports / Services / OS / Risk)
   if (report.network_scan) {
     const n = report.network_scan;
-    let body = kvTable({ "Scan engine": n.engine, "OS guess": n.os_guess, "Ports checked": n.ports_scanned });
-    body += `<h4 style="margin:14px 0 6px;color:var(--teal);font-size:11.5px;">Open Ports &amp; Services</h4>`;
+    let body = kvTable({
+      "Scan Engine": n.engine,
+      "Operating System Guess": n.os_guess,
+      "Ports Probed": n.ports_scanned,
+      "High-Risk Services Exposed": n.high_risk_ports_exposed ?? 0,
+    });
+    body += `<h4 style="margin:14px 0 6px;color:var(--teal);font-size:11.5px;"><i class="fa-solid fa-bolt me-1"></i> Open Ports &amp; Service Fingerprints</h4>`;
     body += miniTable(n.open_ports, [
       { label: "Port", get: r => r.port, cls: () => "port-open" },
-      { label: "Service", get: r => r.service || r.protocol || "" },
+      { label: "Protocol", get: r => (r.protocol || "tcp").toUpperCase() },
+      { label: "Service", get: r => r.service || "unknown" },
+      { 
+        label: "Risk Level", 
+        get: r => {
+          const rk = (r.risk || "LOW").toUpperCase();
+          const cls = rk === "CRITICAL" ? "sev-critical" : (rk === "HIGH" ? "sev-high" : (rk === "MEDIUM" ? "sev-medium" : "sev-low"));
+          return `<span class="sev-badge ${cls}">${escapeHtml(rk)}</span>`;
+        }, 
+        isHtml: true 
+      },
       { label: "Version / Banner", get: r => r.version_guess || r.banner || "—" },
+      { label: "Security Context", get: r => r.risk_description || "Standard network port" },
     ]);
     if (n.raw_output) body += rawToggle("raw-nmap", n.raw_output);
-    html += section("netscan", "🛰️ Network Scan (Ports / Services / OS)", body);
+    html += section("netscan", "🛰️ Network Scan (Ports / Services / OS Fingerprints)", body);
   }
 
+  // 7. Web Recon & Application Security
   if (report.web_recon) {
     const w = report.web_recon;
     let body = kvTable({
-      "Status code": w.status_code, "Server banner": w.server_banner,
-      "WAF/CDN detected": (w.waf_detected || []).join(", ") || "None detected",
+      "HTTP Status": w.status_code,
+      "Server Banner": w.server_banner,
+      "WAF / CDN Detected": (w.waf_detected || []).join(", ") || "None detected",
     });
-    body += `<h4 style="margin:14px 0 6px;color:var(--teal);font-size:11.5px;">Technologies</h4>${tagList(w.technologies, () => "tag-teal")}`;
-    body += `<h4 style="margin:14px 0 6px;color:var(--teal);font-size:11.5px;">Cookies</h4>`;
-    body += miniTable(w.cookies, [
-      { label: "Name", get: r => r.name },
-      { label: "Type", get: r => r.type, cls: r => r.type === "JWT" ? "cookie-jwt" : (r.type === "Session ID" ? "cookie-session" : "") },
-      { label: "HttpOnly", get: r => r.http_only ? "yes" : "no" },
-      { label: "Secure", get: r => r.secure ? "yes" : "no" },
-      { label: "SameSite", get: r => r.same_site || "—" },
-    ]);
-    if (w.ssl_certificate) {
-      body += `<h4 style="margin:14px 0 6px;color:var(--teal);font-size:11.5px;">SSL Certificate</h4>${kvTable(w.ssl_certificate)}`;
+
+    if (w.http_methods) {
+      const hm = w.http_methods;
+      let methodsHtml = (hm.allowed_methods || []).map(m => `<span class="tag ${hm.dangerous_methods?.includes(m) ? 'tag-warn' : 'tag-teal'}">${escapeHtml(m)}</span>`).join(" ");
+      if (hm.dangerous_methods && hm.dangerous_methods.length) {
+        methodsHtml += ` <span class="badge-fail ms-2"><i class="fa-solid fa-triangle-exclamation me-1"></i> Dangerous HTTP Verbs Allowed: ${escapeHtml(hm.dangerous_methods.join(", "))}</span>`;
+      }
+      body += `<h4 style="margin:14px 0 6px;color:var(--teal);font-size:11.5px;"><i class="fa-solid fa-arrows-split-up-and-left me-1"></i> Allowed HTTP Methods (OPTIONS Probe)</h4><div>${methodsHtml}</div>`;
     }
+
+    body += `<h4 style="margin:14px 0 6px;color:var(--teal);font-size:11.5px;"><i class="fa-solid fa-microchip me-1"></i> Discovered Technologies &amp; Frameworks</h4>${tagList(w.technologies, () => "tag-teal")}`;
+
+    if (w.security_headers_audit) {
+      const sha = w.security_headers_audit;
+      const gradeClass = sha.grade === "A" ? "grade-a" : (sha.grade === "B" ? "grade-b" : (sha.grade === "C" ? "grade-c" : "grade-f"));
+      body += `<div style="display:flex; justify-content:space-between; align-items:center; margin:16px 0 8px;">
+        <h4 style="margin:0;color:var(--teal);font-size:11.5px;"><i class="fa-solid fa-shield-halved me-1"></i> Security Headers Compliance Scorecard</h4>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span style="font-size:11px; color:#94a3b8;">${sha.passed} Passed / ${sha.failed} Missing / ${sha.warnings} Warnings</span>
+          <span class="grade-badge ${gradeClass}">GRADE ${sha.grade} (${sha.score}/100)</span>
+        </div>
+      </div>`;
+
+      body += miniTable(sha.checks, [
+        { label: "Security Header", get: r => `<strong>${escapeHtml(r.header)}</strong>`, isHtml: true },
+        { 
+          label: "Status", 
+          get: r => {
+            const cls = r.status === "PASS" ? "badge-pass" : (r.status === "WARN" ? "badge-warn" : "badge-fail");
+            return `<span class="${cls}">${escapeHtml(r.status)}</span>`;
+          }, 
+          isHtml: true 
+        },
+        { label: "Detected Value", get: r => r.value },
+        { label: "Security Recommendation", get: r => r.recommendation },
+      ]);
+
+      if (sha.information_leaks && sha.information_leaks.length) {
+        body += `<div class="recon-alert-box alert-warning mt-2">
+          <i class="fa-solid fa-eye me-1"></i>
+          <div><strong>Server Information Leakage:</strong> ${sha.information_leaks.map(escapeHtml).join("; ")}</div>
+        </div>`;
+      }
+    }
+
+    body += `<h4 style="margin:16px 0 6px;color:var(--teal);font-size:11.5px;"><i class="fa-solid fa-cookie-bite me-1"></i> Cookie Security Analysis</h4>`;
+    body += miniTable(w.cookies, [
+      { label: "Cookie Name", get: r => r.name },
+      { 
+        label: "Type", 
+        get: r => {
+          const cls = r.type === "Session ID" ? "badge-session" : (r.type === "JWT" ? "badge-jwt" : (r.type === "CSRF Token" ? "badge-csrf" : ""));
+          return `<span class="cookie-type-badge ${cls}">${escapeHtml(r.type)}</span>`;
+        }, 
+        isHtml: true 
+      },
+      { 
+        label: "HttpOnly", 
+        get: r => r.http_only ? `<span class="badge-pass">YES</span>` : `<span class="badge-fail">NO</span>`, 
+        isHtml: true 
+      },
+      { 
+        label: "Secure", 
+        get: r => r.secure ? `<span class="badge-pass">YES</span>` : `<span class="badge-fail">NO</span>`, 
+        isHtml: true 
+      },
+      { label: "SameSite", get: r => r.same_site || "Not set" },
+      { label: "Scope / Max-Age", get: r => `${r.domain || "Host"} (${r.max_age || "Session"})` },
+      { 
+        label: "Security Audit Flags", 
+        get: r => (r.security_flags && r.security_flags.length) ? `<span style="color:#ff859d;">${r.security_flags.map(escapeHtml).join("<br>")}</span>` : `<span style="color:#00ff84;">Optimal</span>`,
+        isHtml: true 
+      },
+    ]);
+
+    if (w.ssl_certificate) {
+      const cert = w.ssl_certificate;
+      body += `<h4 style="margin:16px 0 6px;color:var(--teal);font-size:11.5px;"><i class="fa-solid fa-lock me-1"></i> TLS / SSL Certificate Cryptographic Profile</h4>`;
+      if (cert.expiring_soon) {
+        body += `<div class="recon-alert-box alert-danger">
+          <i class="fa-solid fa-triangle-exclamation"></i>
+          <div><strong>Certificate Expiry Alert:</strong> This TLS certificate expires in <strong>${cert.days_until_expiry} days</strong> (${escapeHtml(cert.valid_until)}). Renew immediately.</div>
+        </div>`;
+      }
+      body += kvTable({
+        "Common Name (CN)": cert.subject_cn,
+        "Issuer Organization": cert.issuer_org,
+        "Valid From": cert.valid_from,
+        "Valid Until": `${cert.valid_until} (${cert.days_until_expiry} days remaining)`,
+        "TLS Protocol Version": cert.tls_version,
+        "Active Cipher Suite": cert.cipher_suite,
+        "Cipher Encryption Bits": cert.cipher_bits,
+        "SAN Domains Count": cert.san_count,
+        "SAN Domain List": (cert.san_domains || []).join(", "),
+      });
+    }
+
     if (w.headers) body += rawToggle("raw-headers", JSON.stringify(w.headers, null, 2));
-    html += section("webrecon", "🔐 Web Recon (Headers / Cookies / SSL / WAF)", body);
+    html += section("webrecon", "🔐 Web Recon (Headers / Scorecard / Cookies / TLS / WAF)", body);
   }
 
+  // 8. Endpoints & Attack Surface Discovery
   if (report.endpoints) {
     const e = report.endpoints;
-    let body = `<p class="section-note">${e.total_endpoints} total endpoint(s) discovered.</p>`;
-    body += `<h4 style="margin:10px 0 6px;color:var(--teal);font-size:11.5px;">Crawled Links</h4>${linkList(e.crawled_links)}`;
+    let body = `<p class="section-note">${e.total_endpoints} total attack surface endpoint(s) mapped.</p>`;
+
+    if (e.security_txt?.found) {
+      body += `<div class="recon-alert-box alert-success">
+        <i class="fa-solid fa-file-shield"></i>
+        <div>
+          <strong>RFC 9116 Security Policy Found (${escapeHtml(e.security_txt.path)}):</strong><br>
+          ${e.security_txt.contact ? `Contact: <code>${escapeHtml(e.security_txt.contact)}</code><br>` : ''}
+          ${e.security_txt.policy ? `Policy: <a href="${escapeHtml(e.security_txt.policy)}" target="_blank" rel="noopener">${escapeHtml(e.security_txt.policy)}</a>` : ''}
+        </div>
+      </div>`;
+    }
+
+    if (e.sensitive_exposures && e.sensitive_exposures.length) {
+      body += `<div class="recon-alert-box alert-danger">
+        <i class="fa-solid fa-triangle-exclamation"></i>
+        <div>
+          <strong>CRITICAL CONFIGURATION EXPOSURE:</strong> ${e.sensitive_exposures.length} sensitive path(s) returned HTTP 200/300 responses!
+          ${e.sensitive_exposures.map(s => `<code>${escapeHtml(s.path)}</code>`).join(", ")}
+        </div>
+      </div>`;
+    }
+
     if (e.well_known_paths_present && e.well_known_paths_present.length) {
-      body += `<h4 style="margin:14px 0 6px;color:var(--teal);font-size:11.5px;">Well-Known Paths Present</h4>`;
+      body += `<h4 style="margin:14px 0 6px;color:var(--teal);font-size:11.5px;"><i class="fa-solid fa-folder-open me-1"></i> Sensitive &amp; Administrative Endpoints Discovered</h4>`;
       body += miniTable(e.well_known_paths_present, [
-        { label: "Path", get: r => r.path, cls: () => "port-open" },
-        { label: "Status", get: r => r.status },
-        { label: "Size (bytes)", get: r => r.size_bytes },
+        { label: "Endpoint Path", get: r => `<code>${escapeHtml(r.path)}</code>`, isHtml: true },
+        { label: "Category", get: r => r.category || "General" },
+        { 
+          label: "Status", 
+          get: r => `<span class="badge-http ${String(r.status).startsWith('2') ? 'http-2xx' : 'http-3xx'}">${r.status}</span>`,
+          isHtml: true 
+        },
+        { label: "Response Size", get: r => `${r.size_bytes} bytes` },
       ]);
     }
+
     if (e.forms_found && e.forms_found.length) {
-      body += `<h4 style="margin:14px 0 6px;color:var(--teal);font-size:11.5px;">Forms</h4>`;
+      body += `<h4 style="margin:14px 0 6px;color:var(--teal);font-size:11.5px;"><i class="fa-solid fa-keyboard me-1"></i> Discovered Input Forms &amp; Submission Targets</h4>`;
       body += miniTable(e.forms_found, [
-        { label: "Action", get: r => r.action }, { label: "Method", get: r => r.method },
-        { label: "Inputs", get: r => (r.inputs || []).join(", ") },
+        { label: "Action URL", get: r => r.action },
+        { label: "HTTP Method", get: r => r.method },
+        { label: "Discovered Input Fields", get: r => (r.inputs || []).join(", ") || "None" },
       ]);
     }
+
     if (e.disclosed_via_robots_sitemap && e.disclosed_via_robots_sitemap.length) {
-      body += `<h4 style="margin:14px 0 6px;color:var(--teal);font-size:11.5px;">Disclosed via robots.txt / sitemap.xml</h4>`;
-      body += miniTable(e.disclosed_via_robots_sitemap, [
-        { label: "Source", get: r => r.source }, { label: "Directive", get: r => r.directive }, { label: "Path", get: r => r.path },
+      body += `<h4 style="margin:14px 0 6px;color:var(--teal);font-size:11.5px;"><i class="fa-solid fa-robot me-1"></i> Disclosed via robots.txt / sitemap.xml</h4>`;
+      body += miniTable(e.disclosed_via_robots_sitemap.slice(0, 35), [
+        { label: "Source", get: r => r.source },
+        { label: "Directive", get: r => r.directive },
+        { label: "Disclosed Path", get: r => r.path },
       ]);
     }
-    html += section("endpoints", "🕸️ Endpoint Discovery", body);
+
+    body += `<h4 style="margin:14px 0 6px;color:var(--teal);font-size:11.5px;"><i class="fa-solid fa-link me-1"></i> Crawled Homepage Hyperlinks (${(e.crawled_links || []).length})</h4>${linkList(e.crawled_links)}`;
+    html += section("endpoints", "🕸️ Endpoints, Attack Surface &amp; Content Discovery", body);
   }
 
+  // 9. CVE Vulnerability Intelligence
   if (report.cve_lookup) {
     const c = report.cve_lookup;
-    let body = `<p class="section-note">${c.total_cves_found} CVE(s) found across ${c.software_checked} software version(s) checked against the free NVD database. ${c.note || ""}</p>`;
+    let body = `<p class="section-note">${c.total_cves_found} CVE(s) correlated across ${c.software_checked} software component(s) against the authoritative NVD database.</p>`;
     if (c.findings && c.findings.length) {
       c.findings.forEach(f => {
         if (!f.cves.length) return;
         body += `<h4 style="margin:14px 0 6px;color:var(--teal);font-size:11.5px;">${escapeHtml(f.product)} ${escapeHtml(f.version)} <span class="section-note">(${escapeHtml(f.source)})</span></h4>`;
-        body += `<table class="mini-table"><thead><tr><th>CVE</th><th>Severity</th><th>CVSS</th><th>Published</th><th>Description</th></tr></thead><tbody>`;
+        body += `<table class="mini-table"><thead><tr><th>CVE ID</th><th>Severity</th><th>CVSS</th><th>Published</th><th>Vulnerability Description</th></tr></thead><tbody>`;
         f.cves.forEach(cv => {
           body += `<tr>
-            <td><a href="${escapeHtml(cv.url)}" target="_blank" rel="noopener" style="color:var(--blue)">${escapeHtml(cv.cve_id)}</a></td>
+            <td><a href="${escapeHtml(cv.url)}" target="_blank" rel="noopener" style="color:var(--blue); font-weight:700;">${escapeHtml(cv.cve_id)}</a></td>
             <td><span class="sev-badge sev-${(cv.severity || 'unknown').toLowerCase()}">${escapeHtml(cv.severity)}</span></td>
-            <td>${cv.cvss_score ?? "—"}</td>
+            <td><strong>${cv.cvss_score ?? "—"}</strong></td>
             <td>${escapeHtml(cv.published)}</td>
-            <td style="max-width:280px;">${escapeHtml(cv.description)}</td>
+            <td style="max-width:320px; font-size:11px;">${escapeHtml(cv.description)}</td>
           </tr>`;
         });
         body += `</tbody></table>`;
       });
     }
+    if (!c.total_cves_found) {
+      body += `<p class="section-note">No known CVEs identified for the detected software versions.</p>`;
+    }
     if (c.software_detected && c.software_detected.length) {
-      body += `<h4 style="margin:14px 0 6px;color:var(--teal);font-size:11.5px;">All Detected Software</h4>`;
+      body += `<h4 style="margin:14px 0 6px;color:var(--teal);font-size:11.5px;">All Identified Software &amp; Banners</h4>`;
       body += miniTable(c.software_detected, [
-        { label: "Product", get: r => r.product }, { label: "Version", get: r => r.version || "—" }, { label: "Source", get: r => r.source },
+        { label: "Product", get: r => r.product },
+        { label: "Version", get: r => r.version || "—" },
+        { label: "Source Evidence", get: r => r.source },
       ]);
     }
-    html += section("cve", "🛡️ Vulnerability Intelligence (CVE Matches)", body, true);
+    html += section("cve", "🛡️ Vulnerability Intelligence (NVD CVE Correlation)", body, true);
   }
 
+  // 10. OSINT Intelligence
   if (report.osint) {
     const o = report.osint;
     let body = "";
     if (o.github) {
-      body += `<h4 style="margin:0 0 6px;color:var(--teal);font-size:11.5px;">GitHub</h4>`;
+      body += `<h4 style="margin:0 0 6px;color:var(--teal);font-size:11.5px;"><i class="fa-brands fa-github me-1"></i> GitHub Organization Profile</h4>`;
       body += o.github.found ? kvTable(o.github.org) : `<p class="section-note">${escapeHtml(o.github.note)}</p>`;
       if (o.github.public_members && o.github.public_members.length) {
-        body += miniTable(o.github.public_members, [{ label: "Username", get: r => r.username }, { label: "Profile", get: r => r.profile }]);
+        body += `<h4 style="margin:10px 0 6px;color:var(--teal);font-size:11.5px;">Public Organization Members</h4>`;
+        body += miniTable(o.github.public_members, [
+          { label: "Username", get: r => r.username },
+          { label: "Profile", get: r => `<a href="${escapeHtml(r.profile)}" target="_blank" rel="noopener">${escapeHtml(r.profile)}</a>`, isHtml: true }
+        ]);
       }
     }
+
     if (o.search_dorks) {
-      body += `<h4 style="margin:14px 0 6px;color:var(--teal);font-size:11.5px;">Search Dorks (click to open manually)</h4>`;
+      body += `<h4 style="margin:16px 0 6px;color:var(--teal);font-size:11.5px;"><i class="fa-solid fa-magnifying-glass me-1"></i> Offensive Penetration Testing Search Dorks</h4>`;
       body += `<ul class="link-list">${Object.entries(o.search_dorks).map(([label, url]) =>
-        `<li>${escapeHtml(label.replace(/_/g, " "))}: <a href="${escapeHtml(url)}" target="_blank" rel="noopener">open ↗</a></li>`).join("")}</ul>`;
-      body += `<p class="section-note">These generate search-engine queries rather than scraping platforms directly — the ToS-safe way to gather this category of OSINT.</p>`;
+        `<li><strong>${escapeHtml(label.replace(/_/g, " ").toUpperCase())}</strong>: <a href="${escapeHtml(url)}" target="_blank" rel="noopener">Open Query ↗</a></li>`).join("")}</ul>`;
+      body += `<p class="section-note">Generates ready-to-execute queries to uncover cloud storage leaks, exposed backups, leaked secrets, and administrative surfaces.</p>`;
     }
+
     if (o.email_pattern_examples && o.email_pattern_examples.length) {
-      body += `<h4 style="margin:14px 0 6px;color:var(--teal);font-size:11.5px;">Email Pattern Guesses</h4>`;
-      body += miniTable(o.email_pattern_examples, [{ label: "Pattern", get: r => r.pattern }, { label: "Confidence", get: r => r.confidence }]);
+      body += `<h4 style="margin:16px 0 6px;color:var(--teal);font-size:11.5px;"><i class="fa-solid fa-at me-1"></i> Enterprise Email Convention Analysis</h4>`;
+      body += miniTable(o.email_pattern_examples, [
+        { label: "Convention Pattern", get: r => `<code>${escapeHtml(r.pattern)}</code>`, isHtml: true },
+        { label: "Structure", get: r => r.format },
+        { label: "Industry Commonality", get: r => r.commonality },
+      ]);
     }
+
     if (o.breach_check) {
-      body += `<h4 style="margin:14px 0 6px;color:var(--teal);font-size:11.5px;">Data Breach Exposure</h4>${kvTable(o.breach_check)}`;
+      body += `<h4 style="margin:16px 0 6px;color:var(--teal);font-size:11.5px;"><i class="fa-solid fa-user-shield me-1"></i> Data Breach Exposure Intelligence</h4>${kvTable(o.breach_check)}`;
     }
-    html += section("osint", "🕵️ OSINT — Company / Employees / Breaches", body);
+    html += section("osint", "🕵️ OSINT — Company, Dorks &amp; Breach Intel", body);
   }
 
   reportBody.innerHTML = html || `<p class="empty-state">No data returned.</p>`;
@@ -484,53 +751,114 @@ function exportMarkdown(report, jobId) {
   URL.revokeObjectURL(url);
 }
 
+function getTargetString(report) {
+  if (!report) return "N/A";
+  const raw = report.target || report.base_url || report.url || "N/A";
+  if (typeof raw === "object" && raw !== null) {
+    return raw.url || raw.target || raw.domain || raw.host || JSON.stringify(raw);
+  }
+  return String(raw);
+}
+
 function exportPdf(report, jobId) {
-  if (!report) return;
+  if (!report) {
+    alert("No report data available to export.");
+    return;
+  }
   
+  const exportPdfBtn = document.getElementById("exportPdfBtn");
+  const originalText = exportPdfBtn ? exportPdfBtn.innerHTML : "";
+  if (exportPdfBtn) {
+    exportPdfBtn.disabled = true;
+    exportPdfBtn.innerHTML = "⏳ Exporting PDF...";
+  }
+
   const tempDiv = document.createElement("div");
-  tempDiv.style.position = "absolute";
-  tempDiv.style.left = "0";
+  tempDiv.id = "vapt-pdf-export-container";
+  tempDiv.style.position = "fixed";
+  tempDiv.style.left = "-9999px";
   tempDiv.style.top = "0";
-  tempDiv.style.zIndex = "-9999";
   tempDiv.style.width = "800px";
+  tempDiv.style.opacity = "0";
   tempDiv.style.background = "#ffffff";
+  tempDiv.style.color = "#1e293b";
+  tempDiv.style.boxSizing = "border-box";
+  tempDiv.style.overflow = "visible";
   document.body.appendChild(tempDiv);
   
-  tempDiv.innerHTML = generateVaptHtmlReport(report, jobId);
-  
+  tempDiv.innerHTML = generateVaptHtmlReport(report, jobId || "recon");
+
+  const cleanup = () => {
+    if (tempDiv && tempDiv.parentNode) {
+      tempDiv.parentNode.removeChild(tempDiv);
+    }
+    if (exportPdfBtn) {
+      exportPdfBtn.disabled = false;
+      exportPdfBtn.innerHTML = originalText;
+    }
+  };
+
+  const executePdfSave = () => {
+    const opt = {
+      margin:       [10, 10, 10, 10],
+      filename:     `VAPT_Report_${jobId || 'recon'}.pdf`,
+      image:        { type: 'jpeg', quality: 0.98 },
+      html2canvas:  { 
+        scale: 2, 
+        useCORS: true, 
+        letterRendering: true,
+        scrollX: 0,
+        scrollY: 0,
+        x: 0,
+        y: 0,
+        windowWidth: 1000,
+        backgroundColor: '#ffffff',
+        onclone: (clonedDoc) => {
+          const el = clonedDoc.getElementById('vapt-pdf-export-container');
+          if (el) {
+            el.style.position = 'absolute';
+            el.style.left = '0';
+            el.style.top = '0';
+            el.style.opacity = '1';
+            el.style.zIndex = '999999';
+          }
+        }
+      },
+      jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' },
+      pagebreak:    { mode: ['avoid-all', 'css', 'legacy'] }
+    };
+
+    try {
+      html2pdf().set(opt).from(tempDiv).save().then(() => {
+        cleanup();
+      }).catch(err => {
+        console.error("PDF generation error:", err);
+        alert("PDF export error: " + (err.message || err));
+        cleanup();
+      });
+    } catch (err) {
+      console.error("PDF execution exception:", err);
+      alert("PDF execution failed: " + err.message);
+      cleanup();
+    }
+  };
+
   if (typeof html2pdf === "undefined") {
     const script = document.createElement("script");
     script.src = "https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js";
-    script.onload = () => {
-      runHtml2Pdf(tempDiv, jobId);
-    };
+    script.onload = () => setTimeout(executePdfSave, 250);
     script.onerror = () => {
       alert("Failed to load PDF generation library from CDN.");
-      document.body.removeChild(tempDiv);
+      cleanup();
     };
     document.head.appendChild(script);
   } else {
-    runHtml2Pdf(tempDiv, jobId);
+    setTimeout(executePdfSave, 250);
   }
 }
 
-function runHtml2Pdf(element, jobId) {
-  const opt = {
-    margin:       10,
-    filename:     `VAPT_Report_${jobId}.pdf`,
-    image:        { type: 'jpeg', quality: 0.98 },
-    html2canvas:  { scale: 2, useCORS: true, letterRendering: true },
-    jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' },
-    pagebreak:    { mode: ['avoid-all', 'css', 'legacy'] }
-  };
-  
-  html2pdf().from(element).set(opt).save().then(() => {
-    document.body.removeChild(element);
-  });
-}
-
 function generateReportMarkdown(report, jobId) {
-  const target = report.target || report.base_url || "N/A";
+  const target = getTargetString(report);
   const riskScore = report.executive_summary?.risk_score ?? 100;
   const riskRating = report.executive_summary?.risk_rating || "HIGH";
   
@@ -608,7 +936,7 @@ function generateReportMarkdown(report, jobId) {
 }
 
 function generateVaptHtmlReport(report, jobId) {
-  const target = report.target || report.base_url || "N/A";
+  const target = getTargetString(report);
   const riskScore = report.executive_summary?.risk_score ?? 100;
   const riskRating = report.executive_summary?.risk_rating || "HIGH";
   

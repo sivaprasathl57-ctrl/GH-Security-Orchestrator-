@@ -81,6 +81,22 @@
   </div>
 </header>
 
+<!-- DANGEROUS HIGH-THREAT CLASSIFICATION BANNER -->
+<div class="danger-threat-strip">
+  <div class="danger-threat-inner">
+    <div class="threat-classification">
+      <span class="threat-badge-pulse"><i class="fa-solid fa-radiation"></i> RESTRICTED ACCESS // CLASSIFIED</span>
+      <span class="threat-code">OFFENSIVE SECURITY RECONNAISSANCE ENGINE &bull; ACTIVE TARGET ENGAGEMENT</span>
+    </div>
+    <div class="threat-matrix-hud">
+      <span class="hud-item"><span class="hud-lbl">SUBSYSTEM:</span> <span class="hud-val text-cyan">LIVE EXECUTION TRACER</span></span>
+      <span class="hud-item"><span class="hud-lbl">TARGET:</span> <span class="hud-val text-amber" id="hudActiveTargetDisplay">STANDBY</span></span>
+      <span class="hud-item"><span class="hud-lbl">PROTOCOL:</span> <span class="hud-val text-green">PASSIVE &amp; ACTIVE PROBES</span></span>
+      <span class="hud-item"><span class="hud-lbl">THREAT LEVEL:</span> <span class="hud-val text-crimson">MAXIMUM</span></span>
+    </div>
+  </div>
+</div>
+
 <main class="layout">
 
   <!-- LEFT: Agent constellation -->
@@ -200,18 +216,267 @@
         </label>
       </div>
 
-      <button type="submit" class="btn-launch" id="launchBtn">
-        <span class="btn-launch-icon">▶</span> Run Module 1 Recon
-      </button>
+      <div style="display: flex; gap: 10px; align-items: center; width: 100%;">
+        <button type="submit" class="btn-launch" id="launchBtn" style="flex: 1;">
+          <span class="btn-launch-icon">▶</span> Run Module 1 Recon
+        </button>
+        <button type="button" class="btn-stop" id="stopBtn" style="display: none; padding: 12px 20px; font-weight: 700; border-radius: 999px; background: rgba(255, 23, 68, 0.16); border: 1px solid #ff1744; color: #ff5277; cursor: pointer; transition: all 0.2s ease;">
+          <i class="fa-solid fa-stop me-1"></i> Stop Scan
+        </button>
+      </div>
     </form>
 
+    <!-- LIVE EXECUTION FLOW & PROGRESS (0% -> 100%) -->
+    <div class="execution-flow-panel glass-card" id="executionFlowPanel">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 8px;">
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <span class="live-flow-beacon" id="liveFlowBeacon"></span>
+          <span style="font-family: var(--font-display, 'Orbitron', sans-serif); font-size: 13px; font-weight: 700; letter-spacing: 0.05em; color: #00f3ff; display: flex; align-items: center; gap: 6px;">
+            <i class="fa-solid fa-microchip"></i> LIVE EXECUTION FLOW
+          </span>
+          <span id="activeStageBadge" style="font-size: 11px; padding: 2px 8px; border-radius: 6px; background: rgba(0, 243, 255, 0.12); border: 1px solid rgba(0, 243, 255, 0.3); color: #00f3ff; font-family: var(--font-mono, monospace);">
+            STANDBY
+          </span>
+        </div>
+        <div style="display: flex; align-items: center; gap: 12px;">
+          <button type="button" id="flowStopBtn" style="display: none; padding: 3px 12px; font-size: 11px; font-weight: 600; border-radius: 6px; background: rgba(255, 23, 68, 0.18); border: 1px solid #ff1744; color: #ff5277; cursor: pointer; font-family: var(--font-mono, monospace);">
+            <i class="fa-solid fa-stop me-1"></i> Terminate
+          </button>
+          <span id="executionStageText" style="font-size: 12px; color: #94a3b8; font-family: var(--font-mono, monospace);">Stage 0/7</span>
+          <span id="executionProgressPercent" style="font-family: var(--font-mono, monospace); font-size: 15px; font-weight: 700; color: #00ff80;">0%</span>
+        </div>
+      </div>
+
+      <!-- Neon Progress Bar -->
+      <div style="width: 100%; height: 8px; background: rgba(255, 255, 255, 0.07); border-radius: 999px; overflow: hidden; position: relative; margin-bottom: 12px; border: 1px solid rgba(255, 255, 255, 0.1);">
+        <div id="executionProgressBar" style="width: 0%; height: 100%; background: linear-gradient(90deg, #00f3ff, #00ff80); box-shadow: 0 0 12px rgba(0, 243, 255, 0.7); transition: width 0.4s ease; border-radius: 999px;"></div>
+      </div>
+
+      <!-- Execution Stages Flow Ribbon -->
+      <div class="execution-flow-stages" id="executionFlowStages">
+        <div class="stage-pill status-pending" data-stage="dns_whois">
+          <div class="stage-pill-top"><span class="stage-pill-num">01</span></div>
+          <div class="stage-pill-name">DNS / WHOIS</div>
+        </div>
+        <div class="stage-pill status-pending" data-stage="subdomains">
+          <div class="stage-pill-top"><span class="stage-pill-num">02</span></div>
+          <div class="stage-pill-name">Subdomains</div>
+        </div>
+        <div class="stage-pill status-pending" data-stage="network_scan">
+          <div class="stage-pill-top"><span class="stage-pill-num">03</span></div>
+          <div class="stage-pill-name">Network Scan</div>
+        </div>
+        <div class="stage-pill status-pending" data-stage="web_recon">
+          <div class="stage-pill-top"><span class="stage-pill-num">04</span></div>
+          <div class="stage-pill-name">Web Recon</div>
+        </div>
+        <div class="stage-pill status-pending" data-stage="endpoints">
+          <div class="stage-pill-top"><span class="stage-pill-num">05</span></div>
+          <div class="stage-pill-name">Endpoints</div>
+        </div>
+        <div class="stage-pill status-pending" data-stage="osint">
+          <div class="stage-pill-top"><span class="stage-pill-num">06</span></div>
+          <div class="stage-pill-name">OSINT Intel</div>
+        </div>
+        <div class="stage-pill status-pending" data-stage="cve_lookup">
+          <div class="stage-pill-top"><span class="stage-pill-num">07</span></div>
+          <div class="stage-pill-name">CVE Intel</div>
+        </div>
+      </div>
+
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 8px; font-size: 11.5px; color: #64748b; font-family: var(--font-mono, monospace); flex-wrap: wrap; gap: 6px;">
+        <span id="liveOperationStatus"><i class="fa-solid fa-terminal me-1"></i> Awaiting recon pipeline initiation...</span>
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <span style="color: #38bdf8;"><i class="fa-solid fa-server me-1"></i> Autonomous Server Execution Active &bull; Safe to close or leave page</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= LIVE SECURITY EXECUTION WORKFLOW TERMINAL ================= -->
     <div class="terminal glass-card" id="terminal" aria-live="polite">
       <div class="terminal-header">
-        <span class="terminal-title">◉ LIVE AGENT FEED</span>
-        <span class="terminal-jobid" id="jobIdLabel"></span>
+        <div class="term-window-dots">
+          <span class="term-dot red"></span>
+          <span class="term-dot yellow"></span>
+          <span class="term-dot green"></span>
+        </div>
+        <div class="terminal-title">
+          <i class="fa-solid fa-terminal"></i> CYVERION LIVE SECURITY EXECUTION WORKFLOW
+        </div>
+        <div style="display: flex; align-items: center; gap: 10px; font-family: var(--font-mono, monospace); font-size: 11px;">
+          <span class="terminal-jobid" id="jobIdLabel">IDLE</span>
+          <span style="color: #475569;">|</span>
+          <span id="termSessionTicker" style="color: #00f3ff;"><i class="fa-regular fa-clock me-1"></i> 00:00s</span>
+          <span style="color: #475569;">|</span>
+          <span id="termEventCountBadge" style="color: #00ff84;"><i class="fa-solid fa-bolt me-1"></i> 0 events</span>
+          <span id="termStatusBadge" class="term-badge badge-cmd">STANDBY</span>
+        </div>
       </div>
+
+      <!-- Interactive Terminal Controls Toolbar -->
+      <div class="terminal-toolbar">
+        <div class="term-tb-left">
+          <button type="button" id="termAutoScrollBtn" class="term-tb-btn active" title="Toggle Auto-Scroll">
+            <i class="fa-solid fa-arrow-down"></i> Auto-Scroll
+          </button>
+          <button type="button" id="termPauseBtn" class="term-tb-btn" title="Pause Visual Scrolling">
+            <i class="fa-solid fa-pause"></i> Pause
+          </button>
+          <button type="button" id="termClearBtn" class="term-tb-btn" title="Clear Terminal View">
+            <i class="fa-solid fa-eraser"></i> Clear
+          </button>
+          <button type="button" id="termCopyBtn" class="term-tb-btn" title="Copy terminal output to clipboard">
+            <i class="fa-solid fa-copy"></i> Copy Output
+          </button>
+        </div>
+        <div class="term-tb-right">
+          <select id="termFilterSelect" class="term-filter-select" title="Filter stream events">
+            <option value="ALL">All Events (Stream)</option>
+            <option value="CMD">Commands ($ / CMD)</option>
+            <option value="ANS">Answers ([+] / ANS)</option>
+            <option value="AGENT">Stages (01-07)</option>
+            <option value="ERR">Errors (ERR)</option>
+          </select>
+          <input type="text" id="termSearchInput" class="term-search-box" placeholder="Filter output (grep)...">
+        </div>
+      </div>
+
       <div class="terminal-body" id="terminalBody">
-        <p class="term-line term-muted">// waiting for a scan to start...</p>
+        <p class="term-line term-muted">// [CYVERION RECON ENGINE v2.6 - LIVE SECURITY EXECUTION WORKFLOW]</p>
+        <p class="term-line term-muted">// Subsystem: Autonomous Execution Tracer &bull; Live Telemetry Active</p>
+        <p class="term-line term-cmd"><span class="term-prompt">cyverion@recon:~$</span> enter target domain above and launch reconnaissance to begin live trace</p>
+      </div>
+    </div>
+
+    <!-- ================= STEP-BY-STEP RECONNAISSANCE EXECUTION INSPECTOR ================= -->
+    <div class="recon-step-inspector glass-card" id="reconStepInspector">
+      <div class="inspector-header">
+        <div class="inspector-title">
+          <i class="fa-solid fa-sitemap"></i> RECONNAISSANCE EXECUTION STAGE TRACE &amp; STEP INSPECTOR
+        </div>
+        <div class="inspector-sub">
+          Line-by-line stage trace &bull; Direct in-page execution workflow debugger
+        </div>
+      </div>
+      <div class="inspector-stage-grid" id="inspectorStageGrid">
+        <!-- 01 DNS / WHOIS -->
+        <div class="inspector-stage-card" id="card-stage-dns_whois" data-stage="dns_whois">
+          <div class="card-top-row">
+            <span class="card-stage-name"><i class="fa-solid fa-globe" style="color: #00f3ff;"></i> DNS &amp; WHOIS</span>
+            <div style="display: flex; gap: 6px; align-items: center;">
+              <span class="card-stage-num">01</span>
+              <span class="card-status-pill pill-standby" id="cardStatus-dns_whois">STANDBY</span>
+            </div>
+          </div>
+          <div class="card-cmd-box" id="cardCmd-dns_whois">
+            <span class="card-cmd-prompt">$</span> dig +nocmd target ANY +multiline &amp;&amp; whois target
+          </div>
+          <div class="card-ans-box" id="cardAns-dns_whois">
+            Awaiting domain resolution &amp; registrar query...
+          </div>
+        </div>
+
+        <!-- 02 Subdomains -->
+        <div class="inspector-stage-card" id="card-stage-subdomains" data-stage="subdomains">
+          <div class="card-top-row">
+            <span class="card-stage-name"><i class="fa-solid fa-network-wired" style="color: #00f3ff;"></i> Subdomains</span>
+            <div style="display: flex; gap: 6px; align-items: center;">
+              <span class="card-stage-num">02</span>
+              <span class="card-status-pill pill-standby" id="cardStatus-subdomains">STANDBY</span>
+            </div>
+          </div>
+          <div class="card-cmd-box" id="cardCmd-subdomains">
+            <span class="card-cmd-prompt">$</span> subfinder -d target -silent -all &amp;&amp; crt.sh
+          </div>
+          <div class="card-ans-box" id="cardAns-subdomains">
+            Awaiting certificate transparency &amp; wordlist probe...
+          </div>
+        </div>
+
+        <!-- 03 Network Scan -->
+        <div class="inspector-stage-card" id="card-stage-network_scan" data-stage="network_scan">
+          <div class="card-top-row">
+            <span class="card-stage-name"><i class="fa-solid fa-bolt" style="color: #ffb703;"></i> Network Scan</span>
+            <div style="display: flex; gap: 6px; align-items: center;">
+              <span class="card-stage-num">03</span>
+              <span class="card-status-pill pill-standby" id="cardStatus-network_scan">STANDBY</span>
+            </div>
+          </div>
+          <div class="card-cmd-box" id="cardCmd-network_scan">
+            <span class="card-cmd-prompt">$</span> nmap -sV -sC -Pn -T4 --top-ports 100 &lt;ip&gt;
+          </div>
+          <div class="card-ans-box" id="cardAns-network_scan">
+            Awaiting port probe &amp; OS fingerprinting...
+          </div>
+        </div>
+
+        <!-- 04 Web Recon -->
+        <div class="inspector-stage-card" id="card-stage-web_recon" data-stage="web_recon">
+          <div class="card-top-row">
+            <span class="card-stage-name"><i class="fa-solid fa-code" style="color: #00f3ff;"></i> Web Recon</span>
+            <div style="display: flex; gap: 6px; align-items: center;">
+              <span class="card-stage-num">04</span>
+              <span class="card-status-pill pill-standby" id="cardStatus-web_recon">STANDBY</span>
+            </div>
+          </div>
+          <div class="card-cmd-box" id="cardCmd-web_recon">
+            <span class="card-cmd-prompt">$</span> curl -I -s -L &lt;url&gt; &amp;&amp; openssl s_client
+          </div>
+          <div class="card-ans-box" id="cardAns-web_recon">
+            Awaiting header, cookie, SSL, &amp; WAF analysis...
+          </div>
+        </div>
+
+        <!-- 05 Endpoints -->
+        <div class="inspector-stage-card" id="card-stage-endpoints" data-stage="endpoints">
+          <div class="card-top-row">
+            <span class="card-stage-name"><i class="fa-solid fa-compass" style="color: #00ff84;"></i> Endpoints</span>
+            <div style="display: flex; gap: 6px; align-items: center;">
+              <span class="card-stage-num">05</span>
+              <span class="card-status-pill pill-standby" id="cardStatus-endpoints">STANDBY</span>
+            </div>
+          </div>
+          <div class="card-cmd-box" id="cardCmd-endpoints">
+            <span class="card-cmd-prompt">$</span> ffuf -w sec-wordlist.txt -u &lt;url&gt;/FUZZ
+          </div>
+          <div class="card-ans-box" id="cardAns-endpoints">
+            Awaiting robots, sitemap, &amp; endpoint indexing...
+          </div>
+        </div>
+
+        <!-- 06 OSINT Intel -->
+        <div class="inspector-stage-card" id="card-stage-osint" data-stage="osint">
+          <div class="card-top-row">
+            <span class="card-stage-name"><i class="fa-solid fa-fingerprint" style="color: #ff6d00;"></i> OSINT Intel</span>
+            <div style="display: flex; gap: 6px; align-items: center;">
+              <span class="card-stage-num">06</span>
+              <span class="card-status-pill pill-standby" id="cardStatus-osint">STANDBY</span>
+            </div>
+          </div>
+          <div class="card-cmd-box" id="cardCmd-osint">
+            <span class="card-cmd-prompt">$</span> gh search repos &amp;&amp; dork_scanner
+          </div>
+          <div class="card-ans-box" id="cardAns-osint">
+            Awaiting repository &amp; public exposure audit...
+          </div>
+        </div>
+
+        <!-- 07 CVE Intel -->
+        <div class="inspector-stage-card" id="card-stage-cve_lookup" data-stage="cve_lookup">
+          <div class="card-top-row">
+            <span class="card-stage-name"><i class="fa-solid fa-shield-halved" style="color: #ff1744;"></i> CVE Intel</span>
+            <div style="display: flex; gap: 6px; align-items: center;">
+              <span class="card-stage-num">07</span>
+              <span class="card-status-pill pill-standby" id="cardStatus-cve_lookup">STANDBY</span>
+            </div>
+          </div>
+          <div class="card-cmd-box" id="cardCmd-cve_lookup">
+            <span class="card-cmd-prompt">$</span> cve-search --vendor &lt;target&gt; --match-nvd
+          </div>
+          <div class="card-ans-box" id="cardAns-cve_lookup">
+            Awaiting software correlation against NVD CVEs...
+          </div>
+        </div>
       </div>
     </div>
   </section>
@@ -221,6 +486,12 @@
     <div class="findings-header report-header-row">
       <h2>📊 Intelligence Report</h2>
       <div class="report-header-actions" id="reportActions" hidden>
+        <button type="button" class="btn-ghost" id="fullpageReportToggleBtn" title="Toggle full-screen page report view" style="border-color: rgba(0, 243, 255, 0.4); color: #00f3ff;">
+          <i class="fa-solid fa-expand me-1"></i> Full Page Report
+        </button>
+        <a id="openDedicatedViewBtn" href="#" target="_blank" class="btn-ghost" title="Open full-page report in new tab" style="text-decoration: none;">
+          <i class="fa-solid fa-arrow-up-right-from-square me-1"></i> New Tab
+        </a>
         <button type="button" class="btn-ghost" id="exportJsonBtn" title="Download report as JSON">⬇ JSON</button>
         <button type="button" class="btn-ghost" id="exportMdBtn" title="Download report as Markdown">⬇ MD</button>
         <button type="button" class="btn-ghost" id="exportPdfBtn" title="Download report as PDF">⬇ PDF</button>

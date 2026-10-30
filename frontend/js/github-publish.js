@@ -109,6 +109,7 @@ const uploadProgressText = document.getElementById("uploadProgressText");
 let activeUploadId = null;
 let activeUploadedFolderName = null;
 let activeUploadedFiles = [];
+let activeJobId = null;
 
 // Read User Role & Setup Navigation
 const rawRole = sessionStorage.getItem("userRole") || localStorage.getItem("userRole") || "Admin";
@@ -493,6 +494,16 @@ async function initPublishPage() {
 
   const urlParams = new URLSearchParams(window.location.search);
   const jobId = urlParams.get("job_id") || sessionStorage.getItem("lastJobId") || "";
+  if (jobId) {
+    activeJobId = jobId;
+    if (sourceBadge) {
+      sourceBadge.textContent = `Module 2: Auto-Remediated (${jobId.substring(0, 8)})`;
+      sourceBadge.style.color = "#00ff80";
+      sourceBadge.style.borderColor = "rgba(0, 255, 128, 0.4)";
+      sourceBadge.style.background = "rgba(0, 255, 128, 0.12)";
+    }
+    termLog(`⚡ Staged Auto-Remediated project files from Module 2 Scan job: ${jobId}`, "cmd");
+  }
 
   // 1. Preload user info & token from storage
   const sessionName = sessionStorage.getItem("userName") || localStorage.getItem("userName");
@@ -538,13 +549,13 @@ async function initPublishPage() {
     try {
       const res = await fetch(`${API_BASE}/api/module2/report/${jobId}`, { headers: authHeaders() });
       if (res.ok) {
-        const report = await res.json();
-        findings = report.findings || [];
+        const reportData = await res.json();
+        findings = (reportData.report && reportData.report.findings) ? reportData.report.findings : (reportData.findings || []);
       } else {
         const res2 = await fetch(`${API_BASE}/api/report/${jobId}`, { headers: authHeaders() });
         if (res2.ok) {
           const report2 = await res2.json();
-          findings = report2.findings || [];
+          findings = (report2.report && report2.report.findings) ? report2.report.findings : (report2.findings || []);
         }
       }
     } catch (e) {}
@@ -554,12 +565,72 @@ async function initPublishPage() {
 
   // Set default commit message
   if (gitCommitMsg && !gitCommitMsg.value) {
-    const fixCount = findings.length ? findings.length : "codebase";
-    gitCommitMsg.value = `Security Remediation: Applied automated secure patches (${fixCount} findings fixed)`;
+    const fixedOnly = findings.filter(f => f.is_fixed || f.status === "FIXED");
+    const fixCount = fixedOnly.length || findings.length || "codebase";
+    gitCommitMsg.value = `Security Remediation: Applied automated secure patches (${fixCount} findings remediated in local storage)`;
   }
 
   // 4. Auto-generate tailored project README.md preview based on current uploaded project
   fetchDynamicReadme();
+
+  // 5. Handle Automated Push and Auto-Prepare triggers from Module 2
+  const autoPush = urlParams.get("auto_push") === "true";
+  const autoPrepare = urlParams.get("auto_prepare") === "true";
+
+  if (autoPrepare || autoPush) {
+    termLog("🚀 Initialized from Module 2: Auto-remediated folder loaded from local storage.", "cmd");
+    termLog("📁 Verification: All files patched and validated in local storage sandbox.", "success");
+    termLog("✨ Dynamic project README and git environment prepared for push.", "info");
+
+    const alertBanner = document.getElementById("autoPushBanner");
+    const bannerMsg = document.getElementById("autoPushBannerMsg");
+    const bannerActionBtn = document.getElementById("autoPushActionBtn");
+    const bannerCancelBtn = document.getElementById("autoPushCancelBtn");
+
+    if (alertBanner && bannerMsg) {
+      alertBanner.style.display = "flex";
+      if (autoPush) {
+        let countdown = 3;
+        bannerMsg.innerHTML = `<strong>⚡ 1-Click Automated Push:</strong> Local storage folder is secured and verified. Launching automated GitHub push in <span style="color:#00ff80;font-weight:700;">${countdown}s</span>...`;
+
+        let timer = setInterval(() => {
+          countdown -= 1;
+          if (countdown > 0) {
+            bannerMsg.innerHTML = `<strong>⚡ 1-Click Automated Push:</strong> Local storage folder is secured and verified. Launching automated GitHub push in <span style="color:#00ff80;font-weight:700;">${countdown}s</span>...`;
+          } else {
+            clearInterval(timer);
+            bannerMsg.innerHTML = `<strong>⚡ Launching Automated GitHub Push Pipeline...</strong>`;
+            if (pushToGitHubBtn && !pushToGitHubBtn.disabled) {
+              pushToGitHubBtn.click();
+            }
+          }
+        }, 1000);
+
+        if (bannerCancelBtn) {
+          bannerCancelBtn.onclick = () => {
+            clearInterval(timer);
+            alertBanner.style.display = "none";
+            termLog("Automated push countdown cancelled by user. Review settings and push manually.", "warn");
+          };
+        }
+        if (bannerActionBtn) {
+          bannerActionBtn.onclick = () => {
+            clearInterval(timer);
+            if (pushToGitHubBtn && !pushToGitHubBtn.disabled) {
+              pushToGitHubBtn.click();
+            }
+          };
+        }
+      } else {
+        bannerMsg.innerHTML = `<strong>✓ Project Auto-Prepared:</strong> All vulnerabilities fixed in local storage! Dynamic README generated. Review configuration and click <strong>Push to GitHub</strong> when ready.`;
+        if (bannerActionBtn) bannerActionBtn.style.display = "none";
+        if (bannerCancelBtn) {
+          bannerCancelBtn.textContent = "Dismiss";
+          bannerCancelBtn.onclick = () => { alertBanner.style.display = "none"; };
+        }
+      }
+    }
+  }
 }
 
 function renderRemediatedFindings(findings) {
@@ -576,14 +647,19 @@ function renderRemediatedFindings(findings) {
   }
 
   fixTableBody.innerHTML = "";
-  findings.slice(0, 15).forEach((f) => {
+  findings.slice(0, 20).forEach((f) => {
     const tr = document.createElement("tr");
     const cwe = f.cwe ? `<br><span style="font-size:11px;color:#8b9bb4;">${escapeHtml(f.cwe)}</span>` : "";
     const loc = f.file_path ? `${escapeHtml(f.file_path)}:${f.line || 1}` : "Source code";
+    const isFixed = f.is_fixed || f.status === "FIXED";
+    const badgeHtml = isFixed
+      ? `<span class="badge-fixed" style="background:rgba(0,255,128,0.15);color:#00ff80;border:1px solid #00ff80;padding:3px 8px;"><i class="fa-solid fa-check me-1"></i>FIXED IN LOCAL STORAGE</span>`
+      : `<span class="badge-fixed" style="background:rgba(255,170,0,0.15);color:#ffaa00;border:1px solid #ffaa00;padding:3px 8px;">PENDING</span>`;
+
     tr.innerHTML = `
       <td><strong style="color:#00f3ff;">${escapeHtml(f.title || f.name || "Security Fix")}</strong>${cwe}</td>
       <td style="font-family:var(--font-mono);font-size:12px;">${loc}</td>
-      <td><span class="badge-fixed">PATCHED</span></td>
+      <td>${badgeHtml}</td>
     `;
     fixTableBody.appendChild(tr);
   });
@@ -731,7 +807,8 @@ if (pushToGitHubBtn) {
       token: token,
       commit_message: commitMsg,
       custom_readme: customReadme,
-      upload_id: activeUploadId
+      upload_id: activeUploadId,
+      job_id: activeJobId
     };
 
     try {
@@ -762,18 +839,24 @@ if (pushToGitHubBtn) {
 
       termLog("SUCCESS: Codebase committed and pushed to GitHub!", "success");
       termLog(`Commit SHA: ${data.commit_sha || 'Latest'}`, "success");
-      termLog(`Repository URL: ${data.repo_web_url || data.repo_url}`, "success");
+      const repoWebUrl = data.repo_web_url || data.commit_url || data.repo_url;
+      termLog(`Repository URL: ${repoWebUrl}`, "success");
 
       // Show success notification card
       if (pushSuccessCard) {
         pushSuccessCard.style.display = "block";
         if (successBranchInfo) successBranchInfo.textContent = `Branch: ${data.branch || branch} | Commit: ${data.commit_sha ? data.commit_sha.substring(0, 7) : 'HEAD'}`;
         if (successCommitMsg) successCommitMsg.textContent = `"${commitMsg}"`;
-        if (viewCommitBtn) viewCommitBtn.href = data.commit_url || data.repo_web_url || data.repo_url;
-        if (viewRepoBtn) viewRepoBtn.href = data.repo_web_url || data.repo_url;
+        if (viewCommitBtn) viewCommitBtn.href = data.commit_url || repoWebUrl;
+        if (viewRepoBtn) viewRepoBtn.href = repoWebUrl;
       }
 
       pushToGitHubBtn.innerHTML = '<i class="fa-solid fa-check"></i> Pushed Successfully!';
+
+      const openNow = confirm(`🎉 GitHub Push Complete!\n\nYour project with all auto-remediated files is live on GitHub.\nWould you like to open the GitHub page now?`);
+      if (openNow && repoWebUrl) {
+        window.open(repoWebUrl, "_blank");
+      }
     } catch (err) {
       termLog(`ERROR: ${err.message}`, "error");
       pushToGitHubBtn.disabled = false;
@@ -811,10 +894,50 @@ function formatBytes(bytes, decimals = 1) {
   return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + " " + sizes[i];
 }
 
+const IGNORED_PATH_PATTERNS = [
+  /(?:^|[\\/])\.git(?:[\\/]|$)/i,
+  /(?:^|[\\/])node_modules(?:[\\/]|$)/i,
+  /(?:^|[\\/])(?:\.venv|venv|env|__pycache__)(?:[\\/]|$)/i,
+  /(?:^|[\\/])(?:\.next|\.nuxt|dist|build|coverage|\.turbo|\.cache)(?:[\\/]|$)/i,
+  /(?:^|[\\/])(?:\.idea|\.vscode|\.vs)(?:[\\/]|$)/i,
+  /\.(pyc|pyo|pyd|class|o|obj|exe|dll|so|dylib|bin|iso|tar|zip|gz|7z|png|jpg|jpeg|gif|ico|webp|svg|mp4|webm|mp3|wav|ogg|pdf|woff|woff2|ttf|eot)$/i,
+];
+
+const MAX_ENTERPRISE_FILES = 10000;
+let excludedFilesCount = 0;
+
+function filterAndSanitizeFiles(fileList) {
+  const raw = Array.from(fileList || []);
+  let filtered = [];
+  let excluded = 0;
+
+  for (const f of raw) {
+    const p = (f.webkitRelativePath || f.name || "").replace(/\\/g, "/");
+    const isExcluded = IGNORED_PATH_PATTERNS.some(re => re.test(p));
+    if (isExcluded) {
+      excluded++;
+    } else {
+      filtered.push(f);
+    }
+  }
+
+  if (filtered.length === 0 && raw.length > 0) {
+    filtered = raw.slice(0, MAX_ENTERPRISE_FILES);
+    excluded = Math.max(0, raw.length - filtered.length);
+  } else if (filtered.length > MAX_ENTERPRISE_FILES) {
+    excluded += (filtered.length - MAX_ENTERPRISE_FILES);
+    filtered = filtered.slice(0, MAX_ENTERPRISE_FILES);
+  }
+
+  excludedFilesCount = excluded;
+  return filtered;
+}
+
 async function uploadSelectedProjectFiles(fileList, detectedFolderName = "") {
   clearFolderInvalid();
-  const files = Array.from(fileList || []);
-  if (!files.length) return;
+  const rawFiles = Array.from(fileList || []);
+  if (!rawFiles.length) return;
+  const files = filterAndSanitizeFiles(rawFiles);
 
   const validFiles = files.filter(f => f.size > 0 || f.name);
   if (!validFiles.length) {

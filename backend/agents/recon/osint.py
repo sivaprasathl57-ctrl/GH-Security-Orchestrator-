@@ -1,23 +1,17 @@
 """
-Module 1 — OSINT Agent
+Module 1 — OSINT & Intelligence Gathering Agent (Inch-by-Inch)
 
-Gathers company/employee-adjacent intelligence using only sources that don't
-require scraping a platform in violation of its Terms of Service:
-
-  - GitHub: uses GitHub's public REST API (no auth needed for basic org/user
-    lookups) — fully legitimate, this is what the API is for.
-  - LinkedIn / general web: LinkedIn's ToS prohibits automated scraping, and
-    doing so can carry legal risk (breach of contract / CFAA-adjacent
-    exposure in some jurisdictions). Instead of scraping, this agent
-    generates ready-to-click search-engine "dork" queries (Google/Bing) that
-    a human analyst opens manually — the standard, ToS-safe way real OSINT
-    engagements gather this category of data.
-  - Email pattern: given any employee names discovered elsewhere, proposes
-    the likely corporate email convention (firstname.lastname@domain, etc.)
-    — labelled clearly as an unverified pattern guess, not a confirmed address.
-  - Data breach exposure: wraps the Have I Been Pwned API. HIBP's
-    programmatic API requires a paid key (env var HIBP_API_KEY) — if it's
-    not set, this returns manual-check instructions instead of failing.
+Gathers company and employee-adjacent intelligence using ToS-safe, ethical techniques:
+  - GitHub Organization API: Public repos, location, blog, public members.
+  - Comprehensive Penetration-Testing Search Dorks:
+      * Cloud storage leaks (AWS S3, Azure Blobs)
+      * Exposed database dumps & backups (.sql, .dump, .bak)
+      * Leaked credentials & tokens on GitHub & Pastebin
+      * Admin, login & portal exposures (inurl:admin, inurl:login)
+      * Subdomain wildcard discovery
+      * Document metadata leakage (.pdf, .docx, .xlsx, .csv)
+  - Corporate Email Address Convention Analysis (7 standard enterprise patterns).
+  - Data Breach Exposure guidance (Have I Been Pwned integration / manual query).
 """
 import json
 import os
@@ -28,40 +22,44 @@ import urllib.parse
 GITHUB_API = "https://api.github.com"
 
 
-def github_org_lookup(org_or_domain: str, timeout=8) -> dict:
-    """Looks up a GitHub organization matching the company/domain name."""
+def github_org_lookup(org_or_domain: str, timeout: int = 8) -> dict:
     guess = org_or_domain.split(".")[0]
     try:
-        req = urllib.request.Request(f"{GITHUB_API}/orgs/{guess}",
-                                      headers={"Accept": "application/vnd.github+json",
-                                               "User-Agent": "Module1-Recon/1.0"})
+        req = urllib.request.Request(
+            f"{GITHUB_API}/orgs/{guess}",
+            headers={"Accept": "application/vnd.github+json", "User-Agent": "Module1-Recon/1.0"}
+        )
         with urllib.request.urlopen(req, timeout=timeout) as resp:
             data = json.loads(resp.read())
         org_info = {
-            "login": data.get("login"), "name": data.get("name"),
-            "blog": data.get("blog"), "public_repos": data.get("public_repos"),
-            "location": data.get("location"), "email": data.get("email"),
+            "login": data.get("login"),
+            "name": data.get("name"),
+            "blog": data.get("blog"),
+            "public_repos": data.get("public_repos"),
+            "location": data.get("location"),
+            "email": data.get("email"),
             "html_url": data.get("html_url"),
+            "description": data.get("description"),
         }
-    except (urllib.error.URLError, TimeoutError, OSError, json.JSONDecodeError):
-        return {"found": False, "note": f"No GitHub org found at guessed slug '{guess}' — try the exact org name."}
+    except Exception:
+        return {"found": False, "note": f"No public GitHub organization found for slug '{guess}'."}
 
     members = []
     try:
-        req = urllib.request.Request(f"{GITHUB_API}/orgs/{guess}/members",
-                                      headers={"Accept": "application/vnd.github+json",
-                                               "User-Agent": "Module1-Recon/1.0"})
+        req = urllib.request.Request(
+            f"{GITHUB_API}/orgs/{guess}/members",
+            headers={"Accept": "application/vnd.github+json", "User-Agent": "Module1-Recon/1.0"}
+        )
         with urllib.request.urlopen(req, timeout=timeout) as resp:
             data = json.loads(resp.read())
         members = [{"username": m.get("login"), "profile": m.get("html_url")} for m in data[:30]]
-    except (urllib.error.URLError, TimeoutError, OSError, json.JSONDecodeError):
-        pass  # member list is often private — not fatal
+    except Exception:
+        pass
 
     return {"found": True, "org": org_info, "public_members": members}
 
 
 def search_dorks(company_name: str, domain: str) -> dict:
-    """Ready-to-open search engine dork links (ToS-safe substitute for scraping)."""
     q = urllib.parse.quote
 
     def google(query):
@@ -71,18 +69,19 @@ def search_dorks(company_name: str, domain: str) -> dict:
         return f"https://www.bing.com/search?q={q(query)}"
 
     return {
-        "employees_linkedin": google(f'site:linkedin.com/in "{company_name}"'),
-        "employees_linkedin_bing": bing(f'site:linkedin.com/in "{company_name}"'),
-        "company_linkedin_page": google(f'site:linkedin.com/company "{company_name}"'),
-        "twitter_x_account": google(f'site:twitter.com OR site:x.com "{company_name}"'),
-        "facebook_page": google(f'site:facebook.com "{company_name}"'),
-        "instagram_account": google(f'site:instagram.com "{company_name}"'),
-        "public_pdfs": google(f'site:{domain} filetype:pdf'),
-        "public_docx": google(f'site:{domain} filetype:docx'),
-        "public_xlsx": google(f'site:{domain} filetype:xlsx'),
-        "exposed_config_files": google(f'site:{domain} (ext:env OR ext:log OR ext:sql OR ext:bak)'),
-        "job_postings_tech_stack": google(f'site:{domain} careers OR jobs "requirements"'),
-        "pastebin_mentions": google(f'site:pastebin.com "{domain}"'),
+        "subdomain_wildcard_discovery": google(f"site:*.{domain} -www.{domain}"),
+        "exposed_admin_and_logins": google(f"site:{domain} inurl:admin OR inurl:login OR inurl:portal OR inurl:signin"),
+        "exposed_config_and_env": google(f"site:{domain} (ext:env OR ext:log OR ext:ini OR ext:conf OR ext:yaml)"),
+        "exposed_database_backups": google(f"site:{domain} (ext:sql OR ext:dump OR ext:bak OR ext:bkp OR ext:tar.gz)"),
+        "public_documents_with_metadata": google(f"site:{domain} (filetype:pdf OR filetype:docx OR filetype:xlsx OR filetype:csv)"),
+        "cloud_storage_bucket_exposure": google(f'site:s3.amazonaws.com OR site:blob.core.windows.net "{domain}"'),
+        "leaked_passwords_and_tokens": google(f'site:github.com "{domain}" password OR token OR secret OR api_key'),
+        "pastebin_credential_leaks": google(f'site:pastebin.com "{domain}"'),
+        "employees_on_linkedin": google(f'site:linkedin.com/in "{company_name or domain}"'),
+        "employees_on_linkedin_bing": bing(f'site:linkedin.com/in "{company_name or domain}"'),
+        "company_linkedin_profile": google(f'site:linkedin.com/company "{company_name or domain}"'),
+        "job_postings_tech_stack": google(f'site:{domain} (careers OR jobs OR "requirements" OR "tech stack")'),
+        "social_media_handles": google(f'site:twitter.com OR site:x.com OR site:facebook.com "{company_name or domain}"'),
     }
 
 
@@ -92,32 +91,37 @@ def guess_email_patterns(domain: str, sample_name: str = "First Last") -> list:
     first, last = first.lower(), last.lower()
     if not last:
         return []
+    
     patterns = [
-        f"{first}.{last}@{domain}", f"{first}{last}@{domain}",
-        f"{first[0]}{last}@{domain}", f"{first}@{domain}",
-        f"{first}_{last}@{domain}", f"{last}.{first}@{domain}",
+        {"pattern": f"{first}.{last}@{domain}", "format": "firstname.lastname", "commonality": "Most common (Enterprise)"},
+        {"pattern": f"{first[0]}{last}@{domain}", "format": "f.lastname", "commonality": "Common (Tech / Finance)"},
+        {"pattern": f"{first}@{domain}", "format": "firstname", "commonality": "Common (Startups / Small teams)"},
+        {"pattern": f"{first}{last}@{domain}", "format": "firstnamelastname", "commonality": "Moderate"},
+        {"pattern": f"{first}_{last}@{domain}", "format": "firstname_lastname", "commonality": "Moderate"},
+        {"pattern": f"{last}.{first}@{domain}", "format": "lastname.firstname", "commonality": "Academic / Gov"},
+        {"pattern": f"{first}{last[0]}@{domain}", "format": "firstnamel", "commonality": "Alternative"},
     ]
-    return [{"pattern": p, "confidence": "unverified — common convention guess only"} for p in patterns]
+    return patterns
 
 
-def check_breaches(domain: str, timeout=8) -> dict:
+def check_breaches(domain: str, timeout: int = 8) -> dict:
     api_key = os.environ.get("HIBP_API_KEY")
     if not api_key:
         return {
             "checked": False,
-            "note": "Set HIBP_API_KEY to enable automated Have I Been Pwned domain checks "
-                    "(their API requires a paid key). Manual check available at:",
+            "note": "Set HIBP_API_KEY environment variable to enable automated Have I Been Pwned domain breach verification.",
             "manual_check_url": f"https://haveibeenpwned.com/DomainSearch",
         }
     try:
         req = urllib.request.Request(
             f"https://haveibeenpwned.com/api/v3/breacheddomain/{domain}",
-            headers={"hibp-api-key": api_key, "User-Agent": "Module1-Recon/1.0"})
+            headers={"hibp-api-key": api_key, "User-Agent": "Module1-Recon/1.0"}
+        )
         with urllib.request.urlopen(req, timeout=timeout) as resp:
             return {"checked": True, "breaches": json.loads(resp.read())}
     except urllib.error.HTTPError as e:
         if e.code == 404:
-            return {"checked": True, "breaches": [], "note": "No breaches found for this domain."}
+            return {"checked": True, "breaches": [], "note": "No public domain breaches recorded in Have I Been Pwned database."}
         return {"checked": False, "error": str(e)}
     except Exception as e:
         return {"checked": False, "error": str(e)}

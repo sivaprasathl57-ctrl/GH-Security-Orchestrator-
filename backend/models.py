@@ -40,6 +40,7 @@ class AgentEvent(BaseModel):
 class ScanJob(BaseModel):
     id: str = Field(default_factory=lambda: uuid.uuid4().hex[:12])
     user_id: Optional[int | str] = None
+    user_email: Optional[str] = None
     target_type: Literal["url", "upload", "both"]
     target_url: Optional[str] = None
     created_at: float = Field(default_factory=time.time)

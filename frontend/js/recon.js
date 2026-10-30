@@ -39,7 +39,7 @@ function renderHistoryTable(items) {
   }).join("")}</div>`;
 }
 
-async function loadHistory() {
+async function loadHistory(autoLoadLatest = false) {
   const historyList = document.getElementById("historyList");
   if (!historyList) return;
   historyList.innerHTML = `<p class="section-note">Loading your recon history...</p>`;
@@ -56,9 +56,24 @@ async function loadHistory() {
     historyList.querySelectorAll(".history-entry").forEach(btn => {
       btn.addEventListener("click", () => {
         const jobId = btn.getAttribute("data-job-id");
-        window.location.href = `view.html?job_id=${encodeURIComponent(jobId)}`;
+        historyList.querySelectorAll(".history-entry").forEach(b => b.classList.remove("active-selected"));
+        btn.classList.add("active-selected");
+        loadReport(jobId);
+        const titleEl = btn.querySelector(".history-entry-title");
+        if (titleEl && targetInput && !launchBtn?.disabled) {
+          targetInput.value = titleEl.textContent.trim();
+        }
       });
     });
+
+    if (autoLoadLatest && data.history && data.history.length > 0) {
+      const latestCompleted = data.history.find(h => h.status === "completed") || data.history[0];
+      if (latestCompleted && (!currentJobId || !launchBtn?.disabled)) {
+        const activeItem = historyList.querySelector(`[data-job-id="${latestCompleted.job_id}"]`);
+        if (activeItem) activeItem.classList.add("active-selected");
+        loadReport(latestCompleted.job_id);
+      }
+    }
   } catch (err) {
     historyList.innerHTML = `<p class="section-note">Could not load history: ${escapeHtml(err.message)}</p>`;
   }
@@ -101,7 +116,9 @@ window.addEventListener("DOMContentLoaded", () => {
     adminLink.style.display = "inline-block";
   }
 
-  loadHistory();
+  initTerminalToolbar();
+  loadHistory(true);
+  checkAndResumeActiveRecon();
 });
 
 /* ==========================================================================
@@ -228,6 +245,90 @@ const aggressiveCheck = document.getElementById("aggressiveCheck");
 const osintCheck = document.getElementById("osintCheck");
 const authorizedCheck = document.getElementById("authorizedCheck");
 const launchBtn = document.getElementById("launchBtn");
+const stopBtn = document.getElementById("stopBtn");
+const flowStopBtn = document.getElementById("flowStopBtn");
+let activeEventSource = null;
+
+function setScanningState(isScanning) {
+  if (isScanning) {
+    if (launchBtn) {
+      launchBtn.disabled = true;
+      launchBtn.innerHTML = `<span class="btn-launch-icon"><i class="fa-solid fa-spinner fa-spin"></i></span> Recon in progress...`;
+    }
+    if (stopBtn) {
+      stopBtn.style.display = "inline-flex";
+      stopBtn.disabled = false;
+      stopBtn.innerHTML = `<i class="fa-solid fa-stop me-1"></i> Stop Scan`;
+    }
+    if (flowStopBtn) {
+      flowStopBtn.style.display = "inline-flex";
+      flowStopBtn.disabled = false;
+      flowStopBtn.innerHTML = `<i class="fa-solid fa-stop me-1"></i> Terminate`;
+    }
+  } else {
+    if (launchBtn) {
+      launchBtn.disabled = false;
+      launchBtn.innerHTML = `<span class="btn-launch-icon">▶</span> Run Module 1 Recon`;
+    }
+    if (stopBtn) {
+      stopBtn.style.display = "none";
+      stopBtn.disabled = false;
+    }
+    if (flowStopBtn) {
+      flowStopBtn.style.display = "none";
+      flowStopBtn.disabled = false;
+    }
+  }
+}
+
+async function terminateReconScan() {
+  const targetId = currentJobId || localStorage.getItem("active_recon_job_id");
+  if (!targetId) return;
+  
+  logLine(`[USER REQUEST] Requesting scan cancellation for job ${targetId}...`, "term-warn");
+  if (stopBtn) {
+    stopBtn.disabled = true;
+    stopBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin me-1"></i> Stopping...`;
+  }
+  if (flowStopBtn) {
+    flowStopBtn.disabled = true;
+    flowStopBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin me-1"></i> Stopping...`;
+  }
+
+  if (activeEventSource) {
+    try { activeEventSource.close(); } catch (e) {}
+    activeEventSource = null;
+  }
+
+  try {
+    const res = await fetch(`${API_BASE}/api/recon/stop/${targetId}`, {
+      method: "POST",
+      headers: authHeaders()
+    });
+    if (res.ok) {
+      logLine(`[ABORTED] Scan job ${targetId} was successfully terminated.`, "term-warn");
+    } else {
+      const err = await res.json().catch(() => ({ detail: `HTTP ${res.status}` }));
+      logLine(`[INFO] Stop command acknowledged: ${err.detail || "Done"}`, "term-muted");
+    }
+  } catch (err) {
+    logLine(`[WARN] Could not reach server for stop command: ${err.message}`, "term-warn");
+  }
+
+  localStorage.removeItem("active_recon_job_id");
+  localStorage.removeItem("active_recon_target");
+  localStorage.removeItem("active_recon_company");
+
+  setStatus("error", "Recon stopped by user");
+  setScanningState(false);
+  setExecutionFlowProgress(100, "Recon scan terminated by user.", null, null, "error");
+  
+  loadHistory();
+  loadReport(targetId);
+}
+
+if (stopBtn) stopBtn.addEventListener("click", terminateReconScan);
+if (flowStopBtn) flowStopBtn.addEventListener("click", terminateReconScan);
 
 const terminalBody = document.getElementById("terminalBody");
 const jobIdLabel = document.getElementById("jobIdLabel");
@@ -337,19 +438,262 @@ function clearTargetInvalid() {
   }
 }
 
-if (targetInput) {
-  targetInput.addEventListener("input", clearTargetInvalid);
+function setHudTarget(target) {
+  const hud = document.getElementById("hudActiveTargetDisplay");
+  if (hud) hud.textContent = target || "STANDBY";
 }
 
-// escapeHtml is defined at the top of this file
+if (targetInput) {
+  targetInput.addEventListener("input", () => {
+    clearTargetInvalid();
+    setHudTarget(targetInput.value.trim());
+  });
+}
 
-function logLine(text, cls = "") {
+// ===== Execution Metrics, Live Session Timer & Terminal Controls =====
+let termTimer = null;
+let termStartTime = 0;
+let termElapsedSecs = 0;
+let termEventCount = 0;
+let isAutoScroll = true;
+let isVisualPaused = false;
+let currentTermFilter = "ALL";
+let currentSearchQuery = "";
+
+function startTermTimer() {
+  clearInterval(termTimer);
+  termStartTime = Date.now();
+  termElapsedSecs = 0;
+  updateTermTimerUI();
+  termTimer = setInterval(() => {
+    termElapsedSecs = Math.floor((Date.now() - termStartTime) / 1000);
+    updateTermTimerUI();
+  }, 1000);
+}
+
+function stopTermTimer() {
+  clearInterval(termTimer);
+}
+
+function updateTermTimerUI() {
+  const ticker = document.getElementById("termSessionTicker");
+  if (!ticker) return;
+  const mins = String(Math.floor(termElapsedSecs / 60)).padStart(2, "0");
+  const secs = String(termElapsedSecs % 60).padStart(2, "0");
+  ticker.innerHTML = `<i class="fa-regular fa-clock me-1"></i> ${mins}:${secs}s`;
+}
+
+function incrementTermEvents() {
+  termEventCount++;
+  const badge = document.getElementById("termEventCountBadge");
+  if (badge) badge.innerHTML = `<i class="fa-solid fa-bolt me-1"></i> ${termEventCount} events`;
+}
+
+function resetTermMetrics() {
+  termEventCount = 0;
+  const badge = document.getElementById("termEventCountBadge");
+  if (badge) badge.innerHTML = `<i class="fa-solid fa-bolt me-1"></i> 0 events`;
+  const ticker = document.getElementById("termSessionTicker");
+  if (ticker) ticker.innerHTML = `<i class="fa-regular fa-clock me-1"></i> 00:00s`;
+  const stBadge = document.getElementById("termStatusBadge");
+  if (stBadge) {
+    stBadge.className = "term-badge badge-cmd";
+    stBadge.textContent = "RUNNING";
+  }
+}
+
+// ===== Step Inspector Card Updater =====
+function updateInspectorStage(stageId, { status = null, cmd = null, ans = null } = {}) {
+  const card = document.getElementById(`card-stage-${stageId}`);
+  if (!card) return;
+
+  if (status) {
+    card.classList.remove("card-active", "card-done", "card-error");
+    const pill = document.getElementById(`cardStatus-${stageId}`);
+    if (pill) {
+      pill.className = "card-status-pill";
+      if (status === "running") {
+        card.classList.add("card-active");
+        pill.classList.add("pill-running");
+        pill.textContent = "EXECUTING";
+      } else if (status === "done") {
+        card.classList.add("card-done");
+        pill.classList.add("pill-done");
+        pill.textContent = "COMPLETED";
+      } else if (status === "error") {
+        card.classList.add("card-error");
+        pill.classList.add("pill-error");
+        pill.textContent = "ERROR";
+      } else {
+        pill.classList.add("pill-standby");
+        pill.textContent = "STANDBY";
+      }
+    }
+  }
+
+  if (cmd) {
+    const cmdBox = document.getElementById(`cardCmd-${stageId}`);
+    if (cmdBox) {
+      cmdBox.innerHTML = `<span class="card-cmd-prompt">$</span> ${escapeHtml(cmd)}`;
+      cmdBox.title = cmd;
+    }
+  }
+
+  if (ans) {
+    const ansBox = document.getElementById(`cardAns-${stageId}`);
+    if (ansBox) {
+      ansBox.innerHTML = escapeHtml(ans);
+    }
+  }
+}
+
+function resetInspectorStages() {
+  const stages = ["dns_whois", "subdomains", "network_scan", "web_recon", "endpoints", "osint", "cve_lookup"];
+  stages.forEach(st => {
+    updateInspectorStage(st, { status: "standby" });
+  });
+}
+
+// ===== Terminal Toolbar Controls =====
+function initTerminalToolbar() {
+  const autoScrollBtn = document.getElementById("termAutoScrollBtn");
+  const pauseBtn = document.getElementById("termPauseBtn");
+  const clearBtn = document.getElementById("termClearBtn");
+  const copyBtn = document.getElementById("termCopyBtn");
+  const filterSelect = document.getElementById("termFilterSelect");
+  const searchInput = document.getElementById("termSearchInput");
+
+  if (autoScrollBtn) {
+    autoScrollBtn.addEventListener("click", () => {
+      isAutoScroll = !isAutoScroll;
+      autoScrollBtn.classList.toggle("active", isAutoScroll);
+      if (isAutoScroll && !isVisualPaused && terminalBody) {
+        terminalBody.scrollTop = terminalBody.scrollHeight;
+      }
+    });
+  }
+
+  if (pauseBtn) {
+    pauseBtn.addEventListener("click", () => {
+      isVisualPaused = !isVisualPaused;
+      pauseBtn.classList.toggle("active", isVisualPaused);
+      pauseBtn.innerHTML = isVisualPaused ? `<i class="fa-solid fa-play"></i> Resume` : `<i class="fa-solid fa-pause"></i> Pause`;
+    });
+  }
+
+  if (clearBtn) {
+    clearBtn.addEventListener("click", () => {
+      if (terminalBody) {
+        terminalBody.innerHTML = `<p class="term-line term-muted">// [TERMINAL VIEW CLEARED BY ANALYST]</p>`;
+      }
+    });
+  }
+
+  if (copyBtn) {
+    copyBtn.addEventListener("click", async () => {
+      if (!terminalBody) return;
+      const text = Array.from(terminalBody.querySelectorAll(".term-line"))
+        .filter(l => l.style.display !== "none")
+        .map(l => l.innerText)
+        .join("\n");
+      try {
+        await navigator.clipboard.writeText(text);
+        const orig = copyBtn.innerHTML;
+        copyBtn.innerHTML = `<i class="fa-solid fa-check"></i> Copied!`;
+        setTimeout(() => copyBtn.innerHTML = orig, 1800);
+      } catch (err) {
+        console.warn("Clipboard copy failed:", err);
+      }
+    });
+  }
+
+  if (filterSelect) {
+    filterSelect.addEventListener("change", () => {
+      currentTermFilter = filterSelect.value;
+      applyTermFilters();
+    });
+  }
+
+  if (searchInput) {
+    searchInput.addEventListener("input", () => {
+      currentSearchQuery = searchInput.value.trim();
+      applyTermFilters();
+    });
+  }
+}
+
+function applyTermFilters() {
+  if (!terminalBody) return;
+  const lines = terminalBody.querySelectorAll(".term-line");
+  lines.forEach(line => {
+    const lineType = line.getAttribute("data-line-type") || "system";
+    let matchesFilter = (currentTermFilter === "ALL" || currentTermFilter.toLowerCase() === lineType.toLowerCase());
+    let matchesSearch = true;
+    if (currentSearchQuery) {
+      matchesSearch = line.innerText.toLowerCase().includes(currentSearchQuery.toLowerCase());
+    }
+    line.style.display = (matchesFilter && matchesSearch) ? "" : "none";
+  });
+  if (isAutoScroll && !isVisualPaused) {
+    terminalBody.scrollTop = terminalBody.scrollHeight;
+  }
+}
+
+// ===== Core logLine: Commands in Matrix Green, Answers in Pure White =====
+function logLine(text, cls = "", type = "", meta = {}) {
+  if (!terminalBody) return;
   const p = document.createElement("p");
-  p.className = `term-line ${cls}`;
   const ts = new Date().toLocaleTimeString();
-  p.innerHTML = `<span class="term-ts">[${ts}]</span>${escapeHtml(text)}`;
+
+  const isCmd = type === "command" || cls === "term-cmd" || text.startsWith("$ ") || text.startsWith("[CMD]");
+  const isAns = type === "stdout" || cls === "term-ans" || text.startsWith("[+] ") || text.startsWith("[ANS]");
+  const isErr = type === "error" || cls === "term-err" || text.toLowerCase().includes("error") || text.toLowerCase().includes("failed");
+  const isAgent = type === "agent" || cls === "term-agent" || text.startsWith("[dns_") || text.startsWith("[subdomains") || text.startsWith("[network_") || text.startsWith("[web_") || text.startsWith("[endpoints") || text.startsWith("[osint") || text.startsWith("[cve_");
+
+  let lineTypeAttr = "system";
+  if (isCmd) lineTypeAttr = "cmd";
+  else if (isAns) lineTypeAttr = "ans";
+  else if (isErr) lineTypeAttr = "err";
+  else if (isAgent) lineTypeAttr = "agent";
+
+  p.setAttribute("data-line-type", lineTypeAttr);
+  p.className = `term-line ${cls}`;
+
+  let inner = `<span class="term-ts">[${ts}]</span>`;
+
+  if (isCmd) {
+    let cmdClean = text.replace(/^\$\s*/, "").replace(/^\[CMD\]\s*/, "");
+    p.classList.add("term-cmd");
+    inner += `<span class="term-badge badge-cmd">CMD</span> <span class="term-prompt">cyverion@recon:~$</span> <span class="term-cmd">${escapeHtml(cmdClean)}</span>`;
+  } else if (isAns) {
+    let ansClean = text.replace(/^\[ANS\]\s*/, "");
+    p.classList.add("term-ans");
+    inner += `<span class="term-badge badge-ans">ANS</span> <span class="term-ans">${escapeHtml(ansClean)}</span>`;
+  } else if (isErr) {
+    p.classList.add("term-err");
+    inner += `<span class="term-badge badge-err">ERR</span> <span class="term-err">${escapeHtml(text)}</span>`;
+  } else if (isAgent) {
+    p.classList.add("term-agent");
+    inner += `<span class="term-badge badge-agent">STAGE</span> <span class="term-agent">${escapeHtml(text)}</span>`;
+  } else {
+    inner += `<span class="term-muted">${escapeHtml(text)}</span>`;
+  }
+
+  p.innerHTML = inner;
+
+  if (currentTermFilter !== "ALL" && currentTermFilter.toLowerCase() !== lineTypeAttr.toLowerCase()) {
+    p.style.display = "none";
+  }
+  if (currentSearchQuery && !text.toLowerCase().includes(currentSearchQuery.toLowerCase())) {
+    p.style.display = "none";
+  }
+
   terminalBody.appendChild(p);
-  terminalBody.scrollTop = terminalBody.scrollHeight;
+  incrementTermEvents();
+
+  if (isAutoScroll && !isVisualPaused) {
+    terminalBody.scrollTop = terminalBody.scrollHeight;
+  }
 }
 
 function setStatus(state, label) {
@@ -366,6 +710,143 @@ function setAgentState(agent, state) {
 
 function resetAgentStates() {
   document.querySelectorAll(".agent-node").forEach(n => n.classList.remove("active", "done", "error"));
+  document.querySelectorAll("#executionFlowStages .stage-pill").forEach(p => p.className = "stage-pill status-pending");
+  resetInspectorStages();
+}
+
+/* ==========================================================================
+   LIVE EXECUTION FLOW & AUTONOMOUS RECONNECTION
+   ========================================================================== */
+const RECON_STAGES = [
+  { id: "dns_whois", name: "DNS / WHOIS", percent: 15, index: 1 },
+  { id: "subdomains", name: "Subdomains", percent: 30, index: 2 },
+  { id: "network_scan", name: "Network Scan", percent: 45, index: 3 },
+  { id: "web_recon", name: "Web Recon", percent: 60, index: 4 },
+  { id: "endpoints", name: "Endpoints", percent: 75, index: 5 },
+  { id: "osint", name: "OSINT Intel", percent: 88, index: 6 },
+  { id: "cve_lookup", name: "CVE Intel", percent: 98, index: 7 }
+];
+
+function setExecutionFlowProgress(percent, statusText, stageId = null, stageIndex = null, state = "running") {
+  const bar = document.getElementById("executionProgressBar");
+  const percentLabel = document.getElementById("executionProgressPercent");
+  const stageLabel = document.getElementById("executionStageText");
+  const statusLabelEl = document.getElementById("liveOperationStatus");
+  const beacon = document.getElementById("liveFlowBeacon");
+  const badge = document.getElementById("activeStageBadge");
+
+  const clamped = Math.max(0, Math.min(100, Math.round(percent)));
+  if (bar) bar.style.width = clamped + "%";
+  if (percentLabel) percentLabel.textContent = clamped + "%";
+
+  if (stageIndex !== null && stageLabel) {
+    stageLabel.textContent = `Stage ${stageIndex}/7`;
+  }
+
+  if (statusLabelEl && statusText) {
+    statusLabelEl.innerHTML = `<i class="fa-solid fa-terminal me-1"></i> ${escapeHtml(statusText)}`;
+  }
+
+  if (beacon) {
+    beacon.className = "live-flow-beacon " + (state === "done" ? "done" : state === "error" ? "error" : "active");
+  }
+
+  if (badge) {
+    if (state === "done") {
+      badge.textContent = "COMPLETED 100%";
+      badge.style.background = "rgba(0, 255, 128, 0.15)";
+      badge.style.borderColor = "rgba(0, 255, 128, 0.4)";
+      badge.style.color = "#00ff80";
+    } else if (state === "error") {
+      badge.textContent = "PIPELINE ERROR";
+      badge.style.background = "rgba(255, 23, 68, 0.15)";
+      badge.style.borderColor = "rgba(255, 23, 68, 0.4)";
+      badge.style.color = "#ff1744";
+    } else {
+      badge.textContent = "RUNNING";
+      badge.style.background = "rgba(0, 243, 255, 0.15)";
+      badge.style.borderColor = "rgba(0, 243, 255, 0.4)";
+      badge.style.color = "#00f3ff";
+    }
+  }
+
+  if (stageId) {
+    const pill = document.querySelector(`.stage-pill[data-stage="${stageId}"]`);
+    if (pill) {
+      if (state === "done") {
+        pill.className = "stage-pill status-done";
+      } else if (state === "error") {
+        pill.className = "stage-pill status-error";
+      } else {
+        pill.className = "stage-pill status-active";
+      }
+    }
+  }
+}
+
+async function checkAndResumeActiveRecon() {
+  const storedJobId = localStorage.getItem("active_recon_job_id");
+  let activeJob = null;
+
+  try {
+    const res = await fetch(`${API_BASE}/api/recon/active-job`, { headers: authHeaders() });
+    if (res.ok) {
+      const data = await res.json();
+      if (data && data.active && data.job) {
+        activeJob = data.job;
+      }
+    }
+  } catch (err) {
+    console.warn("Could not check active recon job:", err);
+  }
+
+  const jobIdToResume = activeJob ? activeJob.job_id : storedJobId;
+  if (!jobIdToResume) return;
+
+  // If backend returned no running/queued job, check if storedJobId has completed report
+  if (!activeJob && storedJobId) {
+    try {
+      const reportRes = await fetch(`${API_BASE}/api/recon/report/${storedJobId}`, { headers: authHeaders() });
+      if (reportRes.ok) {
+        const reportData = await reportRes.json();
+        if (reportData && reportData.report) {
+          localStorage.removeItem("active_recon_job_id");
+          currentJobId = storedJobId;
+          const target = localStorage.getItem("active_recon_target") || reportData.report.target || "";
+          if (target && targetInput) targetInput.value = target;
+          jobIdLabel.textContent = `job ${storedJobId}`;
+          setExecutionFlowProgress(100, "Reconnaissance completed previously (100%)", "cve_lookup", 7, "done");
+          document.querySelectorAll("#executionFlowStages .stage-pill").forEach(p => p.className = "stage-pill status-done");
+          setStatus("done", "Recon complete");
+          logLine(`[SESSION RESTORED] Background recon job ${storedJobId} complete (100%). Displaying intelligence report.`, "term-ok");
+          loadReport(storedJobId);
+          return;
+        }
+      }
+    } catch (e) {
+      localStorage.removeItem("active_recon_job_id");
+      return;
+    }
+  }
+
+  // Active running job exists!
+  currentJobId = jobIdToResume;
+  const target = (activeJob && activeJob.target) || localStorage.getItem("active_recon_target") || "";
+  if (target && targetInput) targetInput.value = target;
+  if (target) setHudTarget(target);
+  const company = (activeJob && activeJob.company_name) || localStorage.getItem("active_recon_company") || "";
+  if (company && companyInput) companyInput.value = company;
+
+  setScanningState(true);
+  jobIdLabel.textContent = `job ${jobIdToResume}`;
+  setStatus("running", "Recon pipeline in progress (Autonomous server execution)...");
+
+  terminalBody.innerHTML = "";
+  logLine(`[SESSION RESTORED] Reconnected to background recon job ${jobIdToResume}.`, "term-ok");
+  logLine(`[CONTINUOUS FLOW] Replaying live telemetry stream and tracking progress to 100%...`, "term-agent");
+
+  setExecutionFlowProgress(10, "Reconnected to background recon job. Streaming live telemetry...", "dns_whois", 1, "running");
+  streamJob(jobIdToResume);
 }
 
 // ===== Submit =====
@@ -395,12 +876,13 @@ reconForm.addEventListener("submit", async (e) => {
   clearTargetInvalid();
   logLine(`Target link verified — host is reachable (${linkCheck.statusCode || "OK"}).`, "term-ok");
 
-  launchBtn.disabled = true;
+  setScanningState(true);
   terminalBody.innerHTML = "";
   reportBody.innerHTML = `<p class="empty-state">Scan running — report sections populate as each agent completes.</p>`;
   resetAgentStates();
-  setStatus("running", "Recon pipeline running...");
-  logLine("Preparing recon job...", "term-muted");
+  setStatus("running", "Recon pipeline running (Autonomous server execution)...");
+  logLine("Preparing recon job on autonomous server...", "term-muted");
+  setExecutionFlowProgress(5, "Dispatching reconnaissance job to server...", "dns_whois", 1, "running");
 
   const formData = new FormData();
   formData.append("target", normalizedTarget);
@@ -420,13 +902,26 @@ reconForm.addEventListener("submit", async (e) => {
       throw new Error(err.detail || `Server responded ${res.status}`);
     }
     const data = await res.json();
+    currentJobId = data.job_id;
+    localStorage.setItem("active_recon_job_id", data.job_id);
+    localStorage.setItem("active_recon_target", normalizedTarget);
+    localStorage.setItem("active_recon_company", companyInput.value.trim());
+    localStorage.setItem("active_recon_start_time", Date.now());
+
     jobIdLabel.textContent = `job ${data.job_id}`;
-    logLine(`Job ${data.job_id} created. Streaming agent activity...`, "term-ok");
+    setHudTarget(normalizedTarget);
+    resetInspectorStages();
+    resetTermMetrics();
+    startTermTimer();
+    logLine(`Job ${data.job_id} initiated. Autonomous server execution active. Safe to navigate or close page.`, "term-ok");
+    setExecutionFlowProgress(10, "Target verified. Starting DNS & WHOIS queries...", "dns_whois", 1, "running");
     streamJob(data.job_id);
   } catch (err) {
+    stopTermTimer();
     logLine(`Failed to start recon: ${err.message}. Is the backend running (uvicorn main:app)?`, "term-err");
     setStatus("error", "Failed to start");
-    launchBtn.disabled = false;
+    setScanningState(false);
+    setExecutionFlowProgress(0, "Failed to start recon job.", null, null, "error");
   }
 });
 
@@ -436,8 +931,19 @@ function streamJob(jobId) {
   let es = null;
   let reconnectAttempts = 0;
 
+  startTermTimer();
+  const stBadge = document.getElementById("termStatusBadge");
+  if (stBadge) {
+    stBadge.className = "term-badge badge-cmd";
+    stBadge.textContent = "STREAMING";
+  }
+
   function connect() {
+    if (activeEventSource && activeEventSource !== es) {
+      try { activeEventSource.close(); } catch (e) {}
+    }
     es = new EventSource(esUrl);
+    activeEventSource = es;
     es.onmessage = onMessage;
     es.onerror = onError;
   }
@@ -447,34 +953,104 @@ function streamJob(jobId) {
     const payload = JSON.parse(event.data);
 
     if (payload.done) {
-      logLine(`Recon pipeline finished (${payload.status}).`, payload.status === "error" ? "term-err" : "term-ok");
-      setStatus(payload.status === "error" ? "error" : "done", payload.status === "error" ? "Pipeline error" : "Recon complete");
-      launchBtn.disabled = false;
-      if (es) es.close();
-      loadHistory();
-      if (payload.status !== "error") {
-        window.location.href = `view.html?job_id=${encodeURIComponent(jobId)}`;
-      } else {
-        loadReport(jobId);
+      if (es) {
+        try { es.close(); } catch (e) {}
       }
+      activeEventSource = null;
+      setScanningState(false);
+      stopTermTimer();
+
+      localStorage.removeItem("active_recon_job_id");
+      localStorage.removeItem("active_recon_target");
+      localStorage.removeItem("active_recon_company");
+
+      const termSt = document.getElementById("termStatusBadge");
+      if (payload.status === "cancelled") {
+        if (termSt) { termSt.className = "term-badge badge-err"; termSt.textContent = "CANCELLED"; }
+        logLine(`Recon pipeline was stopped by user.`, "term-warn");
+        setStatus("error", "Recon cancelled");
+        setExecutionFlowProgress(100, "Recon scan was cancelled.", null, null, "error");
+      } else {
+        const isErr = payload.status === "error";
+        if (termSt) {
+          termSt.className = isErr ? "term-badge badge-err" : "term-badge badge-ans";
+          termSt.textContent = isErr ? "ERROR" : "DONE 100%";
+        }
+        logLine(`Recon pipeline finished (${payload.status}).`, isErr ? "term-err" : "term-ok");
+        setStatus(isErr ? "error" : "done", isErr ? "Pipeline error" : "Recon complete");
+        setExecutionFlowProgress(100, isErr ? "Recon pipeline encountered an error." : "✓ Reconnaissance completed successfully (100%)", "cve_lookup", 7, isErr ? "error" : "done");
+        if (!isErr) {
+          document.querySelectorAll("#executionFlowStages .stage-pill").forEach(p => p.className = "stage-pill status-done");
+          const stages = ["dns_whois", "subdomains", "network_scan", "web_recon", "endpoints", "osint", "cve_lookup"];
+          stages.forEach(st => updateInspectorStage(st, { status: "done" }));
+        }
+      }
+
+      loadHistory();
+      loadReport(jobId);
       return;
     }
 
-    const cls = payload.status === "error" ? "term-err"
-      : payload.status === "completed" ? "term-ok"
-      : payload.status === "started" ? "term-agent" : "term-muted";
-    logLine(`[${payload.agent}] ${payload.message}`, cls);
+    // Explicit command line execution event (Vivid Matrix Green)
+    if (payload.status === "command") {
+      logLine(payload.message, "term-cmd", "command", { agent: payload.agent });
+      updateInspectorStage(payload.agent, { status: "running", cmd: payload.message });
+      return;
+    }
 
-    if (payload.status === "started") setAgentState(payload.agent, "active");
-    if (payload.status === "completed") setAgentState(payload.agent, "done");
-    if (payload.status === "error") setAgentState(payload.agent, "error");
+    // Explicit command output / answer event (Crisp Pure White)
+    if (payload.status === "stdout") {
+      logLine(payload.message, "term-ans", "stdout", { agent: payload.agent });
+      updateInspectorStage(payload.agent, { status: "running", ans: payload.message });
+      return;
+    }
+
+    if (payload.status === "started") {
+      logLine(`[${payload.agent}] ${payload.message}`, "term-agent", "agent", { agent: payload.agent });
+      setAgentState(payload.agent, "active");
+      updateInspectorStage(payload.agent, { status: "running" });
+    } else if (payload.status === "completed") {
+      logLine(`[${payload.agent}] ${payload.message}`, "term-ok", "stdout", { agent: payload.agent });
+      setAgentState(payload.agent, "done");
+      updateInspectorStage(payload.agent, { status: "done", ans: payload.message });
+    } else if (payload.status === "error") {
+      logLine(`[${payload.agent}] ${payload.message}`, "term-err", "error", { agent: payload.agent });
+      setAgentState(payload.agent, "error");
+      updateInspectorStage(payload.agent, { status: "error", ans: payload.message });
+    } else {
+      logLine(`[${payload.agent}] ${payload.message}`, "term-muted");
+    }
+
+    // Advance live execution flow stage and progress percentage
+    const stageInfo = RECON_STAGES.find(s => s.id === payload.agent);
+    if (stageInfo) {
+      const state = payload.status === "completed" ? "done" : payload.status === "error" ? "error" : "running";
+      setExecutionFlowProgress(stageInfo.percent, `[${stageInfo.name}] ${payload.message}`, stageInfo.id, stageInfo.index, state);
+      RECON_STAGES.forEach(s => {
+        if (s.index < stageInfo.index) {
+          const prevPill = document.querySelector(`.stage-pill[data-stage="${s.id}"]`);
+          if (prevPill && !prevPill.classList.contains("status-error")) {
+            prevPill.className = "stage-pill status-done";
+          }
+        }
+      });
+    }
   }
 
   function onError() {
     if (es) try { es.close(); } catch (e) {}
+    // If job is no longer active in storage, stop reconnecting
+    if (!localStorage.getItem("active_recon_job_id")) {
+      return;
+    }
     reconnectAttempts += 1;
-    const wait = Math.min(30000, 500 * Math.pow(2, reconnectAttempts));
-    logLine(`Connection lost. Reconnecting in ${Math.round(wait/1000)}s...`, "term-warn");
+    if (reconnectAttempts > 8) {
+      logLine(`Recon telemetry connection stopped after multiple attempts.`, "term-warn");
+      setScanningState(false);
+      return;
+    }
+    const wait = Math.min(10000, 1000 * Math.pow(1.5, reconnectAttempts));
+    logLine(`Connection interrupted. Reconnecting to telemetry stream...`, "term-muted");
     setTimeout(connect, wait);
   }
 
@@ -501,6 +1077,8 @@ async function loadReport(jobId) {
     const exportJsonBtn = document.getElementById("exportJsonBtn");
     const exportMdBtn = document.getElementById("exportMdBtn");
     const exportPdfBtn = document.getElementById("exportPdfBtn");
+    const fullpageBtn = document.getElementById("fullpageReportToggleBtn");
+    const openDedicatedBtn = document.getElementById("openDedicatedViewBtn");
     
     if (exportJsonBtn) {
       exportJsonBtn.onclick = () => exportJson(currentReport, currentJobId);
@@ -511,6 +1089,13 @@ async function loadReport(jobId) {
     if (exportPdfBtn) {
       exportPdfBtn.onclick = () => exportPdf(currentReport, currentJobId);
     }
+    if (fullpageBtn) {
+      fullpageBtn.onclick = () => toggleFullPageReport();
+    }
+    if (openDedicatedBtn) {
+      openDedicatedBtn.href = `view.html?job_id=${encodeURIComponent(currentJobId)}`;
+      openDedicatedBtn.style.display = "inline-flex";
+    }
     
     if (window.innerWidth < 1100) {
       reportPanel.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -520,6 +1105,34 @@ async function loadReport(jobId) {
   }
 }
 
+function toggleFullPageReport(forceState = null) {
+  const panel = document.getElementById("reportPanel");
+  const btn = document.getElementById("fullpageReportToggleBtn");
+  if (!panel) return;
+
+  const willBeFull = forceState !== null ? forceState : !panel.classList.contains("is-fullpage");
+  if (willBeFull) {
+    panel.classList.add("is-fullpage");
+    if (btn) btn.innerHTML = `<i class="fa-solid fa-compress me-1"></i> Exit Full Page`;
+    document.body.style.overflow = "hidden";
+  } else {
+    panel.classList.remove("is-fullpage");
+    if (btn) btn.innerHTML = `<i class="fa-solid fa-expand me-1"></i> Full Page Report`;
+    document.body.style.overflow = "";
+  }
+}
+
+// ESC key listener to exit full page report
+window.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") {
+    const panel = document.getElementById("reportPanel");
+    if (panel && panel.classList.contains("is-fullpage")) {
+      toggleFullPageReport(false);
+    }
+  }
+});
+
+// ===== Rendering helpers =====
 // ===== Rendering helpers =====
 function renderScorecard(s) {
   const ratingClass = s.risk_rating === "Good" ? "score-good" : s.risk_rating === "Needs Attention" ? "score-warn" : "score-bad";
@@ -530,15 +1143,18 @@ function renderScorecard(s) {
         <div class="scorecard-label">/ 100 — ${escapeHtml(s.risk_rating)}</div>
       </div>
       <div class="scorecard-grid">
-        <div class="scorecard-item"><span class="sc-num">${s.open_ports}</span><span class="sc-label">Open Ports</span></div>
-        <div class="scorecard-item"><span class="sc-num">${s.subdomains_found}</span><span class="sc-label">Subdomains</span></div>
-        <div class="scorecard-item"><span class="sc-num">${s.endpoints_found}</span><span class="sc-label">Endpoints</span></div>
-        <div class="scorecard-item sev-critical-text"><span class="sc-num">${s.cve_critical}</span><span class="sc-label">Critical CVEs</span></div>
-        <div class="scorecard-item sev-high-text"><span class="sc-num">${s.cve_high}</span><span class="sc-label">High CVEs</span></div>
-        <div class="scorecard-item"><span class="sc-num">${s.total_cves}</span><span class="sc-label">Total CVEs</span></div>
-        <div class="scorecard-item"><span class="sc-num">${s.session_or_jwt_cookies}</span><span class="sc-label">Session/JWT Cookies</span></div>
-        <div class="scorecard-item"><span class="sc-num">${s.missing_security_headers}</span><span class="sc-label">Missing Headers</span></div>
-        <div class="scorecard-item"><span class="sc-num">${s.waf_detected ? "Yes" : "No"}</span><span class="sc-label">WAF Detected</span></div>
+        <div class="scorecard-item"><span class="sc-num">${s.open_ports ?? 0}</span><span class="sc-label">Open Ports</span></div>
+        <div class="scorecard-item ${s.high_risk_ports ? 'sev-critical-text' : ''}"><span class="sc-num">${s.high_risk_ports ?? 0}</span><span class="sc-label">High-Risk Ports</span></div>
+        <div class="scorecard-item"><span class="sc-num">${s.subdomains_found ?? 0}</span><span class="sc-label">Subdomains (${s.subdomains_alive ?? 0} Alive)</span></div>
+        <div class="scorecard-item"><span class="sc-num">${s.endpoints_found ?? 0}</span><span class="sc-label">Endpoints</span></div>
+        <div class="scorecard-item sev-critical-text"><span class="sc-num">${s.cve_critical ?? 0}</span><span class="sc-label">Critical CVEs</span></div>
+        <div class="scorecard-item sev-high-text"><span class="sc-num">${s.cve_high ?? 0}</span><span class="sc-label">High CVEs</span></div>
+        <div class="scorecard-item"><span class="sc-num">${s.total_cves ?? 0}</span><span class="sc-label">Total CVEs</span></div>
+        <div class="scorecard-item"><span class="sc-num" style="color: ${s.security_headers_grade === 'A' ? '#00ff84' : (s.security_headers_grade === 'B' ? '#00f3ff' : '#ff1744')}">${escapeHtml(s.security_headers_grade || "N/A")}</span><span class="sc-label">Security Headers</span></div>
+        <div class="scorecard-item"><span class="sc-num" style="color: ${s.email_security_grade === 'A' ? '#00ff84' : (s.email_security_grade === 'B' ? '#00f3ff' : '#ff1744')}">${escapeHtml(s.email_security_grade || "N/A")}</span><span class="sc-label">Email Auth Grade</span></div>
+        <div class="scorecard-item"><span class="sc-num">${s.session_or_jwt_cookies ?? 0}</span><span class="sc-label">Session/JWT Cookies</span></div>
+        <div class="scorecard-item"><span class="sc-num">${s.missing_security_headers ?? 0}</span><span class="sc-label">Missing Headers</span></div>
+        <div class="scorecard-item"><span class="sc-num">${s.waf_detected ? "Yes" : "No"}</span><span class="sc-label">WAF Protected</span></div>
       </div>
     </div>`;
 }
@@ -560,7 +1176,7 @@ function kvTable(obj) {
     .filter(([k, v]) => v !== null && v !== undefined && !(Array.isArray(v) && v.length === 0))
     .map(([k, v]) => {
       let val = Array.isArray(v) ? v.join(", ") : (typeof v === "object" ? JSON.stringify(v) : v);
-      return `<tr><td>${escapeHtml(k)}</td><td>${escapeHtml(val)}</td></tr>`;
+      return `<tr><td>${escapeHtml(k.replace(/_/g, ' '))}</td><td>${escapeHtml(val)}</td></tr>`;
     }).join("");
   return rows ? `<table class="kv-table">${rows}</table>` : `<p class="section-note">No data returned.</p>`;
 }
@@ -576,13 +1192,13 @@ function tagList(items, variantFn) {
 function miniTable(rows, columns) {
   if (!rows || !rows.length) return `<p class="section-note">None found.</p>`;
   const head = columns.map(c => `<th>${escapeHtml(c.label)}</th>`).join("");
-  const body = rows.map(r => `<tr>${columns.map(c => `<td class="${c.cls ? c.cls(r) : ''}">${escapeHtml(c.get(r))}</td>`).join("")}</tr>`).join("");
+  const body = rows.map(r => `<tr>${columns.map(c => `<td class="${c.cls ? c.cls(r) : ''}">${c.isHtml ? c.get(r) : escapeHtml(c.get(r))}</td>`).join("")}</tr>`).join("");
   return `<table class="mini-table"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
 }
 
 function linkList(items) {
   if (!items || !items.length) return `<p class="section-note">None found.</p>`;
-  return `<ul class="link-list">${items.slice(0, 60).map(l =>
+  return `<ul class="link-list">${items.slice(0, 80).map(l =>
     `<li><a href="${escapeHtml(l)}" target="_blank" rel="noopener">${escapeHtml(l)}</a></li>`).join("")}</ul>`;
 }
 
@@ -595,168 +1211,430 @@ function rawToggle(id, content) {
 function renderReport(report) {
   let html = "";
 
-  // --- Executive summary scorecard (always first — the "easy to see" view) ---
+  // 1. Executive summary scorecard (always first)
   if (report.executive_summary) {
     html += renderScorecard(report.executive_summary);
   }
 
-  // --- Target / Domain summary ---
+  // 2. Target Summary & Network Infrastructure Profile
   if (report.target) {
-    html += section("target", "🎯 Target Summary", kvTable(report.target), true);
+    let body = kvTable(report.target);
+    const infra = report.dns_whois?.infrastructure;
+    if (infra) {
+      body += `<h4 style="margin:14px 0 6px;color:var(--teal);font-size:11.5px;"><i class="fa-solid fa-server me-1"></i> Infrastructure &amp; Network Routing Profile</h4>`;
+      body += kvTable({
+        "Primary IPv4": infra.ip,
+        "Reverse DNS (PTR)": infra.reverse_dns_ptr,
+        "Autonomous System (ASN)": infra.asn,
+        "Organization / ISP": infra.organization,
+        "Hosting / Cloud Provider": infra.provider,
+        "Geographic Location": `${infra.city || "Unknown"}, ${infra.country || "Global"}`,
+        "Network Classification": infra.is_private ? "Private RFC 1918 / Intranet" : "Public Internet Host",
+      });
+    }
+    html += section("target", "🎯 Target &amp; Infrastructure Profile", body, true);
   }
 
-  // --- DNS & WHOIS ---
+  // 3. Domain, DNS & WHOIS (Deep Grid)
   if (report.dns_whois) {
     const d = report.dns_whois;
-    let body = `<h4 style="margin:0 0 6px;color:var(--teal);font-size:11.5px;">Primary IP</h4>${kvTable({ "IP Address": d.primary_ip })}`;
-    body += `<h4 style="margin:14px 0 6px;color:var(--teal);font-size:11.5px;">DNS Records</h4>`;
+    let body = "";
+    
+    // DNSSEC Status
+    const dnssecStatus = d.dnssec_validated 
+      ? `<span class="badge-pass"><i class="fa-solid fa-shield-halved me-1"></i> DNSSEC Validated &amp; Active</span>` 
+      : `<span class="badge-warn"><i class="fa-solid fa-triangle-exclamation me-1"></i> Unsigned (No DNSSEC Records)</span>`;
+    body += `<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <h4 style="margin:0;color:var(--teal);font-size:11.5px;"><i class="fa-solid fa-globe me-1"></i> DNS Records &amp; Cryptographic Delegation</h4>
+      ${dnssecStatus}
+    </div>`;
+
     if (d.dns_records && Object.keys(d.dns_records).length) {
+      const flattened = Object.entries(d.dns_records).flatMap(([type, vals]) => vals.map(v => ({ type, v })));
       body += miniTable(
-        Object.entries(d.dns_records).flatMap(([type, vals]) => vals.map(v => ({ type, v }))),
-        [{ label: "Type", get: r => r.type }, { label: "Value", get: r => r.v }]
+        flattened,
+        [
+          { label: "Type", get: r => `<span class="dns-type-tag">${escapeHtml(r.type)}</span>`, isHtml: true },
+          { label: "Value / Target", get: r => r.v }
+        ]
       );
     } else {
-      body += `<p class="section-note">No records resolved.</p>`;
+      body += `<p class="section-note">No DNS records resolved.</p>`;
     }
-    body += `<h4 style="margin:14px 0 6px;color:var(--teal);font-size:11.5px;">WHOIS</h4>`;
-    body += d.whois && !d.whois.error ? kvTable(d.whois) : `<p class="section-note">WHOIS lookup unavailable: ${escapeHtml(d.whois?.error || "unknown")}. (WHOIS uses port 43, which some sandboxed/corporate networks block — will work on a normal internet connection.)</p>`;
-    html += section("dns", "🌐 Domain, DNS &amp; WHOIS", body);
+
+    body += `<h4 style="margin:16px 0 6px;color:var(--teal);font-size:11.5px;"><i class="fa-solid fa-id-card me-1"></i> WHOIS Domain Registration Details</h4>`;
+    body += d.whois && !d.whois.error ? kvTable(d.whois) : `<p class="section-note">WHOIS query unavailable: ${escapeHtml(d.whois?.error || "unknown")}.</p>`;
+    html += section("dns", "🌐 Domain, DNS &amp; WHOIS Records", body);
   }
 
-  // --- Subdomains ---
+  // 4. Email Authentication & Anti-Spoofing (SPF / DMARC / DKIM)
+  if (report.dns_whois?.email_security) {
+    const em = report.dns_whois.email_security;
+    let body = "";
+
+    // Spoofing Verdict Banner
+    if (em.email_spoofing_vulnerable) {
+      body += `<div class="recon-alert-box alert-danger">
+        <i class="fa-solid fa-triangle-exclamation" style="font-size:16px; margin-top:2px;"></i>
+        <div>
+          <strong>HIGH SPOOFING RISK IDENTIFIED:</strong> This domain is vulnerable to email spoofing and fraudulent CEO/brand impersonation because of missing or permissive SPF/DMARC policies. Attackers can forge emails from this domain that bypass standard email inbox filters.
+        </div>
+      </div>`;
+    } else {
+      body += `<div class="recon-alert-box alert-success">
+        <i class="fa-solid fa-shield-check" style="font-size:16px; margin-top:2px;"></i>
+        <div>
+          <strong>EMAIL SPOOFING PROTECTED:</strong> Strict email authentication policies (SPF and DMARC enforcement) are active, significantly mitigating unauthorized sender spoofing.
+        </div>
+      </div>`;
+    }
+
+    body += `<div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px; margin-bottom:12px;">
+      <div style="background:rgba(255,255,255,0.02); padding:10px; border-radius:8px; border:1px solid rgba(255,255,255,0.06);">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+          <strong style="color:#00f3ff; font-size:12px;">SPF (Sender Policy Framework)</strong>
+          <span class="${em.spf.status.includes('HARDFAIL') ? 'badge-pass' : (em.spf.status.includes('SOFTFAIL') ? 'badge-warn' : 'badge-fail')}">${escapeHtml(em.spf.status)}</span>
+        </div>
+        <div style="font-family:var(--font-mono); font-size:11px; color:#cbd5e1; word-break:break-all; margin-bottom:4px;">${escapeHtml(em.spf.record)}</div>
+        <div style="font-size:10.5px; color:#94a3b8;">${escapeHtml(em.spf.security_assessment)}</div>
+      </div>
+      <div style="background:rgba(255,255,255,0.02); padding:10px; border-radius:8px; border:1px solid rgba(255,255,255,0.06);">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+          <strong style="color:#00f3ff; font-size:12px;">DMARC (Domain-based Auth)</strong>
+          <span class="${em.dmarc.status.includes('ENFORCED') ? 'badge-pass' : (em.dmarc.status.includes('QUARANTINE') ? 'badge-warn' : 'badge-fail')}">${escapeHtml(em.dmarc.status)}</span>
+        </div>
+        <div style="font-family:var(--font-mono); font-size:11px; color:#cbd5e1; word-break:break-all; margin-bottom:4px;">${escapeHtml(em.dmarc.record)}</div>
+        <div style="font-size:10.5px; color:#94a3b8;">Policy: <strong>${escapeHtml(em.dmarc.policy)}</strong> | Reports: ${escapeHtml(em.dmarc.aggregate_reports)}</div>
+      </div>
+    </div>`;
+
+    if (em.dkim?.selectors_found && em.dkim.selectors_found.length) {
+      body += `<h4 style="margin:10px 0 6px;color:var(--teal);font-size:11.5px;"><i class="fa-solid fa-key me-1"></i> Discovered DKIM Selectors</h4>`;
+      body += miniTable(em.dkim.selectors_found, [
+        { label: "Selector", get: r => r.selector },
+        { label: "Public Key Record", get: r => r.record }
+      ]);
+    }
+
+    html += section("emailsec", "✉️ Email Authentication &amp; Anti-Spoofing (SPF / DMARC / DKIM)", body);
+  }
+
+  // 5. Subdomain Attack Surface Mapping
   if (report.subdomains) {
     const s = report.subdomains;
-    let body = `<p class="section-note">${s.total_found} subdomain(s) found via ${escapeHtml(s.source || "")}.</p>`;
-    body += tagList(s.subdomains);
-    if (s.resolved_with_ip && s.resolved_with_ip.length) {
-      body += `<h4 style="margin:14px 0 6px;color:var(--teal);font-size:11.5px;">Resolved with IP</h4>`;
+    let body = `<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <span class="section-note">${s.total_found} subdomain(s) discovered (${s.total_alive ?? s.resolved_with_ip?.length ?? 0} alive hosts responding).</span>
+    </div>`;
+
+    if (s.subdomains_deep && s.subdomains_deep.length) {
+      body += miniTable(s.subdomains_deep, [
+        { label: "Subdomain", get: r => r.subdomain },
+        { label: "Resolved IP", get: r => r.ip || "—" },
+        { 
+          label: "Live Status", 
+          get: r => r.alive ? `<span class="badge-alive"><i class="fa-solid fa-circle-check me-1"></i>ALIVE</span>` : `<span class="badge-dead">OFFLINE</span>`,
+          isHtml: true 
+        },
+        { 
+          label: "HTTP Status", 
+          get: r => {
+            const st = String(r.http_status);
+            const cls = st.startsWith("2") ? "http-2xx" : (st.startsWith("3") ? "http-3xx" : (st.startsWith("4") ? "http-4xx" : "http-5xx"));
+            return `<span class="badge-http ${cls}">${escapeHtml(st)}</span>`;
+          },
+          isHtml: true 
+        },
+        { label: "Server Banner", get: r => r.server || "—" },
+        { label: "Page Title", get: r => r.title || "—" },
+      ]);
+    } else if (s.resolved_with_ip && s.resolved_with_ip.length) {
+      body += `<h4 style="margin:14px 0 6px;color:var(--teal);font-size:11.5px;">Resolved Subdomains</h4>`;
       body += miniTable(s.resolved_with_ip, [{ label: "Subdomain", get: r => r.subdomain }, { label: "IP", get: r => r.ip }]);
     }
-    html += section("subs", "🧩 Subdomains", body);
+    
+    body += `<h4 style="margin:14px 0 6px;color:var(--teal);font-size:11.5px;">All Discovered Subdomain Names</h4>`;
+    body += tagList(s.subdomains);
+    html += section("subs", "🧩 Subdomains &amp; Surface Attack Map", body);
   }
 
-  // --- Network scan ---
+  // 6. Network Scan (Ports / Services / OS / Risk)
   if (report.network_scan) {
     const n = report.network_scan;
-    let body = kvTable({ "Scan engine": n.engine, "OS guess": n.os_guess, "Ports checked": n.ports_scanned });
-    body += `<h4 style="margin:14px 0 6px;color:var(--teal);font-size:11.5px;">Open Ports &amp; Services</h4>`;
+    let body = kvTable({
+      "Scan Engine": n.engine,
+      "Operating System Guess": n.os_guess,
+      "Ports Probed": n.ports_scanned,
+      "High-Risk Services Exposed": n.high_risk_ports_exposed ?? 0,
+    });
+    body += `<h4 style="margin:14px 0 6px;color:var(--teal);font-size:11.5px;"><i class="fa-solid fa-bolt me-1"></i> Open Ports &amp; Service Fingerprints</h4>`;
     body += miniTable(n.open_ports, [
       { label: "Port", get: r => r.port, cls: () => "port-open" },
-      { label: "Service", get: r => r.service || r.protocol || "" },
+      { label: "Protocol", get: r => (r.protocol || "tcp").toUpperCase() },
+      { label: "Service", get: r => r.service || "unknown" },
+      { 
+        label: "Risk Level", 
+        get: r => {
+          const rk = (r.risk || "LOW").toUpperCase();
+          const cls = rk === "CRITICAL" ? "sev-critical" : (rk === "HIGH" ? "sev-high" : (rk === "MEDIUM" ? "sev-medium" : "sev-low"));
+          return `<span class="sev-badge ${cls}">${escapeHtml(rk)}</span>`;
+        }, 
+        isHtml: true 
+      },
       { label: "Version / Banner", get: r => r.version_guess || r.banner || "—" },
+      { label: "Security Context", get: r => r.risk_description || "Standard network port" },
     ]);
     if (n.raw_output) body += rawToggle("raw-nmap", n.raw_output);
-    html += section("netscan", "🛰️ Network Scan (Ports / Services / OS)", body);
+    html += section("netscan", "🛰️ Network Scan (Ports / Services / OS Fingerprints)", body);
   }
 
-  // --- Web recon ---
+  // 7. Web Recon & Application Security
   if (report.web_recon) {
     const w = report.web_recon;
     let body = kvTable({
-      "Status code": w.status_code, "Server banner": w.server_banner,
-      "WAF/CDN detected": (w.waf_detected || []).join(", ") || "None detected",
+      "HTTP Status": w.status_code,
+      "Server Banner": w.server_banner,
+      "WAF / CDN Detected": (w.waf_detected || []).join(", ") || "None detected",
     });
-    body += `<h4 style="margin:14px 0 6px;color:var(--teal);font-size:11.5px;">Technologies</h4>${tagList(w.technologies, () => "tag-teal")}`;
-    body += `<h4 style="margin:14px 0 6px;color:var(--teal);font-size:11.5px;">Cookies</h4>`;
-    body += miniTable(w.cookies, [
-      { label: "Name", get: r => r.name },
-      { label: "Type", get: r => r.type, cls: r => r.type === "JWT" ? "cookie-jwt" : (r.type === "Session ID" ? "cookie-session" : "") },
-      { label: "HttpOnly", get: r => r.http_only ? "yes" : "no" },
-      { label: "Secure", get: r => r.secure ? "yes" : "no" },
-      { label: "SameSite", get: r => r.same_site || "—" },
-    ]);
-    if (w.ssl_certificate) {
-      body += `<h4 style="margin:14px 0 6px;color:var(--teal);font-size:11.5px;">SSL Certificate</h4>${kvTable(w.ssl_certificate)}`;
+
+    // Allowed HTTP Methods
+    if (w.http_methods) {
+      const hm = w.http_methods;
+      let methodsHtml = (hm.allowed_methods || []).map(m => `<span class="tag ${hm.dangerous_methods?.includes(m) ? 'tag-warn' : 'tag-teal'}">${escapeHtml(m)}</span>`).join(" ");
+      if (hm.dangerous_methods && hm.dangerous_methods.length) {
+        methodsHtml += ` <span class="badge-fail ms-2"><i class="fa-solid fa-triangle-exclamation me-1"></i> Dangerous HTTP Verbs Allowed: ${escapeHtml(hm.dangerous_methods.join(", "))}</span>`;
+      }
+      body += `<h4 style="margin:14px 0 6px;color:var(--teal);font-size:11.5px;"><i class="fa-solid fa-arrows-split-up-and-left me-1"></i> Allowed HTTP Methods (OPTIONS Probe)</h4><div>${methodsHtml}</div>`;
     }
+
+    body += `<h4 style="margin:14px 0 6px;color:var(--teal);font-size:11.5px;"><i class="fa-solid fa-microchip me-1"></i> Discovered Technologies &amp; Frameworks</h4>${tagList(w.technologies, () => "tag-teal")}`;
+
+    // Security Headers Audit Scorecard
+    if (w.security_headers_audit) {
+      const sha = w.security_headers_audit;
+      const gradeClass = sha.grade === "A" ? "grade-a" : (sha.grade === "B" ? "grade-b" : (sha.grade === "C" ? "grade-c" : "grade-f"));
+      body += `<div style="display:flex; justify-content:space-between; align-items:center; margin:16px 0 8px;">
+        <h4 style="margin:0;color:var(--teal);font-size:11.5px;"><i class="fa-solid fa-shield-halved me-1"></i> Security Headers Compliance Scorecard</h4>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span style="font-size:11px; color:#94a3b8;">${sha.passed} Passed / ${sha.failed} Missing / ${sha.warnings} Warnings</span>
+          <span class="grade-badge ${gradeClass}">GRADE ${sha.grade} (${sha.score}/100)</span>
+        </div>
+      </div>`;
+
+      body += miniTable(sha.checks, [
+        { label: "Security Header", get: r => `<strong>${escapeHtml(r.header)}</strong>`, isHtml: true },
+        { 
+          label: "Status", 
+          get: r => {
+            const cls = r.status === "PASS" ? "badge-pass" : (r.status === "WARN" ? "badge-warn" : "badge-fail");
+            return `<span class="${cls}">${escapeHtml(r.status)}</span>`;
+          }, 
+          isHtml: true 
+        },
+        { label: "Detected Value", get: r => r.value },
+        { label: "Security Recommendation", get: r => r.recommendation },
+      ]);
+
+      if (sha.information_leaks && sha.information_leaks.length) {
+        body += `<div class="recon-alert-box alert-warning mt-2">
+          <i class="fa-solid fa-eye me-1"></i>
+          <div><strong>Server Information Leakage:</strong> ${sha.information_leaks.map(escapeHtml).join("; ")}</div>
+        </div>`;
+      }
+    }
+
+    // Cookie Security Breakdown
+    body += `<h4 style="margin:16px 0 6px;color:var(--teal);font-size:11.5px;"><i class="fa-solid fa-cookie-bite me-1"></i> Cookie Security Analysis</h4>`;
+    body += miniTable(w.cookies, [
+      { label: "Cookie Name", get: r => r.name },
+      { 
+        label: "Type", 
+        get: r => {
+          const cls = r.type === "Session ID" ? "badge-session" : (r.type === "JWT" ? "badge-jwt" : (r.type === "CSRF Token" ? "badge-csrf" : ""));
+          return `<span class="cookie-type-badge ${cls}">${escapeHtml(r.type)}</span>`;
+        }, 
+        isHtml: true 
+      },
+      { 
+        label: "HttpOnly", 
+        get: r => r.http_only ? `<span class="badge-pass">YES</span>` : `<span class="badge-fail">NO</span>`, 
+        isHtml: true 
+      },
+      { 
+        label: "Secure", 
+        get: r => r.secure ? `<span class="badge-pass">YES</span>` : `<span class="badge-fail">NO</span>`, 
+        isHtml: true 
+      },
+      { label: "SameSite", get: r => r.same_site || "Not set" },
+      { label: "Scope / Max-Age", get: r => `${r.domain || "Host"} (${r.max_age || "Session"})` },
+      { 
+        label: "Security Audit Flags", 
+        get: r => (r.security_flags && r.security_flags.length) ? `<span style="color:#ff859d;">${r.security_flags.map(escapeHtml).join("<br>")}</span>` : `<span style="color:#00ff84;">Optimal</span>`,
+        isHtml: true 
+      },
+    ]);
+
+    // SSL / TLS Cryptographic Inspection
+    if (w.ssl_certificate) {
+      const cert = w.ssl_certificate;
+      body += `<h4 style="margin:16px 0 6px;color:var(--teal);font-size:11.5px;"><i class="fa-solid fa-lock me-1"></i> TLS / SSL Certificate Cryptographic Profile</h4>`;
+      if (cert.expiring_soon) {
+        body += `<div class="recon-alert-box alert-danger">
+          <i class="fa-solid fa-triangle-exclamation"></i>
+          <div><strong>Certificate Expiry Alert:</strong> This TLS certificate expires in <strong>${cert.days_until_expiry} days</strong> (${escapeHtml(cert.valid_until)}). Renew immediately to prevent site downtime and browser trust errors.</div>
+        </div>`;
+      }
+      body += kvTable({
+        "Common Name (CN)": cert.subject_cn,
+        "Issuer Organization": cert.issuer_org,
+        "Valid From": cert.valid_from,
+        "Valid Until": `${cert.valid_until} (${cert.days_until_expiry} days remaining)`,
+        "TLS Protocol Version": cert.tls_version,
+        "Active Cipher Suite": cert.cipher_suite,
+        "Cipher Encryption Bits": cert.cipher_bits,
+        "SAN Domains Count": cert.san_count,
+        "SAN Domain List": (cert.san_domains || []).join(", "),
+      });
+    }
+
     if (w.headers) body += rawToggle("raw-headers", JSON.stringify(w.headers, null, 2));
-    html += section("webrecon", "🔐 Web Recon (Headers / Cookies / SSL / WAF)", body);
+    html += section("webrecon", "🔐 Web Recon (Headers / Scorecard / Cookies / TLS / WAF)", body);
   }
 
-  // --- Endpoints ---
+  // 8. Endpoints & Attack Surface Discovery
   if (report.endpoints) {
     const e = report.endpoints;
-    let body = `<p class="section-note">${e.total_endpoints} total endpoint(s) discovered.</p>`;
-    body += `<h4 style="margin:10px 0 6px;color:var(--teal);font-size:11.5px;">Crawled Links</h4>${linkList(e.crawled_links)}`;
+    let body = `<p class="section-note">${e.total_endpoints} total attack surface endpoint(s) mapped.</p>`;
+
+    // RFC 9116 security.txt
+    if (e.security_txt?.found) {
+      body += `<div class="recon-alert-box alert-success">
+        <i class="fa-solid fa-file-shield"></i>
+        <div>
+          <strong>RFC 9116 Security Policy Found (${escapeHtml(e.security_txt.path)}):</strong><br>
+          ${e.security_txt.contact ? `Contact: <code>${escapeHtml(e.security_txt.contact)}</code><br>` : ''}
+          ${e.security_txt.policy ? `Policy: <a href="${escapeHtml(e.security_txt.policy)}" target="_blank" rel="noopener">${escapeHtml(e.security_txt.policy)}</a>` : ''}
+        </div>
+      </div>`;
+    }
+
+    // Sensitive Exposures
+    if (e.sensitive_exposures && e.sensitive_exposures.length) {
+      body += `<div class="recon-alert-box alert-danger">
+        <i class="fa-solid fa-triangle-exclamation"></i>
+        <div>
+          <strong>CRITICAL CONFIGURATION EXPOSURE:</strong> ${e.sensitive_exposures.length} sensitive path(s) returned HTTP 200/300 responses!
+          ${e.sensitive_exposures.map(s => `<code>${escapeHtml(s.path)}</code>`).join(", ")}
+        </div>
+      </div>`;
+    }
+
     if (e.well_known_paths_present && e.well_known_paths_present.length) {
-      body += `<h4 style="margin:14px 0 6px;color:var(--teal);font-size:11.5px;">Well-Known Paths Present</h4>`;
+      body += `<h4 style="margin:14px 0 6px;color:var(--teal);font-size:11.5px;"><i class="fa-solid fa-folder-open me-1"></i> Sensitive &amp; Administrative Endpoints Discovered</h4>`;
       body += miniTable(e.well_known_paths_present, [
-        { label: "Path", get: r => r.path, cls: () => "port-open" },
-        { label: "Status", get: r => r.status },
-        { label: "Size (bytes)", get: r => r.size_bytes },
+        { label: "Endpoint Path", get: r => `<code>${escapeHtml(r.path)}</code>`, isHtml: true },
+        { label: "Category", get: r => r.category || "General" },
+        { 
+          label: "Status", 
+          get: r => `<span class="badge-http ${String(r.status).startsWith('2') ? 'http-2xx' : 'http-3xx'}">${r.status}</span>`,
+          isHtml: true 
+        },
+        { label: "Response Size", get: r => `${r.size_bytes} bytes` },
       ]);
     }
+
     if (e.forms_found && e.forms_found.length) {
-      body += `<h4 style="margin:14px 0 6px;color:var(--teal);font-size:11.5px;">Forms</h4>`;
+      body += `<h4 style="margin:14px 0 6px;color:var(--teal);font-size:11.5px;"><i class="fa-solid fa-keyboard me-1"></i> Discovered Input Forms &amp; Submission Targets</h4>`;
       body += miniTable(e.forms_found, [
-        { label: "Action", get: r => r.action }, { label: "Method", get: r => r.method },
-        { label: "Inputs", get: r => (r.inputs || []).join(", ") },
+        { label: "Action URL", get: r => r.action },
+        { label: "HTTP Method", get: r => r.method },
+        { label: "Discovered Input Fields", get: r => (r.inputs || []).join(", ") || "None" },
       ]);
     }
+
     if (e.disclosed_via_robots_sitemap && e.disclosed_via_robots_sitemap.length) {
-      body += `<h4 style="margin:14px 0 6px;color:var(--teal);font-size:11.5px;">Disclosed via robots.txt / sitemap.xml</h4>`;
-      body += miniTable(e.disclosed_via_robots_sitemap, [
-        { label: "Source", get: r => r.source }, { label: "Directive", get: r => r.directive }, { label: "Path", get: r => r.path },
+      body += `<h4 style="margin:14px 0 6px;color:var(--teal);font-size:11.5px;"><i class="fa-solid fa-robot me-1"></i> Disclosed via robots.txt / sitemap.xml</h4>`;
+      body += miniTable(e.disclosed_via_robots_sitemap.slice(0, 35), [
+        { label: "Source", get: r => r.source },
+        { label: "Directive", get: r => r.directive },
+        { label: "Disclosed Path", get: r => r.path },
       ]);
     }
-    html += section("endpoints", "🕸️ Endpoint Discovery", body);
+
+    body += `<h4 style="margin:14px 0 6px;color:var(--teal);font-size:11.5px;"><i class="fa-solid fa-link me-1"></i> Crawled Homepage Hyperlinks (${(e.crawled_links || []).length})</h4>${linkList(e.crawled_links)}`;
+    html += section("endpoints", "🕸️ Endpoints, Attack Surface &amp; Content Discovery", body);
   }
 
-  // --- CVE Intelligence ---
+  // 9. CVE Vulnerability Intelligence
   if (report.cve_lookup) {
     const c = report.cve_lookup;
-    let body = `<p class="section-note">${c.total_cves_found} CVE(s) found across ${c.software_checked} software version(s) checked against the free NVD database. ${c.note || ""}</p>`;
+    let body = `<p class="section-note">${c.total_cves_found} CVE(s) correlated across ${c.software_checked} software component(s) against the authoritative NVD database.</p>`;
     if (c.findings && c.findings.length) {
       c.findings.forEach(f => {
         if (!f.cves.length) return;
         body += `<h4 style="margin:14px 0 6px;color:var(--teal);font-size:11.5px;">${escapeHtml(f.product)} ${escapeHtml(f.version)} <span class="section-note">(${escapeHtml(f.source)})</span></h4>`;
-        body += `<table class="mini-table"><thead><tr><th>CVE</th><th>Severity</th><th>CVSS</th><th>Published</th><th>Description</th></tr></thead><tbody>`;
+        body += `<table class="mini-table"><thead><tr><th>CVE ID</th><th>Severity</th><th>CVSS</th><th>Published</th><th>Vulnerability Description</th></tr></thead><tbody>`;
         f.cves.forEach(cv => {
           body += `<tr>
-            <td><a href="${escapeHtml(cv.url)}" target="_blank" rel="noopener" style="color:var(--blue)">${escapeHtml(cv.cve_id)}</a></td>
+            <td><a href="${escapeHtml(cv.url)}" target="_blank" rel="noopener" style="color:var(--blue); font-weight:700;">${escapeHtml(cv.cve_id)}</a></td>
             <td><span class="sev-badge sev-${(cv.severity || 'unknown').toLowerCase()}">${escapeHtml(cv.severity)}</span></td>
-            <td>${cv.cvss_score ?? "—"}</td>
+            <td><strong>${cv.cvss_score ?? "—"}</strong></td>
             <td>${escapeHtml(cv.published)}</td>
-            <td style="max-width:280px;">${escapeHtml(cv.description)}</td>
+            <td style="max-width:320px; font-size:11px;">${escapeHtml(cv.description)}</td>
           </tr>`;
         });
         body += `</tbody></table>`;
       });
-      if (!c.total_cves_found) body += `<p class="section-note">No known CVEs matched for the versions detected — good sign, though this only covers software with a clearly parsed version string.</p>`;
+    }
+    if (!c.total_cves_found) {
+      body += `<p class="section-note">No known CVEs identified for the detected software versions.</p>`;
     }
     if (c.software_detected && c.software_detected.length) {
-      body += `<h4 style="margin:14px 0 6px;color:var(--teal);font-size:11.5px;">All Detected Software</h4>`;
+      body += `<h4 style="margin:14px 0 6px;color:var(--teal);font-size:11.5px;">All Identified Software &amp; Banners</h4>`;
       body += miniTable(c.software_detected, [
-        { label: "Product", get: r => r.product }, { label: "Version", get: r => r.version || "—" }, { label: "Source", get: r => r.source },
+        { label: "Product", get: r => r.product },
+        { label: "Version", get: r => r.version || "—" },
+        { label: "Source Evidence", get: r => r.source },
       ]);
     }
-    html += section("cve", "🛡️ Vulnerability Intelligence (CVE Matches)", body, true);
+    html += section("cve", "🛡️ Vulnerability Intelligence (NVD CVE Correlation)", body, true);
   }
 
-  // --- OSINT ---
+  // 10. OSINT Intelligence
   if (report.osint) {
     const o = report.osint;
     let body = "";
     if (o.github) {
-      body += `<h4 style="margin:0 0 6px;color:var(--teal);font-size:11.5px;">GitHub</h4>`;
+      body += `<h4 style="margin:0 0 6px;color:var(--teal);font-size:11.5px;"><i class="fa-brands fa-github me-1"></i> GitHub Organization Profile</h4>`;
       body += o.github.found ? kvTable(o.github.org) : `<p class="section-note">${escapeHtml(o.github.note)}</p>`;
       if (o.github.public_members && o.github.public_members.length) {
-        body += miniTable(o.github.public_members, [{ label: "Username", get: r => r.username }, { label: "Profile", get: r => r.profile }]);
+        body += `<h4 style="margin:10px 0 6px;color:var(--teal);font-size:11.5px;">Public Organization Members</h4>`;
+        body += miniTable(o.github.public_members, [
+          { label: "Username", get: r => r.username },
+          { label: "Profile", get: r => `<a href="${escapeHtml(r.profile)}" target="_blank" rel="noopener">${escapeHtml(r.profile)}</a>`, isHtml: true }
+        ]);
       }
     }
+
     if (o.search_dorks) {
-      body += `<h4 style="margin:14px 0 6px;color:var(--teal);font-size:11.5px;">Search Dorks (click to open manually)</h4>`;
+      body += `<h4 style="margin:16px 0 6px;color:var(--teal);font-size:11.5px;"><i class="fa-solid fa-magnifying-glass me-1"></i> Offensive Penetration Testing Search Dorks</h4>`;
       body += `<ul class="link-list">${Object.entries(o.search_dorks).map(([label, url]) =>
-        `<li>${escapeHtml(label.replace(/_/g, " "))}: <a href="${escapeHtml(url)}" target="_blank" rel="noopener">open ↗</a></li>`).join("")}</ul>`;
-      body += `<p class="section-note">These generate search-engine queries rather than scraping platforms directly — the ToS-safe way to gather this category of OSINT.</p>`;
+        `<li><strong>${escapeHtml(label.replace(/_/g, " ").toUpperCase())}</strong>: <a href="${escapeHtml(url)}" target="_blank" rel="noopener">Open Query ↗</a></li>`).join("")}</ul>`;
+      body += `<p class="section-note">Generates ready-to-execute queries to uncover cloud storage leaks, exposed backups, leaked secrets, and administrative surfaces.</p>`;
     }
+
     if (o.email_pattern_examples && o.email_pattern_examples.length) {
-      body += `<h4 style="margin:14px 0 6px;color:var(--teal);font-size:11.5px;">Email Pattern Guesses</h4>`;
-      body += miniTable(o.email_pattern_examples, [{ label: "Pattern", get: r => r.pattern }, { label: "Confidence", get: r => r.confidence }]);
+      body += `<h4 style="margin:16px 0 6px;color:var(--teal);font-size:11.5px;"><i class="fa-solid fa-at me-1"></i> Enterprise Email Convention Analysis</h4>`;
+      body += miniTable(o.email_pattern_examples, [
+        { label: "Convention Pattern", get: r => `<code>${escapeHtml(r.pattern)}</code>`, isHtml: true },
+        { label: "Structure", get: r => r.format },
+        { label: "Industry Commonality", get: r => r.commonality },
+      ]);
     }
+
     if (o.breach_check) {
-      body += `<h4 style="margin:14px 0 6px;color:var(--teal);font-size:11.5px;">Data Breach Exposure</h4>${kvTable(o.breach_check)}`;
+      body += `<h4 style="margin:16px 0 6px;color:var(--teal);font-size:11.5px;"><i class="fa-solid fa-user-shield me-1"></i> Data Breach Exposure Intelligence</h4>${kvTable(o.breach_check)}`;
     }
-    html += section("osint", "🕵️ OSINT — Company / Employees / Breaches", body);
+    html += section("osint", "🕵️ OSINT — Company, Dorks &amp; Breach Intel", body);
   }
 
   reportBody.innerHTML = html || `<p class="empty-state">No data returned.</p>`;
@@ -793,131 +1671,216 @@ function exportMarkdown(report, jobId) {
   URL.revokeObjectURL(url);
 }
 
+function getTargetString(report) {
+  if (!report) return "N/A";
+  const raw = report.target || report.base_url || report.url || "N/A";
+  if (typeof raw === "object" && raw !== null) {
+    return raw.url || raw.target || raw.domain || raw.host || JSON.stringify(raw);
+  }
+  return String(raw);
+}
+
 function exportPdf(report, jobId) {
-  if (!report) return;
+  if (!report) {
+    alert("No report data available to export.");
+    return;
+  }
   
+  const exportPdfBtn = document.getElementById("exportPdfBtn");
+  const originalText = exportPdfBtn ? exportPdfBtn.innerHTML : "";
+  if (exportPdfBtn) {
+    exportPdfBtn.disabled = true;
+    exportPdfBtn.innerHTML = "⏳ Exporting PDF...";
+  }
+
   const tempDiv = document.createElement("div");
-  tempDiv.style.position = "absolute";
-  tempDiv.style.left = "0";
+  tempDiv.id = "vapt-pdf-export-container";
+  tempDiv.style.position = "fixed";
+  tempDiv.style.left = "-9999px";
   tempDiv.style.top = "0";
-  tempDiv.style.zIndex = "-9999";
   tempDiv.style.width = "800px";
+  tempDiv.style.opacity = "0";
   tempDiv.style.background = "#ffffff";
+  tempDiv.style.color = "#1e293b";
+  tempDiv.style.boxSizing = "border-box";
+  tempDiv.style.overflow = "visible";
   document.body.appendChild(tempDiv);
   
-  tempDiv.innerHTML = generateVaptHtmlReport(report, jobId);
-  
+  tempDiv.innerHTML = generateVaptHtmlReport(report, jobId || "recon");
+
+  const cleanup = () => {
+    if (tempDiv && tempDiv.parentNode) {
+      tempDiv.parentNode.removeChild(tempDiv);
+    }
+    if (exportPdfBtn) {
+      exportPdfBtn.disabled = false;
+      exportPdfBtn.innerHTML = originalText;
+    }
+  };
+
+  const executePdfSave = () => {
+    const opt = {
+      margin:       [10, 10, 10, 10],
+      filename:     `VAPT_Report_${jobId || 'recon'}.pdf`,
+      image:        { type: 'jpeg', quality: 0.98 },
+      html2canvas:  { 
+        scale: 2, 
+        useCORS: true, 
+        letterRendering: true,
+        scrollX: 0,
+        scrollY: 0,
+        x: 0,
+        y: 0,
+        windowWidth: 1000,
+        backgroundColor: '#ffffff',
+        onclone: (clonedDoc) => {
+          const el = clonedDoc.getElementById('vapt-pdf-export-container');
+          if (el) {
+            el.style.position = 'absolute';
+            el.style.left = '0';
+            el.style.top = '0';
+            el.style.opacity = '1';
+            el.style.zIndex = '999999';
+          }
+        }
+      },
+      jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' },
+      pagebreak:    { mode: ['avoid-all', 'css', 'legacy'] }
+    };
+
+    try {
+      html2pdf().set(opt).from(tempDiv).save().then(() => {
+        cleanup();
+      }).catch(err => {
+        console.error("PDF generation error:", err);
+        alert("PDF export error: " + (err.message || err));
+        cleanup();
+      });
+    } catch (err) {
+      console.error("PDF execution exception:", err);
+      alert("PDF execution failed: " + err.message);
+      cleanup();
+    }
+  };
+
   if (typeof html2pdf === "undefined") {
     const script = document.createElement("script");
     script.src = "https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js";
-    script.onload = () => {
-      runHtml2Pdf(tempDiv, jobId);
-    };
+    script.onload = () => setTimeout(executePdfSave, 250);
     script.onerror = () => {
       alert("Failed to load PDF generation library from CDN.");
-      document.body.removeChild(tempDiv);
+      cleanup();
     };
     document.head.appendChild(script);
   } else {
-    runHtml2Pdf(tempDiv, jobId);
+    setTimeout(executePdfSave, 250);
   }
-}
-
-function runHtml2Pdf(element, jobId) {
-  const opt = {
-    margin:       10,
-    filename:     `VAPT_Report_${jobId}.pdf`,
-    image:        { type: 'jpeg', quality: 0.98 },
-    html2canvas:  { scale: 2, useCORS: true, letterRendering: true },
-    jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' },
-    pagebreak:    { mode: ['avoid-all', 'css', 'legacy'] }
-  };
-  
-  html2pdf().from(element).set(opt).save().then(() => {
-    document.body.removeChild(element);
-  });
 }
 
 function generateReportMarkdown(report, jobId) {
-  const target = report.target || report.base_url || "N/A";
+  const target = getTargetString(report);
   const riskScore = report.executive_summary?.risk_score ?? 100;
   const riskRating = report.executive_summary?.risk_rating || "HIGH";
   
-  let md = `# VAPT HIGH-LEVEL TESTER REPORT\n\n`;
-  md += `## 1. Report Information\n\n`;
+  let md = `# CYVERION VAPT INCH-BY-INCH RECONNAISSANCE INTELLIGENCE REPORT\n\n`;
+  md += `## 1. Report Metadata & Target Information\n\n`;
   md += `| Field | Details |\n`;
   md += `| :--- | :--- |\n`;
   md += `| Report ID | VAPT-${jobId.toUpperCase()} |\n`;
-  md += `| Client / Organization | Cyverion Security User |\n`;
   md += `| Target Domain | ${target} |\n`;
-  md += `| Assessment Type | Vulnerability Assessment / Penetration Testing |\n`;
-  md += `| Testing Status | Completed |\n`;
-  md += `| Tester / Team | Cyverion Automated Core |\n`;
-  md += `| Time Zone | IST (UTC+05:30) |\n`;
+  md += `| Primary IP | ${report.dns_whois?.primary_ip || "N/A"} |\n`;
+  md += `| Reverse DNS (PTR) | ${report.dns_whois?.infrastructure?.reverse_dns_ptr || "N/A"} |\n`;
+  md += `| Autonomous System (ASN) | ${report.dns_whois?.infrastructure?.asn || "N/A"} (${report.dns_whois?.infrastructure?.organization || "N/A"}) |\n`;
+  md += `| Hosting / Cloud Provider | ${report.dns_whois?.infrastructure?.provider || "N/A"} |\n`;
+  md += `| Assessment Type | Exhaustive Passive & Active Offensive Reconnaissance |\n`;
+  md += `| Security Score | ${riskScore}/100 (${riskRating}) |\n`;
+  md += `| Security Headers Grade | ${report.executive_summary?.security_headers_grade || "N/A"} |\n`;
+  md += `| Email Auth Posture | ${report.dns_whois?.email_security?.email_security_grade || "N/A"} |\n`;
   md += `\n---\n\n`;
   
-  md += `## 2. Executive Summary\n\n`;
-  md += `A automated security assessment was performed against the target: **${target}**.\n\n`;
-  md += `### Overall Security Rating\n\n`;
-  md += `**Risk Level: ${riskRating.toUpperCase()} (Score: ${riskScore}/100)**\n\n`;
-  md += `### Assessment Summary\n\n`;
-  md += `| Metric | Result |\n`;
+  md += `## 2. Executive Threat Scorecard\n\n`;
+  md += `| Metric | Assessment Result |\n`;
   md += `| :--- | ---: |\n`;
-  md += `| Subdomains Discovered | ${report.subdomains?.total_found ?? 0} |\n`;
+  md += `| Subdomains Discovered | ${report.subdomains?.total_found ?? 0} (${report.subdomains?.total_alive ?? 0} alive) |\n`;
   md += `| Open Ports Identified | ${(report.network_scan?.open_ports || []).length} |\n`;
-  md += `| Vulnerabilities Found | ${(report.findings || []).length} |\n`;
-  md += `| Critical | ${report.executive_summary?.severity_counts?.critical ?? report.executive_summary?.cve_critical ?? 0} |\n`;
-  md += `| High | ${report.executive_summary?.severity_counts?.high ?? report.executive_summary?.cve_high ?? 0} |\n`;
-  md += `| Medium | ${report.executive_summary?.severity_counts?.medium ?? 0} |\n`;
-  md += `| Low | ${report.executive_summary?.severity_counts?.low ?? 0} |\n`;
+  md += `| High-Risk Ports Exposed | ${report.network_scan?.high_risk_ports_exposed ?? 0} |\n`;
+  md += `| Mapped Attack Endpoints | ${report.endpoints?.total_endpoints ?? 0} |\n`;
+  md += `| Critical Software CVEs | ${report.executive_summary?.cve_critical ?? 0} |\n`;
+  md += `| High Software CVEs | ${report.executive_summary?.cve_high ?? 0} |\n`;
+  md += `| Total NVD CVEs Matched | ${report.cve_lookup?.total_cves_found ?? 0} |\n`;
+  md += `| Cookies Analyzed | ${(report.web_recon?.cookies || []).length} |\n`;
+  md += `| Missing Security Headers | ${report.executive_summary?.missing_security_headers ?? 0} |\n`;
+  md += `| WAF / CDN Protection | ${report.web_recon?.waf_detected?.length ? report.web_recon.waf_detected.join(", ") : "None Detected"} |\n`;
   md += `\n---\n\n`;
-  
-  md += `## 3. Technology Stack\n\n`;
-  md += `* **Web Server**: ${report.web_recon?.server_banner || "N/A"}\n`;
-  md += `* **Exposed Technologies**: ${(report.web_recon?.technologies || []).join(", ") || "N/A"}\n`;
-  md += `* **CDN/WAF**: ${(report.web_recon?.waf_detected || []).join(", ") || "None Detected"}\n\n`;
-  md += `\n---\n\n`;
-  
-  md += `## 4. Service & Port Discovery\n\n`;
-  md += `| Port | Service | Version banner / OS guess |\n`;
-  md += `| :--- | :--- | :--- |\n`;
+
+  // Email Security
+  if (report.dns_whois?.email_security) {
+    const em = report.dns_whois.email_security;
+    md += `## 3. Email Authentication & Anti-Spoofing Audit (SPF / DMARC / DKIM)\n\n`;
+    md += `* **Spoofing Vulnerability**: ${em.email_spoofing_vulnerable ? "HIGH RISK — VULNERABLE TO SPOOFING" : "PROTECTED"}\n`;
+    md += `* **SPF Record**: \`${em.spf.record}\` (${em.spf.status})\n`;
+    md += `* **DMARC Record**: \`${em.dmarc.record}\` (Policy: ${em.dmarc.policy})\n`;
+    md += `* **DKIM Selectors Discovered**: ${em.dkim.selectors_found?.length ? em.dkim.selectors_found.map(s => s.selector).join(", ") : "None"}\n\n`;
+    md += `\n---\n\n`;
+  }
+
+  // Security Headers
+  if (report.web_recon?.security_headers_audit) {
+    const sha = report.web_recon.security_headers_audit;
+    md += `## 4. Security Headers Compliance Scorecard (Grade: ${sha.grade})\n\n`;
+    md += `| Header | Status | Detected Value | Recommendation |\n`;
+    md += `| :--- | :--- | :--- | :--- |\n`;
+    (sha.checks || []).forEach(c => {
+      md += `| **${c.header}** | ${c.status} | ${c.value} | ${c.recommendation} |\n`;
+    });
+    md += `\n---\n\n`;
+  }
+
+  // Network Ports
+  md += `## 5. Network Service & Port Discovery\n\n`;
+  md += `| Port | Protocol | Service | Risk | Version / Banner |\n`;
+  md += `| :--- | :--- | :--- | :--- | :--- |\n`;
   if (report.network_scan?.open_ports && report.network_scan.open_ports.length) {
     report.network_scan.open_ports.forEach(p => {
-      md += `| ${p.port} | ${p.service || p.protocol || "N/A"} | ${p.version_guess || p.banner || "—"} |\n`;
+      md += `| ${p.port} | ${(p.protocol || "tcp").toUpperCase()} | ${p.service || "unknown"} | ${p.risk || "LOW"} | ${p.version_guess || p.banner || "—"} |\n`;
     });
   } else {
-    md += `| — | — | No open ports identified |\n`;
+    md += `| — | — | — | — | No open ports identified |\n`;
   }
   md += `\n---\n\n`;
-  
-  md += `## 5. Detailed Findings Report\n\n`;
-  if (report.findings && report.findings.length) {
-    report.findings.forEach((f, i) => {
-      md += `### VAPT-${String(i+1).padStart(3, '0')} — ${f.title}\n\n`;
-      md += `* **Severity**: ${f.severity.toUpperCase()}\n`;
-      md += `* **CWE**: ${f.cwe || "N/A"}\n`;
-      md += `* **Affected Endpoint**: ${f.url || f.file_path || "N/A"}\n`;
-      md += `* **Status**: ${f.is_fixed ? "Remediation Confirmed" : "Active"}\n\n`;
-      md += `#### Description\n\n${f.description || "No description provided."}\n\n`;
-      if (f.evidence) {
-        const evidenceStr = typeof f.evidence === 'string' ? f.evidence : (f.evidence.code_snippet || f.evidence.request || JSON.stringify(f.evidence, null, 2));
-        md += `#### Evidence\n\n\`\`\`\n${evidenceStr}\n\`\`\`\n\n`;
-      }
-      md += `#### Recommendation\n\n${f.recommendation || "Implement standard remediation controls."}\n\n`;
-      if (f.suggested_fix) {
-        md += `#### Suggested Secure Fix\n\n\`\`\`\n${f.suggested_fix}\n\`\`\`\n\n`;
-      }
-      md += `\n---\n\n`;
+
+  // Subdomains
+  if (report.subdomains?.subdomains_deep && report.subdomains.subdomains_deep.length) {
+    md += `## 6. Subdomain Attack Surface Mapping\n\n`;
+    md += `| Subdomain | Resolved IP | Status | HTTP Code | Server | Title |\n`;
+    md += `| :--- | :--- | :--- | :--- | :--- | :--- |\n`;
+    report.subdomains.subdomains_deep.slice(0, 50).forEach(s => {
+      md += `| ${s.subdomain} | ${s.ip || "—"} | ${s.alive ? "ALIVE" : "OFFLINE"} | ${s.http_status} | ${s.server || "—"} | ${s.title || "—"} |\n`;
     });
-  } else {
-    md += `*No findings were recorded for this scan.*\n`;
+    md += `\n---\n\n`;
+  }
+
+  // CVE Matches
+  if (report.cve_lookup?.findings && report.cve_lookup.findings.length) {
+    md += `## 7. Vulnerability Intelligence (NVD CVE Matches)\n\n`;
+    report.cve_lookup.findings.forEach(f => {
+      if (!f.cves?.length) return;
+      md += `### ${f.product} ${f.version} (${f.source})\n\n`;
+      md += `| CVE ID | Severity | CVSS | Published | Description |\n`;
+      md += `| :--- | :--- | :--- | :--- | :--- |\n`;
+      f.cves.forEach(cv => {
+        md += `| [${cv.cve_id}](${cv.url}) | ${cv.severity} | ${cv.cvss_score ?? "—"} | ${cv.published} | ${cv.description} |\n`;
+      });
+      md += `\n`;
+    });
+    md += `\n---\n\n`;
   }
   
   return md;
 }
 
 function generateVaptHtmlReport(report, jobId) {
-  const target = report.target || report.base_url || "N/A";
+  const target = getTargetString(report);
   const riskScore = report.executive_summary?.risk_score ?? 100;
   const riskRating = report.executive_summary?.risk_rating || "HIGH";
   

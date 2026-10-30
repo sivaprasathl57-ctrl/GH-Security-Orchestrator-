@@ -20,6 +20,6 @@ if __name__ == '__main__':
     dsn = f"host={DB_HOST} port={DB_PORT} dbname={DB_NAME} user={DB_USER} password={DB_PASSWORD}"
     with psycopg2.connect(dsn) as conn:
         with conn.cursor() as cur:
-            cursor.execute(query, (param1, param2))  # never build 'query' via +, .format(), or f-strings with user input
+            cur.execute(SQL)
             conn.commit()
     print('Migration complete')

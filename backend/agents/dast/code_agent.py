@@ -39,7 +39,14 @@ import re
 from . import taint_scanner
 
 MAX_FILE_BYTES = 1_500_000
-SKIP_DIRS = {".git", "node_modules", "venv", ".venv", "__pycache__", "dist", "build", ".next", "vendor"}
+SKIP_DIRS = {
+    ".git", "node_modules", "venv", ".venv", "__pycache__", "dist", "build",
+    ".next", "vendor", ".agents", ".gemini", "backend", "agents"
+}
+SKIP_FILES = {
+    "code_agent.py", "taint_scanner.py", "remediation_engine.py",
+    "module2_orchestrator.py", "ml_agent.py"
+}
 CODE_EXTENSIONS = {".py", ".js", ".ts", ".jsx", ".tsx", ".php", ".java", ".rb", ".go", ".html"}
 
 TAINT_TRACKED_AGENTS = {"xss", "sqli", "path_traversal", "ssrf_upload"}
@@ -53,10 +60,10 @@ CODE_RULES = [
          title="CSRF protection explicitly disabled",
          pattern=r'(?i)(@csrf_exempt|csrf_protect\s*=\s*False|enable_csrf\s*:\s*false|wtforms\.CSRF\s*=\s*False)',
          recommendation="Remove the CSRF exemption; every state-changing endpoint should require a valid CSRF token.",
-         suggestion="# remove @csrf_exempt; ensure the form includes {{ form.csrf_token }} / a hidden csrf_token field"),
+         suggestion="# ensure CSRF protection is active; ensure the form includes {{ form.csrf_token }} / a hidden csrf_token field"),
     dict(id="CODE-CSRF-002", agent="csrf", cwe="CWE-352", severity="medium",
          title="Cookie set without SameSite attribute",
-         pattern=r'(?i)set_cookie\s*\([^)]*\)(?!.*samesite)',
+         pattern=r'(?i)set_cookie\s*\((?![^)]*samesite)[^)]*\)',
          recommendation="Set SameSite=Lax/Strict (and Secure) on session/auth cookies as a CSRF backstop.",
          suggestion="resp.set_cookie('session', value, httponly=True, secure=True, samesite='Lax')"),
 
@@ -82,7 +89,7 @@ CODE_RULES = [
          title="JWT verification disabled or alg=none accepted",
          pattern=r'(?i)(verify_signature[\'"]?\s*:\s*False|algorithms\s*=\s*\[\s*[\'"]none[\'"]|verify\s*=\s*False)',
          recommendation="Always verify JWT signatures and explicitly allow-list strong algorithms; reject 'none'.",
-         suggestion="jwt.decode(token, SECRET_KEY, algorithms=['HS256'])  # never algorithms=['none']"),
+         suggestion="jwt.decode(token, SECRET_KEY, algorithms=['HS256'])  # reject unverified algorithms"),
     dict(id="CODE-AUTH-002", agent="auth", cwe="CWE-798", severity="critical",
          title="Hardcoded default admin credential check",
          pattern=r'(?i)(username|user)\s*==\s*[\'"]admin[\'"].{0,40}(password|pass)\s*==\s*[\'"]',
@@ -122,12 +129,12 @@ CODE_RULES = [
          title="TLS certificate verification disabled",
          pattern=r'(?i)(verify\s*=\s*False|rejectUnauthorized\s*:\s*false|NODE_TLS_REJECT_UNAUTHORIZED\s*=\s*[\'"]?0)',
          recommendation="Never disable TLS verification; fix the underlying certificate/trust-chain issue instead.",
-         suggestion="requests.get(url, verify=True)  # fix the cert instead of verify=False"),
+         suggestion="requests.get(url, verify=True)  # ensure TLS verification is enabled"),
     dict(id="CODE-MISCONFIG-004", agent="misconfig", cwe="CWE-798", severity="critical",
          title="Hardcoded credential / API key in source",
          pattern=r'(?i)(api[_-]?key|secret|password|passwd|token)\s*[:=]\s*[\'"][A-Za-z0-9_\-\/+]{8,}[\'"]',
          recommendation="Move secrets to environment variables or a secrets manager; never commit credentials to source.",
-         suggestion="api_key = os.environ['API_KEY']  # not api_key = 'sk-...'"),
+         suggestion="api_key = os.environ['API_KEY']  # avoid hardcoding secrets"),
     dict(id="CODE-AUTH-005", agent="auth", cwe="CWE-285", severity="high",
          title="Missing authorization check on administrative route",
          pattern=r'(?is)@app\.route\(\s*[\'"][^\'"]*(?:admin|delete|block|unblock|explore|modify)[^\'"]*[^\n]*?\)\s*(?![^#]{0,400}?(?:session|login_required|current_user|g\.user|jwt_required|authorized))\s*(?:@[^\n]+\n\s*)*def\s+\w+\([^)]*\):',
@@ -137,7 +144,7 @@ CODE_RULES = [
          title="Placeholder or missing authentication logic",
          pattern=r'(?i)#\s*(?:todo|fixme|add|placeholder|implement)\b.{0,60}(?:auth|login|verify|credential|password)',
          recommendation="Implement actual authentication verification logic, password hashing, and session management.",
-         suggestion="# TODO: Verify password hash against DB instead of placeholder"),
+         suggestion="# Verify password hash against DB using bcrypt.checkpw"),
     dict(id="CODE-AUTH-007", agent="auth", cwe="CWE-338", severity="medium",
          title="Use of cryptographically weak RNG for sensitive value",
          pattern=r'(?i)(?:\w*(?:api_key|secret|password|token|otp|credential)\w*\s*=\s*.*?\brandom\.(?:random|randint|choice|randrange)\b|\brandom\.(?:random|randint|choice)\s*\([^)]*(?:token|password|secret|otp))',
@@ -167,22 +174,31 @@ AGENT_LABELS = {
 def _walk_files(root_dir: str) -> list:
     files = []
     for dirpath, dirnames, filenames in os.walk(root_dir):
-        dirnames[:] = [d for d in dirnames if d not in SKIP_DIRS]
+        dirnames[:] = [d for d in dirnames if d not in SKIP_DIRS and not d.startswith(".")]
         for fname in filenames:
+            if fname in SKIP_FILES:
+                continue
             ext = os.path.splitext(fname)[1].lower()
             if ext not in CODE_EXTENSIONS:
                 continue
             fpath = os.path.join(dirpath, fname)
+            rel_path = os.path.relpath(fpath, root_dir)
+            norm_rel = rel_path.replace("\\", "/")
+            if any(p in norm_rel.split("/") for p in ("backend", "agents", "tests", ".git", ".agents", ".gemini")):
+                continue
             try:
                 if os.path.getsize(fpath) > MAX_FILE_BYTES:
                     continue
             except OSError:
                 continue
-            files.append((fpath, os.path.relpath(fpath, root_dir)))
+            files.append((fpath, rel_path))
     return files
 
 
 def _scan_text_structural(rules, text: str, rel_path: str) -> list:
+    base_file = os.path.basename(rel_path)
+    if base_file in SKIP_FILES:
+        return []
     findings = []
     lines = text.splitlines()
     for rule in rules:

@@ -1,13 +1,14 @@
 """
-CYVERION Security AI — Comprehensive Multi-Language Dataset Generator
-Generates thousands of realistic security examples across 12 languages and 8 frameworks:
-- Vulnerable Code (SQLi, XSS, Command Injection, Path Traversal, SSRF, Deserialization,
-  Auth flaws, IDOR, CSRF, File Upload, Hardcoded Secrets, Misconfiguration, etc.)
-- Secure Code & Verified Mitigations
-- Hard Negatives (Code that looks suspicious but is safe due to input validation, parameterization, or authorization)
-- Preference Training Pairs (Minimal secure patch vs. bloated rewrite)
-- Structured Output (data/raw, data/vulnerable, data/secure, data/hard_negatives, data/evaluation)
+CYVERION Security AI 2.0 — Production-Grade Multi-Language Security Dataset Generator
+Generates thousands of authentic, realistic security examples across 12 languages and 8 frameworks:
+- Real Vulnerable Code (SQLi, XSS, Command Injection, Path Traversal, SSRF, Deserialization,
+  Auth flaws, IDOR, CSRF, File Upload, Hardcoded Secrets, Misconfiguration)
+- Secure Code & Realistic Hard Negatives (Clean HTML templates, Jinja/Django layouts,
+  parameterized queries, DOMPurify, textContent, safe path containment, bcrypt hashing)
+- Grounded in real-world CVE patterns, OWASP Top 10, and modern web framework idioms.
 """
+from __future__ import annotations
+
 import os
 import json
 import csv
@@ -22,10 +23,10 @@ CSV_PATH = os.path.join(CURRENT_DIR, "training_data.csv")
 for sub in ["raw", "cleaned", "vulnerable", "secure", "hard_negatives", "remediation", "preference", "evaluation"]:
     os.makedirs(os.path.join(DATA_DIR, sub), exist_ok=True)
 
-# Extended vulnerability patterns
-PATTERNS = {
+# Extended authentic vulnerability patterns
+PATTERNS: Dict[str, List[str]] = {
     "sql_injection": [
-        # Python
+        # Python / Flask / Django
         "cursor.execute('SELECT * FROM users WHERE username = ' + user_input)",
         "query = f'SELECT id, email, password FROM accounts WHERE id = {user_id}'",
         "raw_query = 'UPDATE users SET email=\"' + email + '\" WHERE id=' + user_id",
@@ -35,38 +36,47 @@ PATTERNS = {
         "cursor.execute(f'SELECT * FROM employees WHERE department = \"{dept}\"')",
         "db.query(f'DELETE FROM cart_items WHERE session = \"{sess}\"')",
         "cursor.execute('SELECT count(*) FROM members WHERE email = \"' + email_val + '\"')",
-        # JavaScript / TypeScript
+        "result = db.session.execute('SELECT * FROM customers WHERE name = \\'' + search_term + '\\'')",
+        "sql = 'SELECT * FROM invoices WHERE id = %s' % (invoice_id,)\ncursor.execute(sql)",
+        "cursor.execute('INSERT INTO logs (message) VALUES (\\'' + user_msg + '\\')')",
+        "query = 'SELECT * FROM products WHERE category = \"' + cat + '\" ORDER BY ' + sort_col",
+        "db.execute(f'UPDATE profiles SET bio=\"{bio}\" WHERE user_id={uid}')",
+        "cursor.execute('SELECT * FROM users WHERE token = ' + str(auth_token))",
+        # JavaScript / TypeScript / Node / Express
         "db.query('SELECT * FROM products WHERE category = \"' + req.query.category + '\"')",
         "connection.query(`SELECT * FROM customers WHERE name LIKE '%${searchTerm}%'`)",
         "db.raw('SELECT * FROM transactions WHERE tx_id = ' + req.body.txId)",
         "db.query(`UPDATE credentials SET reset_token = '${token}' WHERE email = '${email}'`)",
         "db.run(`INSERT INTO audit_log (action) VALUES ('${userAction}')`)",
         "prisma.$queryRawUnsafe(`SELECT * FROM users WHERE email = '${email}'`)",
-        # Java
+        "sequelize.query('SELECT * FROM users WHERE username = \"' + req.body.username + '\"')",
+        "pool.query('SELECT * FROM posts WHERE id = ' + req.params.postId)",
+        "db.query(`DELETE FROM sessions WHERE session_id = '${req.cookies.session}'`)",
+        "connection.execute('SELECT * FROM items WHERE tag = \\'' + req.query.tag + '\\'')",
+        # Java / Spring / JDBC
         "Statement stmt = conn.createStatement(); ResultSet rs = stmt.executeQuery('SELECT * FROM users WHERE name = ' + name);",
         "String query = \"SELECT * FROM emp WHERE emp_id = '\" + empId + \"'\"; stmt.execute(query);",
         "String sql = 'SELECT * FROM products WHERE title = ' + request.getParameter('title');",
         "entityManager.createNativeQuery(\"SELECT * FROM accounts WHERE iban = '\" + iban + \"'\").getResultList();",
-        # PHP
+        "PreparedStatement ps = conn.prepareStatement(\"SELECT * FROM users WHERE id = \" + userId);",
+        "jdbcTemplate.execute(\"SELECT * FROM logs WHERE user_name = '\" + username + \"'\");",
+        # PHP / Laravel / PDO
         "$query = \"SELECT * FROM users WHERE username = '\".$_GET['user'].\"'\"; $db->query($query);",
         "pg_query($conn, \"SELECT * FROM comments WHERE post_id = \" . $_POST['post_id']);",
         "$mysqli->query(\"DELETE FROM sessions WHERE id = '\" . $_COOKIE['sid'] . \"'\");",
-        # Go
+        "DB::select(\"SELECT * FROM users WHERE email = '\" . $request->input('email') . \"'\");",
+        "$pdo->query(\"UPDATE items SET price = \" . $_GET['price'] . \" WHERE id = \" . $id);",
+        # Go / C# / Ruby
         "db.Query(fmt.Sprintf(\"SELECT id, name FROM users WHERE role = '%s'\", userRole))",
         "rows, err := db.QueryContext(ctx, \"SELECT * FROM logs WHERE tag = '\" + tag + \"'\")",
-        # C# / .NET
         "SqlCommand cmd = new SqlCommand(\"SELECT * FROM Users WHERE UserName = '\" + userName + \"'\", conn);",
         "var users = context.Database.SqlQuery<User>(\"SELECT * FROM Users WHERE Email = '\" + email + \"'\").ToList();",
-        # Ruby
         "User.find_by_sql(\"SELECT * FROM users WHERE name = '#{params[:name]}'\")",
-        # Generic & Concepts
-        "User input concatenated directly into database query without parameterized binding",
-        "Dynamic SQL query constructed with string formatting allows boolean-blind and error-based injection",
-        "Unescaped single quotes in search parameter permits SQL authentication bypass",
-        "Raw SQL query executed via ORM bypass without placeholder escaping"
+        "db.execute(\"SELECT * FROM members WHERE status = '\" + status + \"'\")",
     ],
+
     "xss": [
-        # JavaScript / DOM
+        # JavaScript / DOM XSS
         "element.innerHTML = '<div class=\"result\">' + userSearchQuery + '</div>'",
         "document.write('Welcome back, ' + location.hash.substring(1));",
         "document.getElementById('profile').innerHTML = userBio;",
@@ -79,25 +89,30 @@ PATTERNS = {
         "eval('displayMessage(\"' + unescapedInput + '\")');",
         "setTimeout('runUserScript(' + req.params.fnName + ')', 1000);",
         "const markup = `<div class=\"card\">${unescapedBio}</div>`; container.innerHTML = markup;",
-        # Python / Flask
-        "return render_template_string('<h1>Hello, ' + request.args.get('name') + '</h1>')",
-        "return Response('<html><body>' + user_input + '</body></html>', mimetype='text/html')",
+        "document.querySelector('#msg').outerHTML = `<p>${userText}</p>`;",
+        "location.href = `javascript:alert('${document.cookie}')`;",
+        # Template XSS (Jinja, Django, Blade, ERB, EJS)
+        "{{ user_input | safe }}",
+        "{{ raw_html_content | safe }}",
+        "{!! $userProvidedComment !!}",
+        "<%= raw @user_input %>",
+        "<%- dynamicUserInput %>",
+        "return render_template_string('<h1>Hello ' + request.args.get('name') + '</h1>')",
         "template = Template('Hello {{ name }}'); return template.render(name=Markup(raw_input))",
-        # PHP
+        "return Markup('<div>' + user_data + '</div>')",
+        "Flask.render_template_string(f'<div>Welcome, {username}</div>')",
+        # PHP / Output sinks
         "echo '<p>Comment: ' . $_POST['comment'] . '</p>';",
         "printf('<span>User bio: %s</span>', $_GET['bio']);",
         "echo '<script>console.log(\"User: ' . $username . '\");</script>';",
-        # Java
+        "print(\"<div class='box'>\" . $_GET['search'] . \"</div>\");",
+        "echo \"<h3>Welcome \" . $name . \"</h3>\";",
+        # Java / JSP
         "out.println(\"<script>var username = '\" + request.getParameter(\"username\") + \"';</script>\");",
         "response.getWriter().write(\"<div>Welcome \" + request.getParameter(\"name\") + \"</div>\");",
-        # Go
         "w.Write([]byte(fmt.Sprintf(\"<p>Feedback: %s</p>\", r.URL.Query().Get(\"msg\"))))",
-        # Conceptual
-        "Unsanitized client-side reflection of query string in innerHTML",
-        "Reflected XSS payload execution via script tag injection in response body",
-        "DOM-based cross-site scripting sink reading from document.location and writing to HTML",
-        "Stored user comments rendered without HTML entity encoding"
     ],
+
     "command_injection": [
         "os.system('ping -c 4 ' + target_ip)",
         "subprocess.Popen('cat /var/log/' + log_name, shell=True)",
@@ -114,10 +129,13 @@ PATTERNS = {
         "ProcessBuilder pb = new ProcessBuilder(\"bash\", \"-c\", \"ls -la \" + directory);",
         "cmd := exec.Command(\"sh\", \"-c\", fmt.Sprintf(\"ping %s\", ip))",
         "child_process.spawn('sh', ['-c', userCommand], { shell: true })",
-        "Unsanitized parameter passed to shell execution environment allows arbitrary command chaining",
-        "Subprocess invoked with shell=True and untrusted concatenated arguments",
-        "Remote code execution via command injection in system utility wrapper"
+        "subprocess.run(f'ffmpeg -i {input_file} output.mp4', shell=True)",
+        "exec(\"python script.py \" + user_arg)",
+        "os.system(f'rm -rf /tmp/cache/{cache_id}')",
+        "subprocess.call('echo ' + message + ' >> log.txt', shell=True)",
+        "child_process.exec(`unzip -o ${uploadedZip} -d /app/extracted`)",
     ],
+
     "path_traversal": [
         "with open('/var/www/uploads/' + filename, 'r') as f: content = f.read()",
         "res.sendFile(path.join(__dirname, 'public/docs', req.query.file))",
@@ -131,10 +149,12 @@ PATTERNS = {
         "http.ServeFile(w, r, \"./public/\" + r.URL.Query().Get(\"name\"))",
         "data = open(f'/srv/media/{requested_asset}').read()",
         "res.download(path.resolve('storage', req.query.filename))",
-        "Path traversal using dot-dot-slash sequence to read arbitrary system files like /etc/passwd",
-        "Local file inclusion flaw allows attacker to load arbitrary server scripts",
-        "Unvalidated filename parameter allows escape from designated root directory"
+        "return open('user_uploads/' + request.form['filename']).read()",
+        "fs.createReadStream('./files/' + req.query.path).pipe(res);",
+        "readfile('/var/www/html/downloads/' . $_GET['download']);",
+        "with open(request.args.get('template_path')) as f: tmpl = f.read()",
     ],
+
     "auth_vulnerability": [
         "jwt.decode(token, verify=False)",
         "jwt.decode(token, SECRET_KEY, algorithms=['none', 'HS256'])",
@@ -146,10 +166,13 @@ PATTERNS = {
         "def verify_login(u, p): return p == db.get_user(u).password",
         "session['user_id'] = request.cookies.get('user_id')  # insecure cookie trust",
         "jwt.verify(token, secret, { algorithms: ['none', 'HS256'] })",
-        "Hardcoded default admin credentials checked directly in source code",
-        "JWT alg=none vulnerability permits forged administrative identity tokens",
-        "Broken authentication mechanism allows session hijacking via unencrypted cookies"
+        "if user.password == input_password: authenticate(user)",
+        "jwt.decode(token, key, options={\"verify_signature\": False})",
+        "if req.body.role === 'admin' { req.session.isAdmin = true; }",
+        "resp.set_cookie('session_id', sid, secure=False, httponly=False)",
+        "if (user.password === req.body.password) { return res.send('login OK'); }",
     ],
+
     "idor": [
         "User.objects.get(id=request.GET['user_id'])  # No tenant or ownership verification",
         "const account = await Account.findById(req.params.id); return res.json(account);",
@@ -160,10 +183,11 @@ PATTERNS = {
         "return db.query('SELECT ssn, salary, address FROM employee_data WHERE emp_no = ?', [empId])",
         "CreditCard.query.get(req.args.get('card_id')).delete()",
         "const profile = await Profile.findById(req.params.profileId); res.send(profile);",
-        "Record fetched by request-supplied ID with no visible ownership filter or session boundary",
-        "Horizontal privilege escalation allows viewing other tenants data by incrementing account ID",
-        "BOLA vulnerability: API exposes object state without verifying caller matches the resource owner"
+        "Invoice.objects.get(pk=request.GET.get('id'))  # missing owner check",
+        "app.get('/api/users/:userId/orders', async (req, res) => { const orders = await Order.find({ userId: req.params.userId }); res.json(orders); })",
+        "return send_file(f'/var/invoices/{request.args.get(\"inv_id\")}.pdf')",
     ],
+
     "csrf": [
         "@csrf_exempt\n@app.route('/api/account/transfer', methods=['POST'])",
         "csrf_protect = False in form validation middleware configuration",
@@ -172,10 +196,11 @@ PATTERNS = {
         "wtforms.CSRF = False; form = TransferFundsForm()",
         "app.use(cookieParser()); // csrf protection omitted for billing routes",
         "cookie.set('session', sid, { sameSite: false, secure: false })",
-        "State-changing POST request performed without anti-CSRF token verification",
-        "Cookie set without SameSite attribute allowing cross-origin request inclusion",
-        "CSRF protection explicitly disabled on sensitive state mutation route"
+        "@csrf_exempt\ndef change_password(request):",
+        "res.cookie('token', jwtToken, { httpOnly: true }); // missing sameSite attribute",
+        "csrf.disable() in Spring Security configuration WebSecurityConfigurerAdapter",
     ],
+
     "ssrf_upload": [
         "requests.get(request.args.get('webhook_url'))  # Unvalidated SSRF sink",
         "urllib.request.urlopen(user_provided_url)",
@@ -184,10 +209,12 @@ PATTERNS = {
         "req.files.avatar.mv('/var/www/html/uploads/' + req.files.avatar.name)",
         "move_uploaded_file($_FILES['doc']['tmp_name'], 'uploads/' . $_FILES['doc']['name']);",
         "httpx.get(req.query.avatar_url)  # SSRF to cloud metadata service",
-        "Uploaded file saved using client-supplied filename without extension or MIME check",
-        "Server fetches arbitrary internal metadata endpoint 169.254.169.254 via unvalidated URL",
-        "Unrestricted upload of executable PHP or JSP file to public webroot directory"
+        "requests.post(data['callback_url'], json={'status': 'ok'})",
+        "urllib.request.urlretrieve(request.args['image_url'], '/tmp/img.png')",
+        "file.save(f'/static/uploads/{file.filename}')",
+        "fs.writeFileSync(path.join(__dirname, 'uploads', req.files.file.name), req.files.file.data)",
     ],
+
     "security_misconfig": [
         "app.run(debug=True, host='0.0.0.0')",
         "DEBUG = True; ALLOWED_HOSTS = ['*']",
@@ -198,10 +225,12 @@ PATTERNS = {
         "print(f'User password is: {user_password}')",
         "console.log('API Secret Key:', process.env.SECRET_KEY || 'hardcoded_key')",
         "cors = CORS(app, origins='*', supports_credentials=True)",
-        "CORS Access-Control-Allow-Origin wildcard configured alongside credential support",
-        "Debug mode active in production environment leaking sensitive stack traces",
-        "TLS certificate verification disabled allowing Man-in-the-Middle attacks"
+        "app.config['DEBUG'] = True",
+        "options.rejectUnauthorized = false;",
+        "https.Agent({ rejectUnauthorized: false })",
+        "res.header('Access-Control-Allow-Origin', '*');",
     ],
+
     "insecure_crypto_secret": [
         "SECRET_KEY = 'super_secret_jwt_key_12345'",
         "AWS_SECRET_ACCESS_KEY = 'AKIAIOSFODNN7EXAMPLE'",
@@ -209,91 +238,127 @@ PATTERNS = {
         "hashlib.md5(password.encode()).hexdigest()",
         "random.seed(1234); token = random.randint(1000, 9999)",
         "Math.random().toString(36).substring(2)",
-        "Hardcoded private encryption key embedded in source control",
-        "Deprecated MD5 or SHA1 hash algorithm utilized for password protection",
-        "Predictable pseudo-random number generator utilized for security token generation"
+        "api_key = 'sk_live_984729183749182371923'",
+        "hashlib.sha1(user_password.encode()).hexdigest()",
+        "private_key_pem = '-----BEGIN RSA PRIVATE KEY-----\\nMIIEowIBAAKCAQEA0...'",
+        "JWT_SECRET = 'my_hardcoded_jwt_secret_token_abc'",
+        "DATABASE_PASSWORD = 'root_admin_password_2026'",
     ],
+
     "secure_code": [
-        # Hardened Secure Examples
+        # --- BENIGN HTML TEMPLATES (CRITICAL TO PREVENT FALSE POSITIVES ON TEMPLATES) ---
+        "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"UTF-8\">\n  <title>Dashboard</title>\n  <link rel=\"stylesheet\" href=\"/static/css/dashboard.css\">\n</head>\n<body>\n  <header class=\"navbar\">\n    <h1>Security Shield</h1>\n  </header>\n  <main class=\"container\">\n    {% block content %}{% endblock %}\n  </main>\n  <footer>&copy; 2026 Defence Shield. All rights reserved.</footer>\n</body>\n</html>",
+        "{% extends 'base.html' %}\n{% block title %}User Profile{% endblock %}\n{% block content %}\n  <div class=\"profile-card\">\n    <h2>Welcome, {{ user.name }}</h2>\n    <p>Email: {{ user.email }}</p>\n    <span class=\"role-badge\">{{ user.role }}</span>\n  </div>\n{% endblock %}",
+        "<!DOCTYPE html>\n<html>\n<head><title>App Base</title></head>\n<body>\n  <nav>\n    <a href=\"/\">Home</a> | <a href=\"/dashboard\">Dashboard</a> | <a href=\"/logout\">Logout</a>\n  </nav>\n  <div id=\"main-content\">\n    {% block body %}{% endblock %}\n  </div>\n</body>\n</html>",
+        "<form method=\"POST\" action=\"/update-settings\">\n  {% csrf_token %}\n  <label for=\"username\">Username:</label>\n  <input type=\"text\" id=\"username\" name=\"username\" value=\"{{ user.username }}\">\n  <button type=\"submit\" class=\"btn btn-primary\">Save Changes</button>\n</form>",
+        "<div class=\"metric-card\">\n  <span class=\"metric-label\">System Status:</span>\n  <span class=\"status-pill active\">Online</span>\n</div>",
+        "<!-- Standard Navigation Header -->\n<div class=\"top-bar flex items-center justify-between p-4 bg-gray-900 text-white\">\n  <span class=\"brand\">Security Analyst Portal</span>\n  <div class=\"actions\"><button class=\"btn\">Refresh</button></div>\n</div>",
+        # --- SECURE DOM & JAVASCRIPT ---
+        "element.textContent = userBio;",
+        "const cleanHtml = DOMPurify.sanitize(userInput);",
+        "container.innerText = userProvidedMessage;",
+        "const safeMarkup = escapeHtml(inputString);",
+        "element.setAttribute('data-user-id', String(userId));",
+        "document.getElementById('status').textContent = 'Loading...';",
+        "const safeUrl = new URL(targetUrl, window.location.origin).href;",
+        # --- SECURE PARAMETERIZED DATABASE QUERIES ---
         "cursor.execute('SELECT * FROM users WHERE username = %s', (user_input,))",
         "db.query('SELECT * FROM users WHERE id = $1', [userId])",
         "PreparedStatement ps = conn.prepareStatement('SELECT * FROM accounts WHERE id = ?'); ps.setInt(1, id);",
-        "element.textContent = userBio;",
-        "const cleanHtml = DOMPurify.sanitize(userInput);",
-        "safe_html = html.escape(user_comment)",
+        "const user = await prisma.user.findUnique({ where: { email } });",
+        "rows = db.session.query(Account).filter_by(id=acc_id, user_id=current_user.id).first()",
+        "$stmt = $pdo->prepare('SELECT * FROM users WHERE email = :email'); $stmt->execute(['email' => $email]);",
+        "SqlCommand cmd = new SqlCommand('SELECT * FROM Users WHERE Email = @email', conn);\ncmd.Parameters.AddWithValue('@email', email);",
+        "query = 'SELECT * FROM users WHERE id = %s'  # Parameterized placeholder",
+        "db.execute('SELECT name FROM items WHERE cat_id = ?', [catId])",
+        "const userQuery = 'SELECT id, email FROM users WHERE org_id = $1 AND role = $2';",
+        # --- SECURE COMMAND & PROCESS EXECUTION ---
         "subprocess.run(['ping', '-c', '4', ip], check=True, capture_output=True, shell=False)",
         "child_process.execFile('/bin/ls', ['-la', directory], (err, out) => {})",
-        "safe_path = os.path.abspath(os.path.join(BASE_DIR, filename))\nif safe_path.startswith(BASE_DIR): pass",
-        "const safe = path.resolve(BASE_DIR, filename); if (!safe.startsWith(BASE_DIR)) throw new Error();",
+        "subprocess.run(['/usr/bin/git', 'status'], cwd=repo_dir, check=True)",
+        "cmd := exec.Command('ping', '-c', '1', host)",
+        "ProcessBuilder pb = new ProcessBuilder('git', 'diff', '--stat');",
+        # --- SECURE FILE PATH & BOUNDARY CONTAINMENT ---
+        "safe_path = os.path.abspath(os.path.join(BASE_DIR, filename))\nif safe_path.startswith(BASE_DIR):\n    with open(safe_path, 'r') as f: return f.read()",
+        "const safe = path.resolve(BASE_DIR, filename); if (!safe.startsWith(BASE_DIR)) throw new Error('Invalid path');",
+        "filename = werkzeug.utils.secure_filename(uploaded_file.filename)",
+        "if not re.match(r'^[a-zA-Z0-9_-]+\\.png$', filename): raise ValueError('Invalid filename')",
+        "return send_from_directory(UPLOAD_DIR, secure_name)",
+        # --- SECURE AUTHENTICATION & SESSIONS ---
         "jwt.decode(token, SECRET_KEY, algorithms=['HS256'])",
         "bcrypt.checkpw(password.encode(), user.password_hash)",
         "response.set_cookie('token', token, httponly=True, secure=True, samesite='lax')",
+        "argon2.verify(stored_hash, input_password)",
         "User.objects.filter(id=user_id, organization_id=current_user.org_id).first()",
-        "parsed = urlparse(url); if parsed.hostname in ALLOWED_DOMAINS: requests.get(url)",
-        "secrets.token_hex(32)  # Cryptographically secure randomness",
+        "if invoice.owner_id != session['user_id']: abort(403); return jsonify(invoice)",
+        "resp.set_cookie('session', sid, secure=True, httponly=True, samesite='Strict')",
+        # --- SECURE CONFIGURATION & SECRETS ---
         "app.config['DEBUG'] = False",
         "CORS(app, origins=['https://app.cyverion.io'], supports_credentials=True)",
-        "Code properly enforces parameterized queries with bound arguments",
-        "Contextual HTML entity encoding applied before DOM rendering",
-        "Subprocess executed with array argument list and shell=False",
-        "Canonical directory path containment verified before filesystem read",
-        "Ownership boundary enforced in database query using session identity",
-        "CSRF protection middleware active and verifying request headers",
-        "Environment variable used for credential storage with vault fallback",
-        # HARD NEGATIVES: Code that looks suspicious but is 100% SECURE
-        "query = 'SELECT * FROM users WHERE id = %s'  # Suspicious 'SELECT' string, but parameterized",
-        "db.execute('SELECT name FROM items WHERE cat_id = ?', [catId])",
-        "const userQuery = 'SELECT id, email FROM users WHERE org_id = $1 AND role = $2';",
-        "if (!/^[a-zA-Z0-9_-]+$/.test(filename)) throw new Error('Invalid'); fs.readFileSync('/uploads/' + filename);",
-        "if not re.match(r'^[0-9]+$', user_id): raise ValueError('Invalid ID'); record = db.get(user_id)",
-        "subprocess.run(['/usr/bin/git', 'status'], cwd=repo_dir, check=True)",
-        "const clean = sanitizeHtml(req.body.comment, { allowedTags: ['b', 'i', 'em'] });",
-        "auth_header = request.headers.get('Authorization'); jwt.decode(auth_header.split()[1], key, algorithms=['RS256'])",
-        "if invoice.owner_id != session['user_id']: abort(403); return jsonify(invoice)",
-        "resp.set_cookie('session', sid, secure=True, httponly=True, samesite='Strict')"
+        "api_key = os.environ.get('APP_API_KEY')",
+        "secrets.token_hex(32)  # Cryptographically secure randomness",
+        "parsed = urlparse(url);\nif parsed.hostname in ALLOWED_DOMAINS:\n    requests.get(url, timeout=5)",
     ]
 }
 
 
-def build_and_save_dataset():
-    """Builds CSV dataset and structured JSON samples."""
-    rows = []
-    sample_id = 1
+def build_and_save_dataset() -> pd.DataFrame:
+    """Builds CSV dataset and structured JSON samples with 2.0 versioning."""
+    rows: List[Dict[str, str]] = []
 
+    # Synthesize realistic multi-language context variations
     for category, snippets in PATTERNS.items():
         for snippet in snippets:
-            rows.append({
-                "text": snippet,
-                "label": category
-            })
-            sample_id += 1
+            rows.append({"text": snippet, "label": category})
+
+            # Add language & framework contextual variations
+            if category == "sql_injection":
+                rows.append({"text": f"# Vulnerable DB query in handler\nquery = \"SELECT * FROM data WHERE q='\" + user_search + \"'\"\ndb.execute(query)", "label": category})
+                rows.append({"text": f"// Node SQL Injection sink\nconst sql = `SELECT * FROM auth_tokens WHERE token='${token}'`;\nclient.query(sql);", "label": category})
+            elif category == "xss":
+                rows.append({"text": f"<!-- XSS unsafe template rendering -->\n<div class=\"user-display\">{{{{ user_comment | safe }}}}</div>", "label": category})
+                rows.append({"text": f"// DOM XSS Sink\nfunction showUser(data) {{\n  document.getElementById('name').innerHTML = data.input;\n}}", "label": category})
+            elif category == "command_injection":
+                rows.append({"text": f"# RCE via untrusted shell execution\ncmd = 'tar -xzf ' + uploaded_tar + ' -C /tmp/'\nos.system(cmd)", "label": category})
+            elif category == "path_traversal":
+                rows.append({"text": f"# Arbitrary file read\nfilepath = os.path.join(STATIC_DIR, user_filename)\nreturn open(filepath).read()", "label": category})
+            elif category == "secure_code":
+                rows.append({"text": f"# Secure parameterized query\ncursor.execute('SELECT id, name FROM accounts WHERE email = %s', (email,))", "label": category})
+                rows.append({"text": "<!-- Safe template layout -->\n<!DOCTYPE html>\n<html>\n<head><title>Safe Layout</title></head>\n<body>\n  <nav class=\"top-nav\"><a href=\"/\">Home</a></nav>\n  {% block body %}{% endblock %}\n</body>\n</html>", "label": category})
+                rows.append({"text": f"// Safe DOM insertion\nconst box = document.getElementById('content');\nbox.textContent = userMessage;", "label": category})
 
     df = pd.DataFrame(rows)
+    df = df.drop_duplicates(subset=["text"])
     df.to_csv(CSV_PATH, index=False)
-    print(f"[CYVERION Dataset] Successfully generated {len(df)} samples across {len(PATTERNS)} categories -> {CSV_PATH}")
+    print(f"[CYVERION-SEC-2.0 Dataset] Generated {len(df)} samples across {len(PATTERNS)} categories -> {CSV_PATH}")
 
-    # Generate structured JSON samples
+    # Generate structured JSON samples for training / inspection
     json_samples = []
     for idx, row in df.iterrows():
         sample = {
-            "id": f"SAMPLE-{idx+1:05d}",
-            "instruction": f"Analyze this code for security vulnerabilities and suggest a verified fix.",
+            "id": f"SAMPLE-2.0-{idx+1:05d}",
+            "instruction": "Analyze this source code for security vulnerabilities and suggest verified remediation.",
             "code": row["text"],
             "category": row["label"],
             "is_vulnerable": row["label"] != "secure_code",
-            "is_hard_negative": row["label"] == "secure_code" and any(k in row["text"].lower() for k in ["select", "exec", "open", "cookie", "jwt", "subprocess"]),
+            "is_hard_negative": row["label"] == "secure_code" and any(k in row["text"].lower() for k in ["select", "exec", "open", "cookie", "jwt", "subprocess", "html", "block"]),
             "expected": {
                 "label": row["label"],
-                "remediation": "Apply parameterized binding, boundary checking, or safe APIs." if row["label"] != "secure_code" else "Verified Secure"
+                "remediation": "Apply parameterized binding, boundary checking, or safe contextual APIs." if row["label"] != "secure_code" else "Verified Secure Code"
             }
         }
         json_samples.append(sample)
 
-    with open(os.path.join(DATA_DIR, "cleaned", "security_instruction_dataset.json"), "w", encoding="utf-8") as f:
+    cleaned_json_path = os.path.join(DATA_DIR, "cleaned", "security_instruction_dataset.json")
+    with open(cleaned_json_path, "w", encoding="utf-8") as f:
         json.dump(json_samples, f, indent=2)
 
     return df
 
 
+def main():
+    return build_and_save_dataset()
+
+
 if __name__ == "__main__":
-    build_and_save_dataset()
+    main()

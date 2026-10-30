@@ -144,10 +144,69 @@
         <span class="input-error-tip" id="folderErrorTip"></span>
       </div>
 
-      <button type="submit" class="btn-launch" id="launchBtn">
-        <span class="btn-launch-icon">▶</span> Launch Static SAST Scan
-      </button>
+      <div style="display: flex; gap: 10px; align-items: center; width: 100%;">
+        <button type="submit" class="btn-launch" id="launchBtn" style="flex: 1;">
+          <span class="btn-launch-icon">▶</span> Launch Static SAST Scan
+        </button>
+        <button type="button" class="btn-stop" id="stopBtn" style="display: none; padding: 12px 20px; font-weight: 700; border-radius: 999px; background: rgba(255, 23, 68, 0.16); border: 1px solid #ff1744; color: #ff5277; cursor: pointer; transition: all 0.2s ease;">
+          <i class="fa-solid fa-stop me-1"></i> Stop Scan
+        </button>
+      </div>
     </form>
+
+    <!-- LIVE EXECUTION FLOW & PROGRESS (0% -> 100%) -->
+    <div class="execution-flow-panel glass-card" id="executionFlowPanel">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 8px;">
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <span class="live-flow-beacon" id="liveFlowBeacon"></span>
+          <span style="font-family: var(--font-display, 'Orbitron', sans-serif); font-size: 13px; font-weight: 700; letter-spacing: 0.05em; color: #00f3ff; display: flex; align-items: center; gap: 6px;">
+            <i class="fa-solid fa-code-compare"></i> LIVE EXECUTION FLOW
+          </span>
+          <span id="activeStageBadge" style="font-size: 11px; padding: 2px 8px; border-radius: 6px; background: rgba(0, 243, 255, 0.12); border: 1px solid rgba(0, 243, 255, 0.3); color: #00f3ff; font-family: var(--font-mono, monospace);">
+            STANDBY
+          </span>
+        </div>
+        <div style="display: flex; align-items: center; gap: 12px;">
+          <button type="button" id="flowStopBtn" style="display: none; padding: 3px 12px; font-size: 11px; font-weight: 600; border-radius: 6px; background: rgba(255, 23, 68, 0.18); border: 1px solid #ff1744; color: #ff5277; cursor: pointer; font-family: var(--font-mono, monospace);">
+            <i class="fa-solid fa-stop me-1"></i> Terminate
+          </button>
+          <span id="executionStageText" style="font-size: 12px; color: #94a3b8; font-family: var(--font-mono, monospace);">Stage 0/4</span>
+          <span id="executionProgressPercent" style="font-family: var(--font-mono, monospace); font-size: 15px; font-weight: 700; color: #00ff80;">0%</span>
+        </div>
+      </div>
+
+      <!-- Neon Progress Bar -->
+      <div style="width: 100%; height: 8px; background: rgba(255, 255, 255, 0.07); border-radius: 999px; overflow: hidden; position: relative; margin-bottom: 12px; border: 1px solid rgba(255, 255, 255, 0.1);">
+        <div id="executionProgressBar" style="width: 0%; height: 100%; background: linear-gradient(90deg, #00f3ff, #00ff80); box-shadow: 0 0 12px rgba(0, 243, 255, 0.7); transition: width 0.4s ease; border-radius: 999px;"></div>
+      </div>
+
+      <!-- Execution Stages Flow Ribbon -->
+      <div class="execution-flow-stages" id="executionFlowStages">
+        <div class="stage-pill status-pending" data-stage="ingestion">
+          <div class="stage-pill-top"><span class="stage-pill-num">01</span></div>
+          <div class="stage-pill-name">Ingestion</div>
+        </div>
+        <div class="stage-pill status-pending" data-stage="sast">
+          <div class="stage-pill-top"><span class="stage-pill-num">02</span></div>
+          <div class="stage-pill-name">SAST Analysis</div>
+        </div>
+        <div class="stage-pill status-pending" data-stage="dependency">
+          <div class="stage-pill-top"><span class="stage-pill-num">03</span></div>
+          <div class="stage-pill-name">Dependencies</div>
+        </div>
+        <div class="stage-pill status-pending" data-stage="recon">
+          <div class="stage-pill-top"><span class="stage-pill-num">04</span></div>
+          <div class="stage-pill-name">Domain Intel</div>
+        </div>
+      </div>
+
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 8px; font-size: 11.5px; color: #64748b; font-family: var(--font-mono, monospace); flex-wrap: wrap; gap: 6px;">
+        <span id="liveOperationStatus"><i class="fa-solid fa-terminal me-1"></i> Awaiting static scan initiation...</span>
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <span style="color: #38bdf8;"><i class="fa-solid fa-server me-1"></i> Background Server Process (Safe to leave page)</span>
+        </div>
+      </div>
+    </div>
 
     <div class="terminal glass-card" id="terminal" aria-live="polite">
       <div class="terminal-header">

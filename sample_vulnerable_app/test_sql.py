@@ -4,8 +4,8 @@ username = input("Enter username: ")
 
 connection = sqlite3.connect("users.db")
 
-query = "SELECT * FROM users WHERE username = '" + username + "'"
+query = "SELECT * FROM users WHERE username = ?"
 
-result = connection.execute(query)
+connection.execute(query, (username,))
 
 print(result.fetchall())

@@ -265,7 +265,10 @@ if (loginForm) {
                     }
                 }, 700);
             } else {
-                const errMsg = typeof data.detail === "string" ? data.detail : (data.detail?.message || data.message || "Invalid email or password");
+                let errMsg = typeof data.detail === "string" ? data.detail : (data.detail?.message || data.message || "Invalid email or password");
+                if (data.success && !data.token) {
+                    errMsg = "Authentication succeeded, but the server failed to provide a session token (PyJWT missing).";
+                }
                 if (res.status === 403 && (errMsg.toLowerCase().includes("suspend") || errMsg.toLowerCase().includes("inactive") || data.is_suspended)) {
                     sessionStorage.setItem("userEmail", enteredEmail);
                     window.location.href = `suspended.html?email=${encodeURIComponent(enteredEmail)}`;

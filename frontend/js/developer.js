@@ -49,6 +49,7 @@ window.addEventListener("DOMContentLoaded", () => {
   }
 
   updateGithubPushState();
+  checkAndResumeActiveDeveloper();
 });
 
 /* ==========================================================================
@@ -57,6 +58,88 @@ window.addEventListener("DOMContentLoaded", () => {
 const staticScanForm = document.getElementById("staticScanForm");
 const targetInput = document.getElementById("targetInput");
 const launchBtn = document.getElementById("launchBtn");
+const stopBtn = document.getElementById("stopBtn");
+const flowStopBtn = document.getElementById("flowStopBtn");
+let activeEventSource = null;
+
+function setScanningState(isScanning) {
+  if (isScanning) {
+    if (launchBtn) {
+      launchBtn.disabled = true;
+      launchBtn.innerHTML = `<span class="btn-launch-icon"><i class="fa-solid fa-spinner fa-spin"></i></span> Scan in progress...`;
+    }
+    if (stopBtn) {
+      stopBtn.style.display = "inline-flex";
+      stopBtn.disabled = false;
+      stopBtn.innerHTML = `<i class="fa-solid fa-stop me-1"></i> Stop Scan`;
+    }
+    if (flowStopBtn) {
+      flowStopBtn.style.display = "inline-flex";
+      flowStopBtn.disabled = false;
+      flowStopBtn.innerHTML = `<i class="fa-solid fa-stop me-1"></i> Terminate`;
+    }
+  } else {
+    if (launchBtn) {
+      launchBtn.disabled = false;
+      launchBtn.innerHTML = `<span class="btn-launch-icon">▶</span> Launch Static SAST Scan`;
+    }
+    if (stopBtn) {
+      stopBtn.style.display = "none";
+      stopBtn.disabled = false;
+    }
+    if (flowStopBtn) {
+      flowStopBtn.style.display = "none";
+      flowStopBtn.disabled = false;
+    }
+  }
+}
+
+async function terminateDeveloperScan() {
+  const targetId = currentJobId || localStorage.getItem("active_dev_job_id");
+  if (!targetId) return;
+
+  logLine(`[USER REQUEST] Requesting scan cancellation for job ${targetId}...`, "term-warn");
+  if (stopBtn) {
+    stopBtn.disabled = true;
+    stopBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin me-1"></i> Stopping...`;
+  }
+  if (flowStopBtn) {
+    flowStopBtn.disabled = true;
+    flowStopBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin me-1"></i> Stopping...`;
+  }
+
+  if (activeEventSource) {
+    try { activeEventSource.close(); } catch (e) {}
+    activeEventSource = null;
+  }
+
+  try {
+    const res = await fetch(`${API_BASE}/api/scan/stop/${targetId}`, {
+      method: "POST",
+      headers: authHeaders()
+    });
+    if (res.ok) {
+      logLine(`[ABORTED] Scan job ${targetId} was successfully terminated.`, "term-warn");
+    } else {
+      const err = await res.json().catch(() => ({ detail: `HTTP ${res.status}` }));
+      logLine(`[INFO] Stop command acknowledged: ${err.detail || "Done"}`, "term-muted");
+    }
+  } catch (err) {
+    logLine(`[WARN] Could not reach server for stop command: ${err.message}`, "term-warn");
+  }
+
+  localStorage.removeItem("active_dev_job_id");
+  localStorage.removeItem("active_dev_target");
+
+  setStatus("error", "Scan stopped by user");
+  setScanningState(false);
+  setExecutionFlowProgress(100, "Static analysis terminated by user.", null, null, "error");
+
+  loadReport(targetId);
+}
+
+if (stopBtn) stopBtn.addEventListener("click", terminateDeveloperScan);
+if (flowStopBtn) flowStopBtn.addEventListener("click", terminateDeveloperScan);
 
 const dropzone = document.getElementById("dropzone");
 const folderInput = document.getElementById("folderInput");
@@ -162,24 +245,71 @@ function updateGithubPushState() {
   }
 }
 
+const IGNORED_PATH_PATTERNS = [
+  /(?:^|[\\/])\.git(?:[\\/]|$)/i,
+  /(?:^|[\\/])node_modules(?:[\\/]|$)/i,
+  /(?:^|[\\/])(?:\.venv|venv|env|__pycache__)(?:[\\/]|$)/i,
+  /(?:^|[\\/])(?:\.next|\.nuxt|dist|build|coverage|\.turbo|\.cache)(?:[\\/]|$)/i,
+  /(?:^|[\\/])(?:\.idea|\.vscode|\.vs)(?:[\\/]|$)/i,
+  /\.(pyc|pyo|pyd|class|o|obj|exe|dll|so|dylib|bin|iso|tar|zip|gz|7z|png|jpg|jpeg|gif|ico|webp|svg|mp4|webm|mp3|wav|ogg|pdf|woff|woff2|ttf|eot)$/i,
+];
+
+const MAX_ENTERPRISE_FILES = 10000;
+let excludedFilesCount = 0;
+
+function filterAndSanitizeFiles(fileList) {
+  const raw = Array.from(fileList || []);
+  let filtered = [];
+  let excluded = 0;
+
+  for (const f of raw) {
+    const p = (f.webkitRelativePath || f.name || "").replace(/\\/g, "/");
+    const isExcluded = IGNORED_PATH_PATTERNS.some(re => re.test(p));
+    if (isExcluded) {
+      excluded++;
+    } else {
+      filtered.push(f);
+    }
+  }
+
+  if (filtered.length === 0 && raw.length > 0) {
+    filtered = raw.slice(0, MAX_ENTERPRISE_FILES);
+    excluded = Math.max(0, raw.length - filtered.length);
+  } else if (filtered.length > MAX_ENTERPRISE_FILES) {
+    excluded += (filtered.length - MAX_ENTERPRISE_FILES);
+    filtered = filtered.slice(0, MAX_ENTERPRISE_FILES);
+  }
+
+  excludedFilesCount = excluded;
+  return filtered;
+}
+
 function updateFileCount() {
-  fileCount.textContent = selectedFiles.length
-    ? `${selectedFiles.length} file(s) selected`
-    : "";
+  if (selectedFiles.length) {
+    let msg = `${selectedFiles.length.toLocaleString()} source file(s) selected`;
+    if (excludedFilesCount > 0) {
+      msg += ` (${excludedFilesCount.toLocaleString()} dependencies/artifacts excluded; up to 10,000 supported)`;
+    } else {
+      msg += ` (enterprise scale supported up to 10,000 files)`;
+    }
+    fileCount.textContent = msg;
+  } else {
+    fileCount.textContent = "";
+  }
   updateGithubPushState();
 }
 
 pickFolderBtn.addEventListener("click", () => folderInput.click());
 pickFilesBtn.addEventListener("click", () => fileInput.click());
-folderInput.addEventListener("change", () => { selectedFiles = Array.from(folderInput.files); updateFileCount(); clearFolderInvalid(); });
-fileInput.addEventListener("change", () => { selectedFiles = Array.from(fileInput.files); updateFileCount(); clearFolderInvalid(); });
+folderInput.addEventListener("change", () => { selectedFiles = filterAndSanitizeFiles(folderInput.files); updateFileCount(); clearFolderInvalid(); });
+fileInput.addEventListener("change", () => { selectedFiles = filterAndSanitizeFiles(fileInput.files); updateFileCount(); clearFolderInvalid(); });
 dropzone.addEventListener("dragover", (e) => { e.preventDefault(); dropzone.classList.add("dragover"); });
 dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
 dropzone.addEventListener("drop", (e) => {
   e.preventDefault();
   dropzone.classList.remove("dragover");
   const dropped = Array.from(e.dataTransfer.files || []);
-  if (dropped.length) { selectedFiles = dropped; updateFileCount(); clearFolderInvalid(); }
+  if (dropped.length) { selectedFiles = filterAndSanitizeFiles(dropped); updateFileCount(); clearFolderInvalid(); }
 });
 
 const terminalBody = document.getElementById("terminalBody");
@@ -293,6 +423,135 @@ function setAgentState(agent, state) {
 
 function resetAgentStates() {
   document.querySelectorAll(".agent-node").forEach(n => n.classList.remove("active", "done", "error"));
+  document.querySelectorAll("#executionFlowStages .stage-pill").forEach(p => p.className = "stage-pill status-pending");
+}
+
+/* ==========================================================================
+   LIVE EXECUTION FLOW & AUTONOMOUS RECONNECTION
+   ========================================================================== */
+const DEVELOPER_STAGES = [
+  { id: "ingestion", name: "Ingestion", percent: 25, index: 1 },
+  { id: "sast", name: "SAST Analysis", percent: 55, index: 2 },
+  { id: "dependency", name: "Dependencies", percent: 80, index: 3 },
+  { id: "recon", name: "Domain Intel", percent: 95, index: 4 }
+];
+
+function setExecutionFlowProgress(percent, statusText, stageId = null, stageIndex = null, state = "running") {
+  const bar = document.getElementById("executionProgressBar");
+  const percentLabel = document.getElementById("executionProgressPercent");
+  const stageLabel = document.getElementById("executionStageText");
+  const statusLabelEl = document.getElementById("liveOperationStatus");
+  const beacon = document.getElementById("liveFlowBeacon");
+  const badge = document.getElementById("activeStageBadge");
+
+  const clamped = Math.max(0, Math.min(100, Math.round(percent)));
+  if (bar) bar.style.width = clamped + "%";
+  if (percentLabel) percentLabel.textContent = clamped + "%";
+
+  if (stageIndex !== null && stageLabel) {
+    stageLabel.textContent = `Stage ${stageIndex}/4`;
+  }
+
+  if (statusLabelEl && statusText) {
+    statusLabelEl.innerHTML = `<i class="fa-solid fa-terminal me-1"></i> ${escapeHtml(statusText)}`;
+  }
+
+  if (beacon) {
+    beacon.className = "live-flow-beacon " + (state === "done" ? "done" : state === "error" ? "error" : "active");
+  }
+
+  if (badge) {
+    if (state === "done") {
+      badge.textContent = "COMPLETED 100%";
+      badge.style.background = "rgba(0, 255, 128, 0.15)";
+      badge.style.borderColor = "rgba(0, 255, 128, 0.4)";
+      badge.style.color = "#00ff80";
+    } else if (state === "error") {
+      badge.textContent = "SCAN ERROR";
+      badge.style.background = "rgba(255, 23, 68, 0.15)";
+      badge.style.borderColor = "rgba(255, 23, 68, 0.4)";
+      badge.style.color = "#ff1744";
+    } else {
+      badge.textContent = "RUNNING";
+      badge.style.background = "rgba(0, 243, 255, 0.15)";
+      badge.style.borderColor = "rgba(0, 243, 255, 0.4)";
+      badge.style.color = "#00f3ff";
+    }
+  }
+
+  if (stageId) {
+    const pill = document.querySelector(`.stage-pill[data-stage="${stageId}"]`);
+    if (pill) {
+      if (state === "done") {
+        pill.className = "stage-pill status-done";
+      } else if (state === "error") {
+        pill.className = "stage-pill status-error";
+      } else {
+        pill.className = "stage-pill status-active";
+      }
+    }
+  }
+}
+
+async function checkAndResumeActiveDeveloper() {
+  const storedJobId = localStorage.getItem("active_dev_job_id");
+  let activeJob = null;
+
+  try {
+    const res = await fetch(`${API_BASE}/api/scan/active-job`, { headers: authHeaders() });
+    if (res.ok) {
+      const data = await res.json();
+      if (data && data.active && data.job) {
+        activeJob = data.job;
+      }
+    }
+  } catch (err) {
+    console.warn("Could not check active developer job:", err);
+  }
+
+  const jobIdToResume = activeJob ? activeJob.job_id : storedJobId;
+  if (!jobIdToResume) return;
+
+  if (!activeJob && storedJobId) {
+    try {
+      const reportRes = await fetch(`${API_BASE}/api/report/${storedJobId}`, { headers: authHeaders() });
+      if (reportRes.ok) {
+        const reportData = await reportRes.json();
+        if (reportData) {
+          localStorage.removeItem("active_dev_job_id");
+          currentJobId = storedJobId;
+          const target = localStorage.getItem("active_dev_target") || reportData.target_url || "";
+          if (target && targetInput) targetInput.value = target;
+          jobIdLabel.textContent = `job ${storedJobId}`;
+          setExecutionFlowProgress(100, "Developer Static Analysis completed previously (100%)", "recon", 4, "done");
+          document.querySelectorAll("#executionFlowStages .stage-pill").forEach(p => p.className = "stage-pill status-done");
+          setStatus("done", "Scan complete");
+          logLine(`[SESSION RESTORED] Background static scan ${storedJobId} complete (100%). Displaying findings.`, "term-ok");
+          loadReport(storedJobId);
+          return;
+        }
+      }
+    } catch (e) {
+      localStorage.removeItem("active_dev_job_id");
+      return;
+    }
+  }
+
+  // Active running job exists!
+  currentJobId = jobIdToResume;
+  const target = (activeJob && activeJob.target) || localStorage.getItem("active_dev_target") || "";
+  if (target && targetInput) targetInput.value = target;
+
+  setScanningState(true);
+  jobIdLabel.textContent = `job ${jobIdToResume}`;
+  setStatus("running", "Developer static analysis in progress (Autonomous server execution)...");
+
+  terminalBody.innerHTML = "";
+  logLine(`[SESSION RESTORED] Reconnected to background static analysis ${jobIdToResume}.`, "term-ok");
+  logLine(`[CONTINUOUS FLOW] Replaying live telemetry stream and tracking progress to 100%...`, "term-agent");
+
+  setExecutionFlowProgress(15, "Reconnected to background static scan. Streaming live telemetry...", "ingestion", 1, "running");
+  streamJob(jobIdToResume);
 }
 
 const SEV_ORDER = { critical: 0, high: 1, medium: 2, low: 3, info: 4 };
@@ -465,13 +724,14 @@ staticScanForm.addEventListener("submit", async (e) => {
     }
   }
 
-  launchBtn.disabled = true;
+  setScanningState(true);
   terminalBody.innerHTML = "";
   scorecardWrap.hidden = true;
   renderFindings([]);
   resetAgentStates();
-  setStatus("running", "Static analysis running...");
-  logLine("Preparing Static SAST scan...", "term-muted");
+  setStatus("running", "Static analysis running (Autonomous server execution)...");
+  logLine("Preparing Static SAST scan on autonomous server...", "term-muted");
+  setExecutionFlowProgress(5, "Dispatching static analysis job to server...", "ingestion", 1, "running");
 
   const formData = new FormData();
   if (normalizedTarget) formData.append("url", normalizedTarget);
@@ -491,13 +751,19 @@ staticScanForm.addEventListener("submit", async (e) => {
       throw new Error(err.detail || `Server responded ${res.status}`);
     }
     const data = await res.json();
+    currentJobId = data.job_id;
+    localStorage.setItem("active_dev_job_id", data.job_id);
+    localStorage.setItem("active_dev_target", normalizedTarget || "Uploaded Project");
+
     jobIdLabel.textContent = `job ${data.job_id}`;
-    logLine(`Job ${data.job_id} created. Streaming pipeline activity...`, "term-ok");
+    logLine(`Job ${data.job_id} initiated. Autonomous server execution active. Safe to navigate or close page.`, "term-ok");
+    setExecutionFlowProgress(15, "Project files uploaded. Initializing static code analysis...", "ingestion", 1, "running");
     streamJob(data.job_id);
   } catch (err) {
     logLine(`Failed to start scan: ${err.message}.`, "term-err");
     setStatus("error", "Failed to start");
-    launchBtn.disabled = false;
+    setScanningState(false);
+    setExecutionFlowProgress(0, "Failed to start static scan.", null, null, "error");
   }
 });
 
@@ -507,7 +773,11 @@ function streamJob(jobId) {
   let reconnectAttempts = 0;
 
   function connect() {
+    if (activeEventSource && activeEventSource !== es) {
+      try { activeEventSource.close(); } catch (e) {}
+    }
     es = new EventSource(esUrl);
+    activeEventSource = es;
     es.onmessage = onMessage;
     es.onerror = onError;
   }
@@ -517,10 +787,29 @@ function streamJob(jobId) {
     const payload = JSON.parse(event.data);
 
     if (payload.done) {
-      logLine(`Static scan pipeline finished (${payload.status}).`, payload.status === "error" ? "term-err" : "term-ok");
-      setStatus(payload.status === "error" ? "error" : "done", payload.status === "error" ? "Pipeline error" : "Scan complete");
-      launchBtn.disabled = false;
-      if (es) es.close();
+      if (es) {
+        try { es.close(); } catch (e) {}
+      }
+      activeEventSource = null;
+      setScanningState(false);
+
+      localStorage.removeItem("active_dev_job_id");
+      localStorage.removeItem("active_dev_target");
+
+      if (payload.status === "cancelled") {
+        logLine(`Static scan was stopped by user.`, "term-warn");
+        setStatus("error", "Scan cancelled");
+        setExecutionFlowProgress(100, "Static analysis cancelled by user.", null, null, "error");
+      } else {
+        const isErr = payload.status === "error";
+        logLine(`Static scan pipeline finished (${payload.status}).`, isErr ? "term-err" : "term-ok");
+        setStatus(isErr ? "error" : "done", isErr ? "Pipeline error" : "Scan complete");
+        setExecutionFlowProgress(100, isErr ? "Static scan encountered an error." : "✓ Static SAST scan completed successfully (100%)", "recon", 4, isErr ? "error" : "done");
+        if (!isErr) {
+          document.querySelectorAll("#executionFlowStages .stage-pill").forEach(p => p.className = "stage-pill status-done");
+        }
+      }
+
       loadReport(jobId);
       return;
     }
@@ -533,13 +822,35 @@ function streamJob(jobId) {
     if (payload.status === "started") setAgentState(payload.agent, "active");
     if (payload.status === "completed") setAgentState(payload.agent, "done");
     if (payload.status === "error") setAgentState(payload.agent, "error");
+
+    const stageInfo = DEVELOPER_STAGES.find(s => s.id === payload.agent);
+    if (stageInfo) {
+      const state = payload.status === "completed" ? "done" : payload.status === "error" ? "error" : "running";
+      setExecutionFlowProgress(stageInfo.percent, `[${stageInfo.name}] ${payload.message}`, stageInfo.id, stageInfo.index, state);
+      DEVELOPER_STAGES.forEach(s => {
+        if (s.index < stageInfo.index) {
+          const prevPill = document.querySelector(`.stage-pill[data-stage="${s.id}"]`);
+          if (prevPill && !prevPill.classList.contains("status-error")) {
+            prevPill.className = "stage-pill status-done";
+          }
+        }
+      });
+    }
   }
 
   function onError() {
     if (es) try { es.close(); } catch (e) {}
+    if (!localStorage.getItem("active_dev_job_id")) {
+      return;
+    }
     reconnectAttempts += 1;
-    const wait = Math.min(30000, 500 * Math.pow(2, reconnectAttempts));
-    logLine(`Connection lost. Reconnecting in ${Math.round(wait / 1000)}s...`, "term-warn");
+    if (reconnectAttempts > 8) {
+      logLine(`Static scan stream connection stopped after multiple attempts.`, "term-warn");
+      setScanningState(false);
+      return;
+    }
+    const wait = Math.min(10000, 1000 * Math.pow(1.5, reconnectAttempts));
+    logLine(`Connection interrupted. Reconnecting to telemetry stream...`, "term-muted");
     setTimeout(connect, wait);
   }
 

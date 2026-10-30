@@ -78,19 +78,57 @@
         }
     }
 
+    const IGNORED_PATH_PATTERNS = [
+        /(?:^|[\\/])\.git(?:[\\/]|$)/i,
+        /(?:^|[\\/])node_modules(?:[\\/]|$)/i,
+        /(?:^|[\\/])(?:\.venv|venv|env|__pycache__)(?:[\\/]|$)/i,
+        /(?:^|[\\/])(?:\.next|\.nuxt|dist|build|coverage|\.turbo|\.cache)(?:[\\/]|$)/i,
+        /(?:^|[\\/])(?:\.idea|\.vscode|\.vs)(?:[\\/]|$)/i,
+        /\.(pyc|pyo|pyd|class|o|obj|exe|dll|so|dylib|bin|iso|tar|zip|gz|7z|png|jpg|jpeg|gif|ico|webp|svg|mp4|webm|mp3|wav|ogg|pdf|woff|woff2|ttf|eot)$/i,
+    ];
+    const MAX_ENTERPRISE_FILES = 10000;
+
+    function filterAndSanitizeFiles(fileList) {
+        const raw = Array.from(fileList || []);
+        let filtered = [];
+        let excluded = 0;
+
+        for (const f of raw) {
+            const p = (f.webkitRelativePath || f.name || "").replace(/\\/g, "/");
+            const isExcluded = IGNORED_PATH_PATTERNS.some(re => re.test(p));
+            if (isExcluded) {
+                excluded++;
+            } else {
+                filtered.push(f);
+            }
+        }
+
+        if (filtered.length === 0 && raw.length > 0) {
+            filtered = raw.slice(0, MAX_ENTERPRISE_FILES);
+        } else if (filtered.length > MAX_ENTERPRISE_FILES) {
+            filtered = filtered.slice(0, MAX_ENTERPRISE_FILES);
+        }
+        return { files: filtered, excluded, total: raw.length };
+    }
+
     // File Selection Handlers
     function updateFilesSelection(files) {
-        selectedFiles = Array.from(files);
+        const result = filterAndSanitizeFiles(files);
+        selectedFiles = result.files;
         if (selectedFiles.length > 0) {
             sessionStorage.setItem("folderUploaded", "true");
             sessionStorage.setItem("uploadedFileCount", String(selectedFiles.length));
-            fileCountLabel.textContent = `${selectedFiles.length} file(s) loaded.`;
+            let label = `${selectedFiles.length.toLocaleString()} source file(s) loaded`;
+            if (result.excluded > 0) {
+                label += ` (${result.excluded.toLocaleString()} deps/artifacts excluded; up to 10k supported)`;
+            }
+            fileCountLabel.textContent = label;
             selectedFilesSummary.style.display = "flex";
             launchBtn.disabled = false;
             
             // Log file loading to terminal
             resetPipeline();
-            logLine(`Ingestion Agent loaded ${selectedFiles.length} files into memory buffer.`, "success");
+            logLine(`Ingestion Agent loaded ${selectedFiles.length.toLocaleString()} source files into memory buffer (enterprise scale).`, "success");
             selectedFiles.slice(0, 5).forEach(f => {
                 const path = f.webkitRelativePath || f.name;
                 logLine(`  -> Buffered: ${escapeHtml(path)} (${(f.size / 1024).toFixed(1)} KB)`, "info");

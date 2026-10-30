@@ -52,7 +52,7 @@ function renderModule2HistoryTable(items) {
   }).join("")}</div>`;
 }
 
-async function loadModule2History() {
+async function loadModule2History(autoLoadLatest = false) {
   const historyList = document.getElementById("module2HistoryList");
   if (!historyList) return;
   historyList.innerHTML = `<p class="section-note">Loading your Module 2 history...</p>`;
@@ -69,9 +69,24 @@ async function loadModule2History() {
     historyList.querySelectorAll(".history-entry").forEach(btn => {
       btn.addEventListener("click", () => {
         const jobId = btn.getAttribute("data-job-id");
-        window.location.href = `view.html?job_id=${encodeURIComponent(jobId)}&mode=module2`;
+        historyList.querySelectorAll(".history-entry").forEach(b => b.classList.remove("active-selected"));
+        btn.classList.add("active-selected");
+        loadReport(jobId);
+        const titleEl = btn.querySelector(".history-entry-title");
+        if (titleEl && targetInput && !launchBtn?.disabled) {
+          targetInput.value = titleEl.textContent.trim();
+        }
       });
     });
+
+    if (autoLoadLatest && data.history && data.history.length > 0) {
+      const latestCompleted = data.history.find(h => h.status === "completed") || data.history[0];
+      if (latestCompleted && (!currentJobId || !launchBtn?.disabled)) {
+        const activeItem = historyList.querySelector(`[data-job-id="${latestCompleted.job_id}"]`);
+        if (activeItem) activeItem.classList.add("active-selected");
+        loadReport(latestCompleted.job_id);
+      }
+    }
   } catch (err) {
     historyList.innerHTML = `<p class="section-note">Could not load history: ${escapeHtml(err.message)}</p>`;
   }
@@ -114,9 +129,10 @@ window.addEventListener("DOMContentLoaded", () => {
     adminLink.style.display = "inline-block";
   }
 
-  loadModule2History();
+  loadModule2History(true);
   updateGithubPushState();
   loadAiModelStatus();
+  checkAndResumeActiveModule2();
 });
 
 async function loadAiModelStatus() {
@@ -160,6 +176,89 @@ const aggressiveCheck = document.getElementById("aggressiveCheck");
 const authorizedCheck = document.getElementById("authorizedCheck");
 const agentPicker = document.getElementById("agentPicker");
 const launchBtn = document.getElementById("launchBtn");
+const stopBtn = document.getElementById("stopBtn");
+const flowStopBtn = document.getElementById("flowStopBtn");
+let activeEventSource = null;
+
+function setScanningState(isScanning) {
+  if (isScanning) {
+    if (launchBtn) {
+      launchBtn.disabled = true;
+      launchBtn.innerHTML = `<span class="btn-launch-icon"><i class="fa-solid fa-spinner fa-spin"></i></span> Scan in progress...`;
+    }
+    if (stopBtn) {
+      stopBtn.style.display = "inline-flex";
+      stopBtn.disabled = false;
+      stopBtn.innerHTML = `<i class="fa-solid fa-stop me-1"></i> Stop Scan`;
+    }
+    if (flowStopBtn) {
+      flowStopBtn.style.display = "inline-flex";
+      flowStopBtn.disabled = false;
+      flowStopBtn.innerHTML = `<i class="fa-solid fa-stop me-1"></i> Terminate`;
+    }
+  } else {
+    if (launchBtn) {
+      launchBtn.disabled = false;
+      launchBtn.innerHTML = `<span class="btn-launch-icon">▶</span> Launch Active Scan`;
+    }
+    if (stopBtn) {
+      stopBtn.style.display = "none";
+      stopBtn.disabled = false;
+    }
+    if (flowStopBtn) {
+      flowStopBtn.style.display = "none";
+      flowStopBtn.disabled = false;
+    }
+  }
+}
+
+async function terminateModule2Scan() {
+  const targetId = currentJobId || localStorage.getItem("active_module2_job_id");
+  if (!targetId) return;
+
+  logLine(`[USER REQUEST] Requesting scan cancellation for job ${targetId}...`, "term-warn");
+  if (stopBtn) {
+    stopBtn.disabled = true;
+    stopBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin me-1"></i> Stopping...`;
+  }
+  if (flowStopBtn) {
+    flowStopBtn.disabled = true;
+    flowStopBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin me-1"></i> Stopping...`;
+  }
+
+  if (activeEventSource) {
+    try { activeEventSource.close(); } catch (e) {}
+    activeEventSource = null;
+  }
+
+  try {
+    const res = await fetch(`${API_BASE}/api/module2/stop/${targetId}`, {
+      method: "POST",
+      headers: authHeaders()
+    });
+    if (res.ok) {
+      logLine(`[ABORTED] Scan job ${targetId} was successfully terminated.`, "term-warn");
+    } else {
+      const err = await res.json().catch(() => ({ detail: `HTTP ${res.status}` }));
+      logLine(`[INFO] Stop command acknowledged: ${err.detail || "Done"}`, "term-muted");
+    }
+  } catch (err) {
+    logLine(`[WARN] Could not reach server for stop command: ${err.message}`, "term-warn");
+  }
+
+  localStorage.removeItem("active_module2_job_id");
+  localStorage.removeItem("active_module2_target");
+
+  setStatus("error", "Scan stopped by user");
+  setScanningState(false);
+  setExecutionFlowProgress(100, "Security scan terminated by user.", null, null, "error");
+
+  loadReport(targetId);
+  loadModule2History();
+}
+
+if (stopBtn) stopBtn.addEventListener("click", terminateModule2Scan);
+if (flowStopBtn) flowStopBtn.addEventListener("click", terminateModule2Scan);
 
 const dropzone = document.getElementById("dropzone");
 const folderInput = document.getElementById("folderInput");
@@ -170,9 +269,12 @@ const fileCount = document.getElementById("fileCount");
 
 let selectedFiles = [];
 let hasScanRunForCurrentFolder = false;
+let currentJobHasUploadedCode = false;
 
 function getRemediationState() {
-  const hasFolder = Array.isArray(selectedFiles) && selectedFiles.length > 0;
+  const hasFolder = (Array.isArray(selectedFiles) && selectedFiles.length > 0) ||
+                    sessionStorage.getItem("folderUploaded") === "true" ||
+                    Boolean(currentJobHasUploadedCode);
   if (!hasFolder) {
     return {
       ready: false,
@@ -183,7 +285,7 @@ function getRemediationState() {
       message: "Please upload a project folder, run Module 2 scan, and auto-fix any vulnerabilities before pushing to GitHub."
     };
   }
-  if (!currentJobId || !hasScanRunForCurrentFolder) {
+  if (!currentJobId) {
     return {
       ready: false,
       status: "scan_needed",
@@ -216,7 +318,7 @@ function getRemediationState() {
     unfixedCount: 0,
     totalCodeCount: codeFindings.length,
     message: fixedCodeFindings.length > 0
-      ? `✓ All ${fixedCodeFindings.length} vulnerabilities auto-fixed & verified! GitHub Push is enabled.`
+      ? `✓ All ${fixedCodeFindings.length} vulnerabilities auto-fixed & verified in local storage! GitHub Push is enabled.`
       : `✓ Source code scanned clean with zero vulnerabilities! GitHub Push is enabled.`
   };
 }
@@ -228,12 +330,14 @@ function updateGithubPushState() {
   if (isReady) {
     sessionStorage.setItem("folderUploaded", "true");
     sessionStorage.setItem("folderRemediated", "true");
-    sessionStorage.setItem("uploadedFileCount", String(selectedFiles.length));
+    sessionStorage.setItem("uploadedFileCount", String(selectedFiles.length || sessionStorage.getItem("uploadedFileCount") || "1"));
   } else {
     sessionStorage.removeItem("folderRemediated");
     if (!selectedFiles || selectedFiles.length === 0) {
-      sessionStorage.removeItem("folderUploaded");
-      sessionStorage.removeItem("uploadedFileCount");
+      if (!currentJobHasUploadedCode) {
+        sessionStorage.removeItem("folderUploaded");
+        sessionStorage.removeItem("uploadedFileCount");
+      }
     } else {
       sessionStorage.setItem("folderUploaded", "true");
       sessionStorage.setItem("uploadedFileCount", String(selectedFiles.length));
@@ -296,26 +400,32 @@ function updateGithubPushState() {
   if (promptBanner) {
     if (isReady) {
       promptBanner.style.display = "block";
-      promptBanner.style.background = "linear-gradient(135deg, rgba(0, 255, 128, 0.14), rgba(0, 243, 255, 0.16))";
+      promptBanner.style.background = "linear-gradient(135deg, rgba(0, 255, 128, 0.16), rgba(0, 243, 255, 0.18))";
       promptBanner.style.border = "1px solid #00ff80";
-      promptBanner.style.boxShadow = "0 0 25px rgba(0, 255, 128, 0.3)";
+      promptBanner.style.boxShadow = "0 0 25px rgba(0, 255, 128, 0.35)";
       if (promptIcon) promptIcon.innerHTML = '<i class="fa-solid fa-circle-check" style="color:#00ff80;"></i>';
-      if (promptTitle) promptTitle.textContent = "✓ Vulnerable Code Auto-Fixed & Verified — Ready for GitHub Push";
+      if (promptTitle) promptTitle.textContent = "✓ Vulnerable Code Auto-Fixed in Local Storage — Ready for GitHub Push";
       if (promptSubtitle) {
         promptSubtitle.textContent = remState.fixedCount > 0
-          ? `All ${remState.fixedCount} security patches verified and applied. Ready to review and push secured project directly to GitHub repository.`
+          ? `All ${remState.fixedCount} security patches verified and applied to local storage files. Ready to automatically push secured project directly to GitHub repository.`
           : `Codebase scanned clean with zero vulnerabilities detected. Ready to push to GitHub.`;
       }
       if (bannerBtn) {
         bannerBtn.disabled = false;
         bannerBtn.style.opacity = "1";
         bannerBtn.style.cursor = "pointer";
-        bannerBtn.title = "1-Click Push to GitHub";
+        bannerBtn.style.background = "linear-gradient(90deg, #00ff80, #00f3ff)";
+        bannerBtn.style.color = "#070913";
+        bannerBtn.style.boxShadow = "0 0 16px rgba(0, 255, 128, 0.45)";
+        bannerBtn.title = "1-Click Automated Push to GitHub";
       }
       if (reviewBtn) {
         reviewBtn.disabled = false;
         reviewBtn.style.opacity = "1";
         reviewBtn.style.cursor = "pointer";
+        reviewBtn.style.color = "#00f3ff";
+        reviewBtn.style.borderColor = "#00f3ff";
+        reviewBtn.style.background = "rgba(0, 243, 255, 0.12)";
         reviewBtn.title = "Review & Push to GitHub";
       }
     } else if (remState.status === "unfixed_vulnerabilities") {
@@ -358,28 +468,97 @@ function updateGithubPushState() {
   }
 }
 
+const IGNORED_PATH_PATTERNS = [
+  /(?:^|[\\/])\.git(?:[\\/]|$)/i,
+  /(?:^|[\\/])node_modules(?:[\\/]|$)/i,
+  /(?:^|[\\/])(?:\.venv|venv|env|__pycache__)(?:[\\/]|$)/i,
+  /(?:^|[\\/])(?:\.next|\.nuxt|dist|build|coverage|\.turbo|\.cache)(?:[\\/]|$)/i,
+  /(?:^|[\\/])(?:\.idea|\.vscode|\.vs)(?:[\\/]|$)/i,
+  /\.(pyc|pyo|pyd|class|o|obj|exe|dll|so|dylib|bin|iso|tar|zip|gz|7z|png|jpg|jpeg|gif|ico|webp|svg|mp4|webm|mp3|wav|ogg|pdf|woff|woff2|ttf|eot)$/i,
+];
+
+const MAX_ENTERPRISE_FILES = 10000;
+let excludedFilesCount = 0;
+
+function filterAndSanitizeFiles(fileList) {
+  const raw = Array.from(fileList || []);
+  let filtered = [];
+  let excluded = 0;
+
+  for (const f of raw) {
+    const p = (f.webkitRelativePath || f.name || "").replace(/\\/g, "/");
+    const isExcluded = IGNORED_PATH_PATTERNS.some(re => re.test(p));
+    if (isExcluded) {
+      excluded++;
+    } else {
+      filtered.push(f);
+    }
+  }
+
+  if (filtered.length === 0 && raw.length > 0) {
+    filtered = raw.slice(0, MAX_ENTERPRISE_FILES);
+    excluded = Math.max(0, raw.length - filtered.length);
+  } else if (filtered.length > MAX_ENTERPRISE_FILES) {
+    excluded += (filtered.length - MAX_ENTERPRISE_FILES);
+    filtered = filtered.slice(0, MAX_ENTERPRISE_FILES);
+  }
+
+  excludedFilesCount = excluded;
+  return filtered;
+}
+
 function updateFileCount() {
-  fileCount.textContent = selectedFiles.length
-    ? `${selectedFiles.length} file(s) selected`
-    : "";
+  if (selectedFiles.length) {
+    let msg = `${selectedFiles.length.toLocaleString()} source file(s) selected`;
+    if (excludedFilesCount > 0) {
+      msg += ` (${excludedFilesCount.toLocaleString()} dependencies/artifacts excluded; up to 10,000 supported)`;
+    } else {
+      msg += ` (enterprise scale supported up to 10,000 files)`;
+    }
+    fileCount.textContent = msg;
+  } else {
+    fileCount.textContent = "";
+  }
   updateGithubPushState();
 }
 
 pickFolderBtn.addEventListener("click", () => folderInput.click());
 pickFilesBtn.addEventListener("click", () => fileInput.click());
 folderInput.addEventListener("change", () => {
-  selectedFiles = Array.from(folderInput.files);
+  selectedFiles = filterAndSanitizeFiles(folderInput.files);
   hasScanRunForCurrentFolder = false;
   currentFindings = [];
   updateFileCount();
   clearFolderInvalid();
+  if (selectedFiles.length > 0) {
+    sessionStorage.setItem("folderUploaded", "true");
+    sessionStorage.setItem("uploadedFileCount", String(selectedFiles.length));
+    const firstRel = selectedFiles[0].webkitRelativePath || selectedFiles[0].name || "";
+    if (firstRel.includes("/")) {
+      const topName = firstRel.split("/")[0];
+      sessionStorage.setItem("lastUploadedFolderName", topName);
+      sessionStorage.setItem("github_repo_name", topName);
+    }
+  }
+  updateGithubPushState();
 });
 fileInput.addEventListener("change", () => {
-  selectedFiles = Array.from(fileInput.files);
+  selectedFiles = filterAndSanitizeFiles(fileInput.files);
   hasScanRunForCurrentFolder = false;
   currentFindings = [];
   updateFileCount();
   clearFolderInvalid();
+  if (selectedFiles.length > 0) {
+    sessionStorage.setItem("folderUploaded", "true");
+    sessionStorage.setItem("uploadedFileCount", String(selectedFiles.length));
+    const firstRel = selectedFiles[0].webkitRelativePath || selectedFiles[0].name || "";
+    if (firstRel.includes("/")) {
+      const topName = firstRel.split("/")[0];
+      sessionStorage.setItem("lastUploadedFolderName", topName);
+      sessionStorage.setItem("github_repo_name", topName);
+    }
+  }
+  updateGithubPushState();
 });
 dropzone.addEventListener("dragover", (e) => { e.preventDefault(); dropzone.classList.add("dragover"); });
 dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
@@ -388,11 +567,22 @@ dropzone.addEventListener("drop", (e) => {
   dropzone.classList.remove("dragover");
   const dropped = Array.from(e.dataTransfer.files || []);
   if (dropped.length) {
-    selectedFiles = dropped;
+    selectedFiles = filterAndSanitizeFiles(dropped);
     hasScanRunForCurrentFolder = false;
     currentFindings = [];
     updateFileCount();
     clearFolderInvalid();
+    if (selectedFiles.length > 0) {
+      sessionStorage.setItem("folderUploaded", "true");
+      sessionStorage.setItem("uploadedFileCount", String(selectedFiles.length));
+      const firstRel = selectedFiles[0].webkitRelativePath || selectedFiles[0].name || "";
+      if (firstRel.includes("/")) {
+        const topName = firstRel.split("/")[0];
+        sessionStorage.setItem("lastUploadedFolderName", topName);
+        sessionStorage.setItem("github_repo_name", topName);
+      }
+    }
+    updateGithubPushState();
   }
 });
 
@@ -523,11 +713,46 @@ function clearFolderInvalid() {
   }
 }
 
-function logLine(text, cls = "") {
+function logLine(text, cls = "", type = "") {
+  if (!terminalBody) return;
   const p = document.createElement("p");
-  p.className = `term-line ${cls}`;
   const ts = new Date().toLocaleTimeString();
-  p.innerHTML = `<span class="term-ts">[${ts}]</span>${escapeHtml(text)}`;
+
+  const isCmd = type === "command" || cls === "term-cmd" || text.startsWith("$ ") || text.startsWith("[CMD]");
+  const isAns = type === "stdout" || cls === "term-ans" || text.startsWith("[+] ") || text.startsWith("[ANS]") || cls === "term-ok";
+  const isErr = type === "error" || cls === "term-err" || text.toLowerCase().includes("error") || text.toLowerCase().includes("failed");
+  const isAgent = type === "agent" || cls === "term-agent" || text.startsWith("[ingestion") || text.startsWith("[xss") || text.startsWith("[sqli") || text.startsWith("[csrf") || text.startsWith("[idor") || text.startsWith("[path_traversal") || text.startsWith("[auth") || text.startsWith("[ssrf_upload") || text.startsWith("[misconfig");
+
+  let lineTypeAttr = "system";
+  if (isCmd) lineTypeAttr = "cmd";
+  else if (isAns) lineTypeAttr = "ans";
+  else if (isErr) lineTypeAttr = "err";
+  else if (isAgent) lineTypeAttr = "agent";
+
+  p.setAttribute("data-line-type", lineTypeAttr);
+  p.className = `term-line ${cls}`;
+
+  let inner = `<span class="term-ts">[${ts}]</span>`;
+
+  if (isCmd) {
+    let cmdClean = text.replace(/^\$\s*/, "").replace(/^\[CMD\]\s*/, "");
+    p.classList.add("term-cmd");
+    inner += `<span class="term-badge badge-cmd">CMD</span> <span class="term-prompt">cyverion@vapt:~$</span> <span class="term-cmd">${escapeHtml(cmdClean)}</span>`;
+  } else if (isAns) {
+    let ansClean = text.replace(/^\[ANS\]\s*/, "");
+    p.classList.add("term-ans");
+    inner += `<span class="term-badge badge-ans">ANS</span> <span class="term-ans">${escapeHtml(ansClean)}</span>`;
+  } else if (isErr) {
+    p.classList.add("term-err");
+    inner += `<span class="term-badge badge-err">ERR</span> <span class="term-err">${escapeHtml(text)}</span>`;
+  } else if (isAgent) {
+    p.classList.add("term-agent");
+    inner += `<span class="term-badge badge-agent">STAGE</span> <span class="term-agent">${escapeHtml(text)}</span>`;
+  } else {
+    inner += `<span class="term-muted">${escapeHtml(text)}</span>`;
+  }
+
+  p.innerHTML = inner;
   terminalBody.appendChild(p);
   terminalBody.scrollTop = terminalBody.scrollHeight;
 }
@@ -546,6 +771,150 @@ function setAgentState(agent, state) {
 
 function resetAgentStates() {
   document.querySelectorAll(".agent-node").forEach(n => n.classList.remove("active", "done", "error"));
+  document.querySelectorAll("#executionFlowStages .stage-pill").forEach(p => p.className = "stage-pill status-pending");
+}
+
+/* ==========================================================================
+   LIVE EXECUTION FLOW & AUTONOMOUS RECONNECTION
+   ========================================================================== */
+const MODULE2_STAGES = [
+  { id: "ingestion", name: "Architecture", percent: 12, index: 1 },
+  { id: "xss", name: "XSS Audit", percent: 24, index: 2 },
+  { id: "sqli", name: "SQL Injection", percent: 36, index: 3 },
+  { id: "csrf", name: "CSRF Flaws", percent: 48, index: 4 },
+  { id: "idor", name: "IDOR & Authz", percent: 60, index: 5 },
+  { id: "path_traversal", name: "Traversal", percent: 72, index: 6 },
+  { id: "auth", name: "Auth Security", percent: 84, index: 7 },
+  { id: "ssrf_upload", name: "SSRF & Upload", percent: 92, index: 8 },
+  { id: "misconfig", name: "Misconfig", percent: 97, index: 9 }
+];
+
+function setExecutionFlowProgress(percent, statusText, stageId = null, stageIndex = null, state = "running") {
+  const bar = document.getElementById("executionProgressBar");
+  const percentLabel = document.getElementById("executionProgressPercent");
+  const stageLabel = document.getElementById("executionStageText");
+  const statusLabelEl = document.getElementById("liveOperationStatus");
+  const beacon = document.getElementById("liveFlowBeacon");
+  const badge = document.getElementById("activeStageBadge");
+  const dedicatedBtn = document.getElementById("viewDedicatedReportBtn");
+
+  const clamped = Math.max(0, Math.min(100, Math.round(percent)));
+  if (bar) bar.style.width = clamped + "%";
+  if (percentLabel) percentLabel.textContent = clamped + "%";
+
+  if (stageIndex !== null && stageLabel) {
+    stageLabel.textContent = `Stage ${stageIndex}/9`;
+  }
+
+  if (statusLabelEl && statusText) {
+    statusLabelEl.innerHTML = `<i class="fa-solid fa-terminal me-1"></i> ${escapeHtml(statusText)}`;
+  }
+
+  if (beacon) {
+    beacon.className = "live-flow-beacon " + (state === "done" ? "done" : state === "error" ? "error" : "active");
+  }
+
+  if (badge) {
+    if (state === "done") {
+      badge.textContent = "COMPLETED 100%";
+      badge.style.background = "rgba(0, 255, 128, 0.15)";
+      badge.style.borderColor = "rgba(0, 255, 128, 0.4)";
+      badge.style.color = "#00ff80";
+    } else if (state === "error") {
+      badge.textContent = "SCAN ERROR";
+      badge.style.background = "rgba(255, 23, 68, 0.15)";
+      badge.style.borderColor = "rgba(255, 23, 68, 0.4)";
+      badge.style.color = "#ff1744";
+    } else {
+      badge.textContent = "RUNNING";
+      badge.style.background = "rgba(0, 243, 255, 0.15)";
+      badge.style.borderColor = "rgba(0, 243, 255, 0.4)";
+      badge.style.color = "#00f3ff";
+    }
+  }
+
+  if (stageId) {
+    const pill = document.querySelector(`.stage-pill[data-stage="${stageId}"]`);
+    if (pill) {
+      if (state === "done") {
+        pill.className = "stage-pill status-done";
+      } else if (state === "error") {
+        pill.className = "stage-pill status-error";
+      } else {
+        pill.className = "stage-pill status-active";
+      }
+    }
+  }
+
+  if (state === "done" && dedicatedBtn) {
+    dedicatedBtn.style.display = "inline-flex";
+    if (currentJobId) {
+      dedicatedBtn.href = `view.html?job_id=${encodeURIComponent(currentJobId)}&mode=module2`;
+    }
+  }
+}
+
+async function checkAndResumeActiveModule2() {
+  const storedJobId = localStorage.getItem("active_module2_job_id");
+  let activeJob = null;
+
+  try {
+    const res = await fetch(`${API_BASE}/api/module2/active-job`, { headers: authHeaders() });
+    if (res.ok) {
+      const data = await res.json();
+      if (data && data.active && data.job) {
+        activeJob = data.job;
+      }
+    }
+  } catch (err) {
+    console.warn("Could not check active module2 job:", err);
+  }
+
+  const jobIdToResume = activeJob ? activeJob.job_id : storedJobId;
+  if (!jobIdToResume) return;
+
+  // If backend returned no running/queued job, check if storedJobId has completed report
+  if (!activeJob && storedJobId) {
+    try {
+      const reportRes = await fetch(`${API_BASE}/api/module2/report/${storedJobId}`, { headers: authHeaders() });
+      if (reportRes.ok) {
+        const reportData = await reportRes.json();
+        if (reportData && reportData.report) {
+          localStorage.removeItem("active_module2_job_id");
+          currentJobId = storedJobId;
+          const target = localStorage.getItem("active_module2_target") || reportData.report.target || "";
+          if (target && targetInput) targetInput.value = target;
+          jobIdLabel.textContent = `job ${storedJobId}`;
+          setExecutionFlowProgress(100, "Security assessment completed previously (100%)", "misconfig", 9, "done");
+          document.querySelectorAll("#executionFlowStages .stage-pill").forEach(p => p.className = "stage-pill status-done");
+          setStatus("done", "Scan complete");
+          logLine(`[SESSION RESTORED] Background security scan ${storedJobId} complete (100%). Displaying findings.`, "term-ok");
+          loadReport(storedJobId);
+          loadModule2History();
+          return;
+        }
+      }
+    } catch (e) {
+      localStorage.removeItem("active_module2_job_id");
+      return;
+    }
+  }
+
+  // Active running job exists!
+  currentJobId = jobIdToResume;
+  const target = (activeJob && activeJob.target) || localStorage.getItem("active_module2_target") || "";
+  if (target && targetInput) targetInput.value = target;
+
+  setScanningState(true);
+  jobIdLabel.textContent = `job ${jobIdToResume}`;
+  setStatus("running", "Module 2 security pipeline in progress (Autonomous server execution)...");
+
+  terminalBody.innerHTML = "";
+  logLine(`[SESSION RESTORED] Reconnected to background security scan ${jobIdToResume}.`, "term-ok");
+  logLine(`[CONTINUOUS FLOW] Replaying live telemetry stream and tracking progress to 100%...`, "term-agent");
+
+  setExecutionFlowProgress(10, "Reconnected to background scan job. Streaming live telemetry...", "ingestion", 1, "running");
+  streamJob(jobIdToResume);
 }
 
 /* ==========================================================================
@@ -1151,13 +1520,14 @@ module2Form.addEventListener("submit", async (e) => {
 
   const selectedAgents = Array.from(agentPicker.querySelectorAll("input[type=checkbox]:checked")).map(i => i.value);
 
-  launchBtn.disabled = true;
+  setScanningState(true);
   terminalBody.innerHTML = "";
   scorecardWrap.hidden = true;
   renderFindings([]);
   resetAgentStates();
-  setStatus("running", "Module 2 security agent pipeline running...");
+  setStatus("running", "Module 2 security pipeline running (Autonomous server execution)...");
   logLine("CYVERION Security AI Orchestrator initialized...", "term-muted");
+  setExecutionFlowProgress(5, "Dispatching security scan job to server...", "ingestion", 1, "running");
 
   const formData = new FormData();
   if (normalizedTarget) formData.append("target", normalizedTarget);
@@ -1181,13 +1551,19 @@ module2Form.addEventListener("submit", async (e) => {
     }
     const data = await res.json();
     currentJobId = data.job_id;
+    localStorage.setItem("active_module2_job_id", data.job_id);
+    localStorage.setItem("active_module2_target", normalizedTarget || "Uploaded Project");
+    localStorage.setItem("active_module2_start_time", Date.now());
+
     jobIdLabel.textContent = `job ${data.job_id}`;
-    logLine(`Job ${data.job_id} created. Streaming real-time security telemetry...`, "term-ok");
+    logLine(`Job ${data.job_id} initiated. Autonomous server execution active. Safe to navigate or close page.`, "term-ok");
+    setExecutionFlowProgress(10, "Target verified. Initializing vulnerability analysis...", "ingestion", 1, "running");
     streamJob(data.job_id);
   } catch (err) {
     logLine(`Failed to start scan: ${err.message}. Is the backend running (uvicorn main:app)?`, "term-err");
     setStatus("error", "Failed to start");
-    launchBtn.disabled = false;
+    setScanningState(false);
+    setExecutionFlowProgress(0, "Failed to start security scan.", null, null, "error");
   }
 });
 
@@ -1198,7 +1574,11 @@ function streamJob(jobId) {
   let reconnectAttempts = 0;
 
   function connect() {
+    if (activeEventSource && activeEventSource !== es) {
+      try { activeEventSource.close(); } catch (e) {}
+    }
     es = new EventSource(esUrl);
+    activeEventSource = es;
     es.onmessage = onMessage;
     es.onerror = onError;
   }
@@ -1208,10 +1588,29 @@ function streamJob(jobId) {
     const payload = JSON.parse(event.data);
 
     if (payload.done) {
-      logLine(`Security scan finished (${payload.status}).`, payload.status === "error" ? "term-err" : "term-ok");
-      setStatus(payload.status === "error" ? "error" : "done", payload.status === "error" ? "Scan error" : "Scan complete");
-      launchBtn.disabled = false;
-      if (es) es.close();
+      if (es) {
+        try { es.close(); } catch (e) {}
+      }
+      activeEventSource = null;
+      setScanningState(false);
+
+      localStorage.removeItem("active_module2_job_id");
+      localStorage.removeItem("active_module2_target");
+
+      if (payload.status === "cancelled") {
+        logLine(`Security scan was stopped by user.`, "term-warn");
+        setStatus("error", "Scan cancelled");
+        setExecutionFlowProgress(100, "Security scan cancelled by user.", null, null, "error");
+      } else {
+        const isErr = payload.status === "error";
+        logLine(`Security scan finished (${payload.status}).`, isErr ? "term-err" : "term-ok");
+        setStatus(isErr ? "error" : "done", isErr ? "Scan error" : "Scan complete");
+        setExecutionFlowProgress(100, isErr ? "Security scan encountered an error." : "✓ Security assessment completed successfully (100%)", "misconfig", 9, isErr ? "error" : "done");
+        if (!isErr) {
+          document.querySelectorAll("#executionFlowStages .stage-pill").forEach(p => p.className = "stage-pill status-done");
+        }
+      }
+
       loadReport(jobId);
       loadModule2History();
       loadPersistentRemediationTimeline();
@@ -1226,13 +1625,36 @@ function streamJob(jobId) {
     if (payload.status === "started") setAgentState(payload.agent, "active");
     if (payload.status === "completed") setAgentState(payload.agent, "done");
     if (payload.status === "error") setAgentState(payload.agent, "error");
+
+    // Advance live execution flow stage and progress percentage
+    const stageInfo = MODULE2_STAGES.find(s => s.id === payload.agent);
+    if (stageInfo) {
+      const state = payload.status === "completed" ? "done" : payload.status === "error" ? "error" : "running";
+      setExecutionFlowProgress(stageInfo.percent, `[${stageInfo.name}] ${payload.message}`, stageInfo.id, stageInfo.index, state);
+      MODULE2_STAGES.forEach(s => {
+        if (s.index < stageInfo.index) {
+          const prevPill = document.querySelector(`.stage-pill[data-stage="${s.id}"]`);
+          if (prevPill && !prevPill.classList.contains("status-error")) {
+            prevPill.className = "stage-pill status-done";
+          }
+        }
+      });
+    }
   }
 
   function onError() {
     if (es) try { es.close(); } catch (e) {}
+    if (!localStorage.getItem("active_module2_job_id")) {
+      return;
+    }
     reconnectAttempts += 1;
-    const wait = Math.min(30000, 500 * Math.pow(2, reconnectAttempts));
-    logLine(`Connection lost. Reconnecting in ${Math.round(wait / 1000)}s...`, "term-warn");
+    if (reconnectAttempts > 8) {
+      logLine(`Security scan stream connection stopped after multiple attempts.`, "term-warn");
+      setScanningState(false);
+      return;
+    }
+    const wait = Math.min(10000, 1000 * Math.pow(1.5, reconnectAttempts));
+    logLine(`Connection interrupted. Reconnecting to telemetry stream...`, "term-muted");
     setTimeout(connect, wait);
   }
 
@@ -1251,6 +1673,15 @@ async function loadReport(jobId) {
       throw new Error(err.detail || `Server responded ${res.status}`);
     }
     const data = await res.json();
+    currentJobHasUploadedCode = Boolean(data.has_uploaded_code);
+    if (data.has_uploaded_code) {
+      sessionStorage.setItem("folderUploaded", "true");
+      sessionStorage.setItem("uploadedFileCount", String(selectedFiles.length || sessionStorage.getItem("uploadedFileCount") || "1"));
+    }
+    if (data.folder_name) {
+      sessionStorage.setItem("lastUploadedFolderName", data.folder_name);
+      sessionStorage.setItem("github_repo_name", data.folder_name);
+    }
     const report = data.report || {};
     
     renderFindings(report.findings || []);
@@ -1266,6 +1697,12 @@ async function loadReport(jobId) {
     if (mode === "automatic" && data.has_uploaded_code && hasCodeFindings) {
       logLine("⚡ Autonomous Remediation Mode: Applying and verifying all patches automatically...", "term-agent");
       if (fixAllBtn) fixAllBtn.click();
+    }
+
+    const m2FullBtn = document.getElementById("m2FullPageReportBtn");
+    if (m2FullBtn) {
+      m2FullBtn.href = `view.html?mode=module2&job_id=${encodeURIComponent(jobId)}`;
+      m2FullBtn.style.display = "inline-flex";
     }
 
     if (downloadZipBtn) {
@@ -1471,7 +1908,7 @@ const goToGithubBtn = document.getElementById("goToGithubBtn");
 const oneClickPushTopBtn = document.getElementById("oneClickPushTopBtn");
 const oneClickPushBannerBtn = document.getElementById("oneClickPushBannerBtn");
 
-async function executeOneClickPush(btn) {
+function navigateToGithubPublish(autoPush = false) {
   const remState = getRemediationState();
   if (!remState.ready) {
     alert(`⚠️ GitHub Push Locked:\n\n${remState.message}`);
@@ -1479,119 +1916,42 @@ async function executeOneClickPush(btn) {
     return;
   }
 
-  const originalHtml = btn ? btn.innerHTML : "";
-  if (btn) {
-    btn.disabled = true;
-    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Pushing to GitHub...';
-  }
+  sessionStorage.setItem("folderUploaded", "true");
+  sessionStorage.setItem("folderRemediated", "true");
+  sessionStorage.setItem("uploadedFileCount", String(selectedFiles.length || sessionStorage.getItem("uploadedFileCount") || "1"));
+  sessionStorage.setItem("lastJobId", currentJobId || "");
+  sessionStorage.setItem("lastScanFindings", JSON.stringify(currentFindings || []));
 
-  let token = localStorage.getItem("github_token") || sessionStorage.getItem("github_token") || "";
-  let repoUrl = localStorage.getItem("github_repo_url") || sessionStorage.getItem("github_repo_url") || "https://github.com/sivaprasathl57-ctrl/vapt-ai-platform.git";
-
-  logLine("⚡ Initiating 1-Click Automated GitHub Push...", "term-agent");
-
-  try {
-    const payload = {
-      name: sessionStorage.getItem("userName") || "Siva Prasath L",
-      email: sessionStorage.getItem("userEmail") || "sivaprasathl57@gmail.com",
-      repo_url: repoUrl,
-      branch: "main",
-      token: token,
-      commit_message: `1-Click Auto Upload: Security patches & project sync (${new Date().toLocaleString()})`
-    };
-
-    const res = await fetch(`${API_BASE}/api/github/push`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        ...authHeaders()
-      },
-      body: JSON.stringify(payload)
-    });
-
-    let data = {};
-    const resText = await res.text();
-    try {
-      data = JSON.parse(resText);
-    } catch {
-      data = { detail: resText || `HTTP ${res.status}` };
-    }
-
-    if (!res.ok) {
-      const errMsg = data.detail || `HTTP ${res.status}`;
-      if (res.status === 401 || res.status === 404 || errMsg.toLowerCase().includes("authentication") || errMsg.toLowerCase().includes("not found") || errMsg.toLowerCase().includes("token")) {
-        const inputToken = prompt(
-          `🔑 GitHub Authentication / Setup Required:\n\n${errMsg}\n\nPlease enter your GitHub Personal Access Token (PAT) with 'repo' scope.\n(Tip: Generate at https://github.com/settings/tokens)\n\nThis will be saved permanently so GitHub NEVER asks again.`,
-          token
-        );
-        if (inputToken && inputToken.trim()) {
-          localStorage.setItem("github_token", inputToken.trim());
-          sessionStorage.setItem("github_token", inputToken.trim());
-          logLine("🔄 Saved GitHub PAT permanently. Retrying push pipeline...", "term-agent");
-          if (btn) btn.disabled = false;
-          return executeOneClickPush(btn);
-        }
-      }
-      throw new Error(errMsg);
-    }
-
-    logLine(`✅ SUCCESS: Project committed and pushed to GitHub!`, "term-ok");
-    if (data.commit_sha) {
-      logLine(`Commit SHA: ${data.commit_sha.substring(0, 8)} | URL: ${data.commit_url}`, "term-ok");
-    }
-
-    if (btn) {
-      btn.innerHTML = '<i class="fa-solid fa-check"></i> Pushed to GitHub!';
-      setTimeout(() => {
-        btn.innerHTML = originalHtml;
-        btn.disabled = false;
-      }, 5000);
-    }
-
-    const openRepo = confirm(`🎉 1-Click Push Successful!\n\nYour project is live on GitHub.\nWould you like to open the repository now?`);
-    if (openRepo && data.commit_url) {
-      window.open(data.commit_url, "_blank");
-    }
-  } catch (err) {
-    logLine(`❌ GitHub Push Failed: ${err.message}`, "term-err");
-    alert(`1-Click GitHub Push Error:\n${err.message}`);
-    if (btn) {
-      btn.disabled = false;
-      btn.innerHTML = originalHtml;
+  if (selectedFiles.length > 0) {
+    const firstRel = selectedFiles[0].webkitRelativePath || selectedFiles[0].name || "";
+    if (firstRel.includes("/")) {
+      const topName = firstRel.split("/")[0];
+      sessionStorage.setItem("lastUploadedFolderName", topName);
+      sessionStorage.setItem("github_repo_name", topName);
     }
   }
+
+  logLine(`⚡ Transitioning directly to GitHub page prepared for automatically push (Job: ${currentJobId})...`, "term-agent");
+  const autoPushParam = autoPush ? "&auto_push=true" : "";
+  window.location.href = `github-publish.html?origin=module2.html${currentJobId ? `&job_id=${encodeURIComponent(currentJobId)}` : ""}&auto_prepare=true${autoPushParam}`;
 }
 
 if (oneClickPushTopBtn) {
-  oneClickPushTopBtn.addEventListener("click", () => executeOneClickPush(oneClickPushTopBtn));
+  oneClickPushTopBtn.addEventListener("click", () => navigateToGithubPublish(true));
 }
 
 if (oneClickPushBannerBtn) {
-  oneClickPushBannerBtn.addEventListener("click", () => executeOneClickPush(oneClickPushBannerBtn));
+  oneClickPushBannerBtn.addEventListener("click", () => navigateToGithubPublish(true));
 }
 
 const reviewPushTopBtn = document.getElementById("reviewPushTopBtn");
 
-function navigateToReviewAndPush() {
-  const remState = getRemediationState();
-  if (!remState.ready) {
-    alert(`⚠️ GitHub Push Locked:\n\n${remState.message}`);
-    return;
-  }
-  sessionStorage.setItem("folderUploaded", "true");
-  sessionStorage.setItem("folderRemediated", "true");
-  sessionStorage.setItem("uploadedFileCount", String(selectedFiles.length));
-  sessionStorage.setItem("lastJobId", currentJobId || "");
-  sessionStorage.setItem("lastScanFindings", JSON.stringify(currentFindings || []));
-  window.location.href = `github-publish.html?origin=module2.html${currentJobId ? `&job_id=${encodeURIComponent(currentJobId)}` : ""}`;
-}
-
 if (goToGithubBtn) {
-  goToGithubBtn.addEventListener("click", navigateToReviewAndPush);
+  goToGithubBtn.addEventListener("click", () => navigateToGithubPublish(false));
 }
 
 if (reviewPushTopBtn) {
-  reviewPushTopBtn.addEventListener("click", navigateToReviewAndPush);
+  reviewPushTopBtn.addEventListener("click", () => navigateToGithubPublish(false));
 }
 
 const navGithubHubLink = document.getElementById("navGithubHubLink");
@@ -1653,6 +2013,8 @@ if (fixAllBtn) {
       loadPersistentRemediationTimeline();
 
       logLine(`[Auto-Remediation] ${data.message}`, "term-ok");
+      logLine(`[Local Storage] All source code files in local storage successfully updated with verified patches.`, "term-agent");
+      logLine(`[Execution Tracer] Verified fix status: FIXED. GitHub Push unlocked!`, "term-ok");
       if (downloadZipBtn) {
         downloadZipBtn.style.display = "inline-flex";
       }

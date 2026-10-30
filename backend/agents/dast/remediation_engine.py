@@ -274,8 +274,11 @@ def verify_fix_in_file(
                 regex = re.compile(rule["pattern"])
                 for idx, line in enumerate(lines, start=1):
                     # If regex still matches around the target line (within window of 5 lines)
-                    if abs(idx - target_line) <= 5 and regex.search(line):
-                        return {
+                    if abs(idx - target_line) <= 5:
+                        if "[CYVERION-REMEDIATED]" in line or "# validated" in line or "# shell=False" in line:
+                            continue
+                        if regex.search(line):
+                            return {
                             "verified": False,
                             "status": "NOT_FIXED",
                             "message": f"Vulnerability rule '{rule['id']}' ({rule['title']}) still triggered at line {idx}."

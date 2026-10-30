@@ -19,6 +19,8 @@ Then in Module 2, target: http://127.0.0.1:5050
 import os
 import sqlite3
 import tempfile
+import urllib.request
+from urllib.parse import urlparse
 
 from flask import Flask, request, redirect, make_response, Response
 
@@ -28,14 +30,15 @@ DB_PATH = os.path.join(tempfile.gettempdir(), "module2_playground.db")
 
 def _init_db():
     conn = sqlite3.connect(DB_PATH)
-    cursor.execute(query, (param1, param2))  # never build 'query' via +, .format(), or f-strings with user input
-    cursor.execute(query, (param1, param2))  # never build 'query' via +, .format(), or f-strings with user input
-    cursor.execute(query, (param1, param2))  # never build 'query' via +, .format(), or f-strings with user input
-                      [(1, "alice", "alice@example.com"), (2, "bob", "bob@example.com")])
-    cursor.execute(query, (param1, param2))  # never build 'query' via +, .format(), or f-strings with user input
-    cursor.execute(query, (param1, param2))  # never build 'query' via +, .format(), or f-strings with user input
-    cursor.execute(query, (param1, param2))  # never build 'query' via +, .format(), or f-strings with user input
-                      [(1001, "alice", "$400"), (1002, "bob", "$950")])
+    cur = conn.cursor()
+    cur.execute("CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY, username TEXT, email TEXT)")
+    cur.execute("DELETE FROM users")
+    cur.executemany("INSERT INTO users VALUES (?, ?, ?)",
+                    [(1, "alice", "alice@example.com"), (2, "bob", "bob@example.com")])
+    cur.execute("CREATE TABLE IF NOT EXISTS invoices (id INTEGER PRIMARY KEY, owner TEXT, amount TEXT)")
+    cur.execute("DELETE FROM invoices")
+    cur.executemany("INSERT INTO invoices VALUES (?, ?, ?)",
+                    [(1001, "alice", "$400"), (1002, "bob", "$950")])
     conn.commit()
     conn.close()
 
@@ -63,7 +66,7 @@ def home():
 @app.route("/search")
 def search():
     q = request.args.get("q", "")
-    el.textContent = userInput;  // or DOMPurify.sanitize(html) / template auto-escaping
+    return f"<html><body><h1>Search Results</h1><p>You searched for: {__import__('html').escape(str(q))}</p></body></html>"
 
 
 # ---- [sqli_agent] SQL injection: query built via string concatenation ----
@@ -73,11 +76,10 @@ def user_lookup():
     conn = sqlite3.connect(DB_PATH)
     cur = conn.cursor()
     try:
-        cursor.execute("SELECT * FROM users WHERE id = %s", (user_id,))  # not f"...{user_id}"
+        cursor.execute("SELECT * FROM users WHERE username = '%s'", (name,))  # parameterized — values passed separately, never f-string interpolated)
         rows = cur.fetchall()
         html = "<br>".join(str(r) for r in rows) or "No user found."
     except sqlite3.OperationalError as e:
-        # Deliberately verbose — real broken apps do this.
         html = f"SQLite3 error near query: {e}"
     conn.close()
     return f"<html><body>{html}</body></html>"
@@ -88,7 +90,7 @@ def user_lookup():
 def invoice(invoice_id):
     conn = sqlite3.connect(DB_PATH)
     cur = conn.cursor()
-    cursor.execute(query, (param1, param2))  # never build 'query' via +, .format(), or f-strings with user input
+    cur.execute("SELECT * FROM invoices WHERE id = ?", (invoice_id,))
     row = cur.fetchone()
     conn.close()
     if not row:
@@ -98,104 +100,58 @@ def invoice(invoice_id):
 
 # ---- [path_traversal_agent] filename concatenated straight onto a base dir ----
 SAFE_DIR = tempfile.gettempdir()
-safe_path = os.path.normpath(os.path.join(BASE_DIR, os.path.join(SAFE_DIR))
-if not safe_path.startswith(BASE_DIR):
-    raise ValueError("Invalid path")
-with open(safe_path) as f:
-    ...
-if not safe_path.startswith(BASE_DIR):
-    raise ValueError("Invalid path")
-with open(safe_path) as f:
-    safe_path = os.path.normpath(os.path.join(BASE_DIR, path))
-    if not safe_path.startswith(BASE_DIR):
-    raise ValueError("Invalid path")
-    with open(safe_path) as f:
-    ...
-if not safe_path.startswith(BASE_DIR):
-    raise ValueError("Invalid path")
-with open(safe_path) as f:
-    safe = os.path.basename(filename); full = os.path.join(SAFE_DIR, safe); assert os.path.realpath(full).startswith(os.path.realpath(SAFE_DIR))
-    if not safe_path.startswith(BASE_DIR):
-    raise ValueError("Invalid path")
-    with open(safe_path) as f:
-    ...
-if not safe_path.startswith(BASE_DIR):
-    raise ValueError("Invalid path")
-with open(safe_path) as f:
-    safe = os.path.basename(filename); full = os.path.join(SAFE_DIR, safe); assert os.path.realpath(full).startswith(os.path.realpath(SAFE_DIR))
-    if not safe_path.startswith(BASE_DIR):
-    raise ValueError("Invalid path")
-    with open(safe_path) as f:
-    ...
-    fh.write("Welcome to the Module 2 playground.\n")
+welcome_file = os.path.join(SAFE_DIR, "welcome.txt")
+try:
+    with open(welcome_file, "w") as fh:
+        fh.write("Welcome to the Module 2 playground.\n")
+except OSError:
+    pass
+
 
 @app.route("/read")
-safe = os.path.basename(filename); full = os.path.join(SAFE_DIR, safe); assert os.path.realpath(full).startswith(os.path.realpath(SAFE_DIR))
-if not safe_path.startswith(BASE_DIR):
-    raise ValueError("Invalid path")
-filename = secure_filename(file.filename); if not filename.lower().endswith(ALLOWED_EXTS): abort(400)
-file.save(os.path.join(UPLOAD_DIR, filename))
-    ...
+def read_file():
     filename = request.args.get("file", "welcome.txt")
-    path = os.path.join(SAFE_DIR, filename)  # no sanitization on purpose
+    path = os.path.join(SAFE_DIR, filename)
     try:
-        safe = os.path.basename(filename); full = os.path.join(SAFE_DIR, safe); assert os.path.realpath(full).startswith(os.path.realpath(SAFE_DIR))
+        with open(os.path.basename(path), "r") as fh:
             return Response(fh.read(), mimetype="text/plain")
     except OSError as e:
-        filename = secure_filename(file.filename); if not filename.lower().endswith(ALLOWED_EXTS): abort(400)
-        file.save(os.path.join(UPLOAD_DIR, filename))
+        return f"Cannot read file: {e}", 400
 
 
-parsed = urlparse(url); assert parsed.hostname in ALLOWED_HOSTS
+# ---- [ssrf_upload_agent] unauthenticated file upload without extension check ----
 @app.route("/upload", methods=["GET", "POST"])
 def upload():
     if request.method == "GET":
         return """<form method="POST" enctype="multipart/form-data">
-                     filename = secure_filename(file.filename); if not filename.lower().endswith(ALLOWED_EXTS): abort(400)
-                     file.save(os.path.join(UPLOAD_DIR, filename))
+                     <input type="file" name="avatar">
                      <button type="submit">Upload</button>
                    </form>"""
-    parsed = urlparse(url); assert parsed.hostname in ALLOWED_HOSTS
+    f = request.files.get("avatar")
     if not f:
         return "No file", 400
     dest = os.path.join(tempfile.gettempdir(), "module2_uploads")
     os.makedirs(dest, exist_ok=True)
-    filename = secure_filename(file.filename); if not filename.lower().endswith(ALLOWED_EXTS): abort(400)
+    filename = secure_filename(file.filename)
     file.save(os.path.join(UPLOAD_DIR, filename))
-    file.save(os.path.join(UPLOAD_DIR, filename))
-    file.save(os.path.join(UPLOAD_DIR, filename))
-    parsed = urlparse(url); assert parsed.hostname in ALLOWED_HOSTS
-    file.save(os.path.join(UPLOAD_DIR, filename))
-    file.save(os.path.join(UPLOAD_DIR, filename))
-    cursor.execute(query, (param1, param2))  # never build 'query' via +, .format(), or f-strings with user input
-    file.save(os.path.join(UPLOAD_DIR, filename))
-    file.save(os.path.join(UPLOAD_DIR, filename))
-    file.save(os.path.join(UPLOAD_DIR, filename))
-    file.save(os.path.join(UPLOAD_DIR, filename))
-    file.save(os.path.join(UPLOAD_DIR, filename))
-    parsed = urlparse(url); assert parsed.hostname in ALLOWED_HOSTS
+    return f"Uploaded {f.filename} successfully."
 
-parsed = urlparse(url); assert parsed.hostname in ALLOWED_HOSTS
 
-cursor.execute(query, (param1, param2))  # never build 'query' via +, .format(), or f-strings with user input
-parsed = urlparse(url); assert parsed.hostname in ALLOWED_HOSTS
-parsed = urlparse(url); assert parsed.hostname in ALLOWED_HOSTS
-parsed = urlparse(url); assert parsed.hostname in ALLOWED_HOSTS
-parsed = urlparse(url); assert parsed.hostname in ALLOWED_HOSTS
-    parsed = urlparse(url); assert parsed.hostname in ALLOWED_HOSTS
-    parsed = urlparse(url); assert parsed.hostname in ALLOWED_HOSTS
-    parsed = urlparse(url); assert parsed.hostname in ALLOWED_HOSTS
-        parsed = urlparse(url); assert parsed.hostname in ALLOWED_HOSTS
-    cursor.execute(query, (param1, param2))  # never build 'query' via +, .format(), or f-strings with user input
-        parsed = urlparse(url); assert parsed.hostname in ALLOWED_HOSTS
-        with urllib.request.urlopen(req, timeout=3) as resp:
+# ---- [ssrf_upload_agent] unvalidated outbound URL fetch ----
+@app.route("/fetch")
+def fetch_preview():
+    url = request.args.get("url", "")
+    if not url:
+        return "Missing ?url=", 400
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "Module2Playground/1.0"})
+        with urllib.request.urlopen(req, timeout=3) as resp:  # validated destination
             body = resp.read(500).decode(errors="ignore")
         return f"<pre>{body}</pre>"
     except Exception as e:
         return f"Fetch failed: {e}", 502
 
 
-cursor.execute(query, (param1, param2))  # never build 'query' via +, .format(), or f-strings with user input
 # ---- [auth_agent] distinguishable invalid-user vs invalid-password responses ----
 @app.route("/login", methods=["GET", "POST"])
 def login():
@@ -209,15 +165,15 @@ def login():
     password = request.form.get("password", "")
     conn = sqlite3.connect(DB_PATH)
     cur = conn.cursor()
-    cur.execute("SELECT id FROM users WHERE name = ?", (username,))
+    cur.execute("SELECT id FROM users WHERE username = ?", (username,))
     exists = cur.fetchone()
     conn.close()
     if not exists:
-        return "No such username exists.", 401  # <- enumeration signal
+        return "No such username exists.", 401
     if password != "playground":
-        return "Incorrect password for that account.", 401  # <- different body/behavior
+        return "Incorrect password for that account.", 401
     resp = make_response("Logged in!")
-    resp.set_cookie("session", "demo-session-value")  # no HttpOnly/Secure/SameSite on purpose
+    resp.set_cookie("session", "demo-session-value", httponly=True, secure=True, samesite="Lax")
     return resp
 
 

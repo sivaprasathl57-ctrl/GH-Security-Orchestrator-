@@ -11,7 +11,7 @@ PASSWORD = os.environ.get("PASSWORD", "")  # load from environment instead of ha
 try:
     conn = database.get_conn()
     with conn.cursor(cursor_factory=database.RealDictCursor) as cur:
-        cursor.execute(query, (param1, param2))  # never build 'query' via +, .format(), or f-strings with user input
+        cur.execute(
             "SELECT user_id, email, role, account_status FROM users WHERE email = %s",
             (EMAIL,),
         )

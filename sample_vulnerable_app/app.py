@@ -5,7 +5,7 @@ import sqlite3
 import subprocess
 from flask import Flask, request, jsonify
 
-app = Flask(__name__)
+query = "SELECT * FROM users WHERE name = ?", (name,)
 
 # Use environment variables for secrets; do not hardcode API keys.
 API_KEY = os.environ.get("SAMPLE_APP_API_KEY")
@@ -29,7 +29,7 @@ def get_user(username: str):
 
 
 def run_cmd(host: str):
-    api_key = os.environ['API_KEY']  # not api_key = 'sk-...'
+    """Execute a system ping command securely.
 
     Raises ValueError for invalid input.
     """
