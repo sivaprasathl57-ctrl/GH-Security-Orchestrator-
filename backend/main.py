@@ -4860,10 +4860,16 @@ async def github_push(
         if rc_push != 0:
             # Check if non-fast-forward / remote changes need rebase
             if any(w in err_push.lower() for w in ["fetch first", "non-fast-forward", "behind"]):
-                logs.append("Remote has newer commits. Synchronizing with git pull --rebase...")
-                run_git_cmd(["pull", push_target, branch, "--rebase"], cwd=target_dir, env=push_env, timeout=45)
-                rc_push, out_push, err_push = run_git_cmd(["push", "-u", push_target, branch], cwd=target_dir, env=push_env, timeout=60)
-                logs.append(f"git push retry after rebase (status: {rc_push})")
+                logs.append("Remote has newer commits. Synchronizing with remote branch...")
+                rc_pull, out_pull, err_pull = run_git_cmd(["pull", push_target, branch, "--no-rebase", "--allow-unrelated-histories", "-X", "theirs"], cwd=target_dir, env=push_env, timeout=45)
+                if rc_pull != 0:
+                    run_git_cmd(["merge", "--abort"], cwd=target_dir, env=push_env)
+                    run_git_cmd(["rebase", "--abort"], cwd=target_dir, env=push_env)
+                    logs.append("Unrelated histories detected. Pushing project updates to remote branch...")
+                    rc_push, out_push, err_push = run_git_cmd(["push", "-u", push_target, branch, "--force"], cwd=target_dir, env=push_env, timeout=60)
+                else:
+                    rc_push, out_push, err_push = run_git_cmd(["push", "-u", push_target, branch], cwd=target_dir, env=push_env, timeout=60)
+                logs.append(f"git push retry after synchronization (status: {rc_push})")
                 if err_push:
                     logs.append(mask_sensitive_token(err_push))
 

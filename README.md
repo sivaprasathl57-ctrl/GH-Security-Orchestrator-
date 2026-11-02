@@ -26,9 +26,9 @@
 * **Primary Language:** `Python`
 * **Detected Tech Stack & Frameworks:** `Standard Architecture`
 * **Package Manifests:** `Source Package`
-* **Total Monitored Files:** `152 files` (~`58133 lines of code`)
+* **Total Monitored Files:** `152 files` (~`58139 lines of code`)
 * **Security Remediation Status:** `100% Patched & Verified`
-* **Last Security Audit & Push:** `2026-11-02 09:13:09 UTC`
+* **Last Security Audit & Push:** `2026-11-02 09:20:02 UTC`
 
 ---
 
@@ -37,29 +37,29 @@
 ```
 📁 vapt-ai-platform/
   📄 .env.example
+  📄 .gitignore
+  📄 1_CLICK_PUSH_TO_GITHUB.bat
   📄 fast_git_setup.bat
+  📄 push_to_github.bat
+  📄 push_to_github.ps1
   📄 README.md
   📄 TODO.md
   📄 query
-  📄 .gitignore
-  📄 push_to_github.ps1
   📄 security_report.json
-  📄 1_CLICK_PUSH_TO_GITHUB.bat
-  📄 push_to_github.bat
-  📁 frontend/
-    📄 github-publish.html
-    📄 security-analyst.html
-    📄 admin.html
-    📄 about.html
-    📄 module2.html
-    📄 recon.html
-    📄 intro.html
-    📄 pentester.html
-    📄 login.html
-    📄 index.html
-    📄 developer.html
-    📄 view.html
-    📄 suspended.html
+  📁 backend/
+    📄 uvicorn_stderr.log
+    📄 uvicorn_stdout.log
+    📄 database.py
+    📄 orchestrator.py
+    📄 readme_generator.py
+    📄 test_github_push.py
+    📄 test_readme_generator.py
+    📄 verify_live_chat.py
+    📄 __init__.py
+    📄 auth.py
+    📄 chat_engine.py
+    📄 execution_tracer.py
+    📄 main.py
 ```
 
 ### 📈 Language Breakdown
@@ -92,7 +92,7 @@ source .venv/bin/activate  # On Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 
 # 3. Launch application
-python frontend/index.html
+python backend/main.py
 ```
 
 ---
@@ -122,7 +122,7 @@ The codebase was subjected to deep multi-agent automated penetration testing and
 * **Project Lead:** **User** ([admin@cyverion.ai](mailto:admin@cyverion.ai))
 * **GitHub Repository:** [test-push-check](https://github.com/sivaprasathl57-ctrl/test-push-check)
 * **Security Platform:** Built & verified with **CYVERION Autonomous VAPT Platform**
-* **Audit Timestamp:** `2026-11-02 09:13:09 UTC`
+* **Audit Timestamp:** `2026-11-02 09:20:02 UTC`
 
 <div align="center">
 <sub>Automatically generated and security-verified by CYVERION AI Platform • © 2026 User</sub>
