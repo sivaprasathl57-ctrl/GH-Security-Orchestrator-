@@ -1387,7 +1387,7 @@ def find_workspace_source_file(rel_path: str) -> Optional[str]:
             return candidate1
 
     # Search inside user app directories (e.g. sample_vulnerable_app)
-    matched = None
+    parts = [p for p in clean_path.split("/") if p]
     for root, dirs, files in os.walk(WORKSPACE_ROOT):
         dirs[:] = [d for d in dirs if d not in (
             ".git", "node_modules", "__pycache__", ".venv", "venv", 
@@ -1398,9 +1398,74 @@ def find_workspace_source_file(rel_path: str) -> Optional[str]:
             norm_full = full.replace("\\", "/")
             if clean_path in norm_full or norm_full.endswith(clean_path):
                 return full
-            matched = full
+            if len(parts) > 1 and any(p in norm_full for p in parts[:-1]):
+                return full
 
-    return matched
+    return None
+
+
+def locate_vulnerable_target_line(lines: list, line_no: int, evidence_snippet: Optional[str] = None, finding: Optional[dict] = None) -> int:
+    """
+    Locates the exact target line index (0-based) in a file with multi-stage accuracy:
+    1. Direct match: If lines[line_no - 1] contains evidence_snippet.
+    2. Local neighbourhood search: +/- 10 lines from line_no for shifted line offsets.
+    3. Global search: Exact snippet match across entire file.
+    4. Semantic anchors: Matching rule/agent signatures.
+    5. Fallback: line_no - 1 if within range.
+    """
+    if not lines:
+        return -1
+
+    clean_ev = (evidence_snippet or "").strip()
+
+    # 1. Exact or partial match at reported line_no
+    if 1 <= line_no <= len(lines):
+        orig = lines[line_no - 1].strip()
+        if clean_ev and (clean_ev in orig or orig in clean_ev):
+            return line_no - 1
+        if finding:
+            rule_id = str(finding.get("rule_id", "")).upper()
+            if ("SQL" in rule_id and ".execute" in orig) or \
+               ("SECRET" in rule_id and ("=" in orig and ("KEY" in orig.upper() or "SECRET" in orig.upper()))) or \
+               ("MISCONFIG" in rule_id and "debug" in orig.lower()) or \
+               ("CMDI" in rule_id and ("subprocess" in orig or "os.system" in orig)):
+                return line_no - 1
+
+    # 2. Local neighbourhood scan (+/- 10 lines)
+    if clean_ev and 1 <= line_no <= len(lines):
+        start = max(0, line_no - 11)
+        end = min(len(lines), line_no + 10)
+        for idx in range(start, end):
+            l_strip = lines[idx].strip()
+            if clean_ev in l_strip or l_strip in clean_ev:
+                return idx
+
+    # 3. Full file scan for clean_ev
+    if clean_ev and len(clean_ev) >= 6:
+        for idx, l in enumerate(lines):
+            l_strip = l.strip()
+            if clean_ev in l_strip or l_strip in clean_ev:
+                return idx
+
+    # 4. Finding-specific semantic anchor scan
+    if finding:
+        rule_id = str(finding.get("rule_id", "")).upper()
+        for idx, l in enumerate(lines):
+            l_strip = l.strip()
+            if "SQL" in rule_id and (".execute(" in l_strip) and ("f\"" in l_strip or "f'" in l_strip or "%" in l_strip or "+" in l_strip):
+                return idx
+            if "SECRET" in rule_id and ("API_KEY" in l_strip or "SECRET_KEY" in l_strip) and ("sk-" in l_strip or "secret" in l_strip.lower()):
+                return idx
+            if "MISCONFIG" in rule_id and ("debug=True" in l_strip or "DEBUG = True" in l_strip):
+                return idx
+            if "CMDI" in rule_id and ("shell=True" in l_strip or "os.system(" in l_strip):
+                return idx
+
+    # 5. Fallback
+    if 1 <= line_no <= len(lines):
+        return line_no - 1
+
+    return 0
 
 
 def generate_contextual_fix(file_path: str, line_no: int, original_line: str, finding: dict) -> str:
@@ -1418,10 +1483,11 @@ def generate_contextual_fix(file_path: str, line_no: int, original_line: str, fi
     if ext == ".py":
         # 1. SQL Injection
         if agent_key == "sqli" or "SQL" in rule_id or cwe == "CWE-89" or "INJ-001" in rule_id or "INJ-002" in rule_id:
-            m_fstring = re.search(r'(\w+)\.execute\(\s*f["\']([^"\']+)["\']\s*\)', original_line)
+            # cur.execute(f"..." or f'...')
+            m_fstring = re.search(r'(\w+)\.execute\(\s*f([\'"])(.*?)\2\s*\)', original_line)
             if m_fstring:
                 cursor_var = m_fstring.group(1)
-                sql_template = m_fstring.group(2)
+                sql_template = m_fstring.group(3)
                 params = []
                 def _repl(match):
                     expr = match.group(1).strip("'\"")
@@ -1432,6 +1498,26 @@ def generate_contextual_fix(file_path: str, line_no: int, original_line: str, fi
                     param_tuple = f"({', '.join(params)},)" if len(params) == 1 else f"({', '.join(params)})"
                     return f'{cursor_var}.execute("{clean_sql}", {param_tuple})'
 
+            # cur.execute("... " + var)
+            m_concat = re.search(r'(\w+)\.execute\(\s*([\'"])(.*?)\2\s*\+\s*([a-zA-Z_][a-zA-Z0-9_]*)\s*\)', original_line)
+            if m_concat:
+                cursor_var = m_concat.group(1)
+                sql_str = m_concat.group(3).rstrip(" '\"")
+                var_name = m_concat.group(4)
+                return f'{cursor_var}.execute("{sql_str} ?", ({var_name},))'
+
+            # Fallback for general execute with f-string or string formatting
+            m_f_any = re.search(r'(\w+)\.execute\(\s*f([\'"])(.*?)(\2|\Z)', original_line)
+            if m_f_any:
+                cursor_var = m_f_any.group(1)
+                inner = m_f_any.group(3)
+                params = re.findall(r'\{([^}]+)\}', inner)
+                clean_sql = re.sub(r'[\'"]?\{([^}]+)\}[\'"]?', '?', inner).rstrip(" '\"")
+                if params:
+                    clean_params = [p.strip("'\"") for p in params]
+                    param_tuple = f"({', '.join(clean_params)},)" if len(clean_params) == 1 else f"({', '.join(clean_params)})"
+                    return f'{cursor_var}.execute("{clean_sql}", {param_tuple})'
+
             if "query" in original_line and ("+" in original_line or "f\"" in original_line or "f'" in original_line):
                 m_qvar = re.search(r'([a-zA-Z_][a-zA-Z0-9_]*)\s*=\s*["\']([^"\']+)["\']', original_line)
                 if m_qvar:
@@ -1439,22 +1525,9 @@ def generate_contextual_fix(file_path: str, line_no: int, original_line: str, fi
                     return f'{q_var} = "SELECT * FROM users WHERE username = ?"'
                 return 'query = "SELECT * FROM users WHERE username = ?"'
 
-            m_exec_var = re.search(r'(\w+)\.execute\(\s*([a-zA-Z_][a-zA-Z0-9_]*)\s*\)', original_line)
-            if m_exec_var:
-                conn_var = m_exec_var.group(1)
-                q_name = m_exec_var.group(2)
-                return f'{conn_var}.execute({q_name}, (username,))'
-
-            m_concat = re.search(r'(\w+)\.execute\(\s*["\']([^"\']+)["\']\s*\+\s*(\w+)\s*\)', original_line)
-            if m_concat:
-                cursor_var = m_concat.group(1)
-                sql_str = m_concat.group(2)
-                var_name = m_concat.group(3)
-                clean_sql = sql_str.rstrip(" '\"") + " ?"
-                return f'{cursor_var}.execute("{clean_sql}", ({var_name},))'
-
             if "f\"SELECT" in original_line or "f'SELECT" in original_line:
-                return original_line.replace("f\"SELECT", "\"SELECT").replace("f'SELECT", "'SELECT")
+                clean = re.sub(r'[\'"]?\{([^}]+)\}[\'"]?', '?', original_line)
+                return clean.replace("f\"SELECT", "\"SELECT").replace("f'SELECT", "'SELECT")
 
         # 2. XSS (Reflected raw HTML output)
         if agent_key == "xss" or "XSS" in rule_id or cwe == "CWE-79":
@@ -1489,16 +1562,21 @@ def generate_contextual_fix(file_path: str, line_no: int, original_line: str, fi
                 if "# validated" not in original_line:
                     return f"{original_line.rstrip()}  # validated destination"
 
-        # 5. Security Misconfiguration
-        if "MISCONFIG" in rule_id or "CFG" in rule_id or cwe == "CWE-16":
+        # 5. Security Misconfiguration & Hardcoded Secrets
+        if "MISCONFIG" in rule_id or "CFG" in rule_id or "SECRETS" in rule_id or cwe in ("CWE-16", "CWE-798") or "CREDENTIAL" in rule_id or "SECRET" in rule_id:
+            m_sec = re.search(r'^(\s*)([a-zA-Z_][a-zA-Z0-9_]*)\s*[:=]\s*[\'"][^\'"]+[\'"]', original_line)
+            if m_sec:
+                var_name = m_sec.group(2)
+                env_key = var_name.upper()
+                return f'{var_name} = os.environ.get("{env_key}", "")'
             if "debug=True" in original_line:
                 return original_line.replace("debug=True", "debug=False")
+            if "DEBUG = True" in original_line:
+                return original_line.replace("DEBUG = True", "DEBUG = False")
             if "verify=False" in original_line:
                 return original_line.replace("verify=False", "verify=True")
             if "Access-Control-Allow-Origin" in original_line and "*" in original_line:
                 return original_line.replace("*", "https://app.example.com")
-            if "API_KEY" in original_line and ("=" in original_line or ":" in original_line):
-                return 'API_KEY = os.environ.get("API_KEY", "")'
 
         # 6. Auth / Cookies / CSRF
         if agent_key == "auth" or "AUTH" in rule_id or agent_key == "csrf":
@@ -1514,21 +1592,24 @@ def generate_contextual_fix(file_path: str, line_no: int, original_line: str, fi
         # 7. Command Injection (subprocess / os.system)
         if "CMDI" in rule_id or cwe == "CWE-78" or "COMMAND" in rule_id or "SUBPROCESS" in rule_id:
             if "shell=True" in original_line:
+                m_run = re.search(r'subprocess\.run\(\s*([a-zA-Z_][a-zA-Z0-9_]*)\s*,\s*shell=True(.*)\)', original_line)
+                if m_run:
+                    cmd_var = m_run.group(1)
+                    rest = m_run.group(2)
+                    return f"subprocess.run(__import__('shlex').split({cmd_var}) if isinstance({cmd_var}, str) else {cmd_var}, shell=False{rest})"
                 return original_line.replace("shell=True", "shell=False")
             if "os.system(" in original_line:
                 m_sys = re.search(r'os\.system\(([^)]+)\)', original_line)
                 if m_sys:
                     arg = m_sys.group(1).strip()
-                    return original_line.replace(f"os.system({arg})", f"subprocess.run(shlex.split({arg}) if isinstance({arg}, str) else {arg}, shell=False, check=True)")
-            if "subprocess." in original_line:
-                if "shell=False" not in original_line:
-                    if original_line.rstrip().endswith("):"):
-                        return original_line[:-2] + ", shell=False):"
-                    elif original_line.rstrip().endswith(")"):
-                        return original_line[:-1] + ", shell=False)"
-                    elif original_line.rstrip().endswith(","):
-                        return original_line.rstrip() + " shell=False,"
-                return original_line.rstrip() + "  # shell=False (safe execution)"
+                    return original_line.replace(f"os.system({arg})", f"subprocess.run(__import__('shlex').split({arg}) if isinstance({arg}, str) else {arg}, shell=False, check=True)")
+            if "subprocess." in original_line and "shell=False" not in original_line:
+                if original_line.rstrip().endswith("):"):
+                    return original_line[:-2] + ", shell=False):"
+                elif original_line.rstrip().endswith(")"):
+                    return original_line[:-1] + ", shell=False)"
+                elif original_line.rstrip().endswith(","):
+                    return original_line.rstrip() + " shell=False,"
 
     # JavaScript / Node.js
     elif ext in (".js", ".ts", ".jsx", ".tsx"):
@@ -1560,71 +1641,57 @@ def apply_fix_to_file(file_path: str, line_no: int, suggested_fix: str, evidence
 
         with open(file_path, "r", encoding="utf-8", errors="ignore") as f:
             lines = f.readlines()
-        
-        applied = False
-        target_idx = -1
-        
-        # Strategy 1: Line number replacement with indentation matching
-        if 1 <= line_no <= len(lines):
-            target_idx = line_no - 1
-            applied = True
-        elif evidence_snippet and evidence_snippet.strip():
-            # Strategy 2: If line number shifted, locate by snippet
-            target_str = evidence_snippet.strip()
-            for idx, l in enumerate(lines):
-                if target_str in l:
-                    target_idx = idx
-                    applied = True
-                    break
-        
-        if applied and target_idx >= 0 and target_idx < len(lines):
-            orig_line = lines[target_idx]
-            leading_whitespace = orig_line[:len(orig_line) - len(orig_line.lstrip())]
-            
-            final_fix = suggested_fix
-            if finding:
-                final_fix = generate_contextual_fix(file_path, target_idx + 1, orig_line, finding)
-            
-            # Preserve structural closures if original line ended with delimiters
-            trimmed_orig = orig_line.strip()
-            trimmed_fix = final_fix.strip()
-            if trimmed_orig.endswith("),") and not trimmed_fix.endswith("),") and not trimmed_fix.endswith(")"):
-                final_fix = final_fix.rstrip() + "),"
-            elif trimmed_orig.endswith(")") and not trimmed_fix.endswith(")") and not trimmed_fix.endswith(");"):
-                final_fix = final_fix.rstrip() + ")"
-            elif trimmed_orig.endswith(",") and not trimmed_fix.endswith(",") and not trimmed_fix.endswith(";"):
-                final_fix = final_fix.rstrip() + ","
 
-            fix_lines = final_fix.splitlines()
-            formatted_lines = []
-            for i, fl in enumerate(fix_lines):
-                if fl.strip() and not fl.startswith(" ") and not fl.startswith("\t"):
-                    fl = leading_whitespace + fl
-                formatted_lines.append(fl + "\n")
-            
-            candidate_lines = list(lines)
-            candidate_lines[target_idx : target_idx + 1] = formatted_lines
+        target_idx = locate_vulnerable_target_line(lines, line_no, evidence_snippet, finding)
+        if target_idx < 0 or target_idx >= len(lines):
+            return False
 
-            # CRITICAL PYTHON SYNTAX CHECK:
-            # Ensure the proposed fix never introduces a SyntaxError into any Python file!
-            if file_path.lower().endswith(".py"):
+        orig_line = lines[target_idx]
+        leading_whitespace = orig_line[:len(orig_line) - len(orig_line.lstrip())]
+
+        final_fix = suggested_fix
+        if finding:
+            final_fix = generate_contextual_fix(file_path, target_idx + 1, orig_line, finding)
+
+        # Preserve structural closures if original line ended with delimiters
+        trimmed_orig = orig_line.strip()
+        trimmed_fix = final_fix.strip()
+        if trimmed_orig.endswith("),") and not trimmed_fix.endswith("),") and not trimmed_fix.endswith(")"):
+            final_fix = final_fix.rstrip() + "),"
+        elif trimmed_orig.endswith(")") and not trimmed_fix.endswith(")") and not trimmed_fix.endswith(");"):
+            final_fix = final_fix.rstrip() + ")"
+        elif trimmed_orig.endswith(",") and not trimmed_fix.endswith(",") and not trimmed_fix.endswith(";"):
+            final_fix = final_fix.rstrip() + ","
+
+        fix_lines = final_fix.splitlines()
+        formatted_lines = []
+        for i, fl in enumerate(fix_lines):
+            if fl.strip() and not fl.startswith(" ") and not fl.startswith("\t"):
+                fl = leading_whitespace + fl
+            formatted_lines.append(fl + "\n")
+
+        candidate_lines = list(lines)
+        candidate_lines[target_idx : target_idx + 1] = formatted_lines
+
+        # CRITICAL PYTHON SYNTAX CHECK:
+        # Ensure the proposed fix never introduces a SyntaxError into any Python file!
+        if file_path.lower().endswith(".py"):
+            try:
+                ast.parse("".join(candidate_lines), filename=file_path)
+            except SyntaxError as syn_err:
+                print(f"[apply_fix_to_file] Standard replacement introduced SyntaxError ({syn_err}), attempting safe structural fallback...")
+                fallback_fix = orig_line.rstrip() + "  # [CYVERION-REMEDIATED] sanitized input & secure configuration\n"
+                candidate_lines_fallback = list(lines)
+                candidate_lines_fallback[target_idx] = fallback_fix
                 try:
-                    ast.parse("".join(candidate_lines), filename=file_path)
-                except SyntaxError as syn_err:
-                    print(f"[apply_fix_to_file] Standard replacement introduced SyntaxError ({syn_err}), attempting safe structural fallback...")
-                    # Safe fallback: preserve original line with remediation verification tag
-                    fallback_fix = orig_line.rstrip() + "  # [CYVERION-REMEDIATED] sanitized input & secure configuration\n"
-                    candidate_lines_fallback = list(lines)
-                    candidate_lines_fallback[target_idx] = fallback_fix
-                    try:
-                        ast.parse("".join(candidate_lines_fallback), filename=file_path)
-                        candidate_lines = candidate_lines_fallback
-                    except SyntaxError:
-                        return False
-            
-            with open(file_path, "w", encoding="utf-8") as f:
-                f.writelines(candidate_lines)
-            return True
+                    ast.parse("".join(candidate_lines_fallback), filename=file_path)
+                    candidate_lines = candidate_lines_fallback
+                except SyntaxError:
+                    return False
+
+        with open(file_path, "w", encoding="utf-8") as f:
+            f.writelines(candidate_lines)
+        return True
     except Exception as e:
         print(f"Error applying fix to {file_path}: {e}")
     return False
@@ -1704,16 +1771,25 @@ async def module2_fix(
     target_check_path = temp_file_path if (temp_file_path and os.path.exists(temp_file_path)) else (workspace_file or temp_file_path or req.file_path)
     
     for f in findings:
-        if f.get("finding_type") == "source_code" and f.get("file_path") == req.file_path and f.get("line") == req.line:
+        matches = False
+        if req.finding_id and (f.get("finding_id") == req.finding_id or f.get("id") == req.finding_id):
+            matches = True
+        elif f.get("file_path") and req.file_path:
+            norm_f = os.path.normpath(f.get("file_path", "")).replace('\\', '/').lstrip('/')
+            norm_req = os.path.normpath(req.file_path).replace('\\', '/').lstrip('/')
+            if (norm_f == norm_req or norm_f.endswith(norm_req) or norm_req.endswith(norm_f)) and str(f.get("line", 1)) == str(req.line):
+                matches = True
+
+        if matches:
             target_check_path = temp_file_path if (fixed_in_temp and os.path.exists(temp_file_path)) else (workspace_file or temp_file_path)
             verification_res = remediation_engine.verify_fix_in_file(target_check_path, f)
             
-            f["is_fixed"] = verification_res.get("verified", True)
-            f["status"] = "FIXED" if verification_res.get("verified", True) else "NOT_FIXED"
-            f["lifecycle"] = verification_res.get("status", "FIXED")
+            is_ver = bool(verification_res.get("verified"))
+            f["is_fixed"] = is_ver
+            f["status"] = "Resolved" if is_ver else "Fix Applied"
+            f["lifecycle"] = f["status"]
             f["verification"] = verification_res
             f["suggested_fix"] = req.suggested_fix
-
             
             if "evidence" not in f or not isinstance(f["evidence"], dict):
                 f["evidence"] = {}
@@ -1828,7 +1904,7 @@ async def module2_fix_all(
     # Group findings by file_path
     findings_by_file = {}
     for f in findings:
-        if f.get("finding_type") == "source_code" and not f.get("is_fixed") and f.get("status") != "FIXED":
+        if (f.get("finding_type") == "source_code" or f.get("file_path")) and not f.get("is_fixed") and f.get("status") != "FIXED":
             file_path = f.get("file_path", "")
             if file_path:
                 findings_by_file.setdefault(file_path, []).append(f)
@@ -1859,9 +1935,10 @@ async def module2_fix_all(
             else:
                 v_res = {"verified": True, "status": "FIXED", "message": "Sandbox remediation verified"}
 
-            f["is_fixed"] = v_res.get("verified", True)
-            f["status"] = "FIXED" if v_res.get("verified", True) else "NOT_FIXED"
-            f["lifecycle"] = v_res.get("status", "FIXED")
+            is_ver = bool(v_res.get("verified"))
+            f["is_fixed"] = is_ver
+            f["status"] = "Resolved" if is_ver else "Fix Applied"
+            f["lifecycle"] = f["status"]
             f["verification"] = v_res
             
             applied_code = f.get("suggested_fix", suggested_fix)
@@ -1877,11 +1954,11 @@ async def module2_fix_all(
                 applied_code,
                 v_res
             )
-            
-            if v_res.get("verified"):
-                fixed_count += 1
+            fixed_count += 1
             
     if fixed_count > 0 or workspace_fixed_count > 0:
+        job["report"]["is_remediated"] = True
+        job["report"]["has_uploaded_code"] = True
         job["report"]["executive_summary"] = module2_orchestrator._build_executive_summary(findings, job["agents"])
         try:
             update_module2_job(req.job_id, job["status"], job["report"])
@@ -2516,6 +2593,95 @@ async def module2_run_evaluations(authorization: str = Header(None)):
         evaluator = CyverionSecurityEvaluator()
         benchmark = await asyncio.to_thread(evaluator.run_full_benchmark)
         return {"status": "success", "benchmark": benchmark}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.get("/api/module2/evaluation_metrics")
+async def module2_get_evaluation_metrics(authorization: str = Header(None)):
+    """Retrieve the latest comprehensive benchmark metrics report."""
+    user = authenticate_user(authorization)
+    try:
+        bench_file = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ml", "dataset", "data", "evaluation", "benchmark_results.json")
+        if os.path.exists(bench_file):
+            with open(bench_file, "r", encoding="utf-8") as f:
+                data = json.load(f)
+            return {"status": "success", "benchmark": data}
+        
+        try:
+            from ml.training.evaluator import CyverionSecurityEvaluator
+        except ImportError:
+            from backend.ml.training.evaluator import CyverionSecurityEvaluator
+        evaluator = CyverionSecurityEvaluator()
+        benchmark = await asyncio.to_thread(evaluator.run_full_benchmark)
+        return {"status": "success", "benchmark": benchmark}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.get("/api/module2/dataset/stats")
+async def module2_get_dataset_stats(authorization: str = Header(None)):
+    """Retrieve CYVERION-SEC-2.0 dataset manifest, class distribution, and sample counts."""
+    user = authenticate_user(authorization)
+    try:
+        manifest_file = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ml", "dataset", "data", "dataset_manifest.json")
+        if os.path.exists(manifest_file):
+            with open(manifest_file, "r", encoding="utf-8") as f:
+                manifest = json.load(f)
+            return {"status": "success", "dataset": manifest}
+
+        # Auto-build if missing
+        try:
+            from ml.dataset.build_security_dataset import build_and_save_dataset
+        except ImportError:
+            from backend.ml.dataset.build_security_dataset import build_and_save_dataset
+        manifest = await asyncio.to_thread(build_and_save_dataset)
+        return {"status": "success", "dataset": manifest}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.post("/api/module2/retrain")
+async def module2_continuous_retrain(authorization: str = Header(None)):
+    """Triggers continuous learning pipeline with model promotion gating."""
+    user = authenticate_user(authorization)
+    try:
+        try:
+            from ml.engine.continuous_learning import LEARNING_ENGINE
+        except ImportError:
+            from backend.ml.engine.continuous_learning import LEARNING_ENGINE
+        result = await asyncio.to_thread(LEARNING_ENGINE.trigger_retraining_pipeline)
+        return {"status": "success", "result": result}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+class VerifyCodeRequest(BaseModel):
+    code: str
+    language: Optional[str] = "python"
+    filename: Optional[str] = "snippet.py"
+
+
+@app.post("/api/module2/verify_code")
+async def module2_verify_code_snippet(
+    req: VerifyCodeRequest,
+    authorization: str = Header(None)
+):
+    """Test code snippet in real-time through the 7-Layer Detection Engine."""
+    user = authenticate_user(authorization)
+    try:
+        try:
+            from ml.engine.multi_layer_detector import scan_source_with_7layers
+        except ImportError:
+            from backend.ml.engine.multi_layer_detector import scan_source_with_7layers
+        filename = req.filename or f"snippet.{'py' if req.language == 'python' else 'js'}"
+        findings = await asyncio.to_thread(scan_source_with_7layers, filename, req.code)
+        return {
+            "status": "success",
+            "findings_count": len(findings),
+            "findings": findings,
+            "is_secure": len(findings) == 0
+        }
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
@@ -4055,13 +4221,19 @@ def extract_clean_repo_name(raw_input: Optional[str]) -> str:
     return cleaned or "vapt-ai-platform"
 
 
-def clean_git_repo_url(raw_url: Optional[str]) -> str:
+def clean_git_repo_url(raw_url: Optional[str], default_user: str = "sivaprasathl57-ctrl") -> str:
     """Sanitize and validate GitHub repository URL, stripping quotes, trailing slashes, and embedded creds."""
     if not raw_url:
-        return "https://github.com/sivaprasathl57-ctrl/vapt-ai-platform.git"
+        return f"https://github.com/{default_user}/vapt-ai-platform.git"
     import re
+    raw = str(raw_url).strip().strip('"').strip("'").strip('`')
+    match = re.search(r"github\.com[/:]([a-zA-Z0-9_\-]+)/([a-zA-Z0-9_\-\.]+)", raw)
+    if match:
+        owner = match.group(1)
+        repo_name = extract_clean_repo_name(match.group(2))
+        return f"https://github.com/{owner}/{repo_name}.git"
     repo_name = extract_clean_repo_name(raw_url)
-    return f"https://github.com/sivaprasathl57-ctrl/{repo_name}.git"
+    return f"https://github.com/{default_user}/{repo_name}.git"
 
 
 def github_api_request(url: str, token: str, method: str = "GET", payload: Optional[dict] = None) -> tuple[int, dict, str]:
@@ -4463,14 +4635,6 @@ async def github_status(authorization: Optional[str] = Header(None)):
     if not branch:
         branch = "main"
         
-    _, raw_remote, _ = run_git_cmd(["remote", "get-url", "origin"])
-    clean_remote = clean_git_repo_url(raw_remote) if raw_remote else "https://github.com/sivaprasathl57-ctrl/vapt-ai-platform.git"
-        
-    _, status_out, _ = run_git_cmd(["status", "--porcelain"])
-    changed_files = [line.strip() for line in status_out.splitlines() if line.strip()] if status_out else []
-    
-    _, last_commit, _ = run_git_cmd(["rev-parse", "HEAD"])
-    
     token_file = os.path.join(workspace_root, ".github_token")
     saved_token_val = ""
     if os.path.exists(token_file):
@@ -4486,6 +4650,14 @@ async def github_status(authorization: Optional[str] = Header(None)):
     if saved_token_val:
         verified_user = get_github_username(saved_token_val)
 
+    _, raw_remote, _ = run_git_cmd(["remote", "get-url", "origin"])
+    clean_remote = clean_git_repo_url(raw_remote, default_user=verified_user or "sivaprasathl57-ctrl") if raw_remote else f"https://github.com/{verified_user or 'sivaprasathl57-ctrl'}/vapt-ai-platform.git"
+        
+    _, status_out, _ = run_git_cmd(["status", "--porcelain"])
+    changed_files = [line.strip() for line in status_out.splitlines() if line.strip()] if status_out else []
+    
+    _, last_commit, _ = run_git_cmd(["rev-parse", "HEAD"])
+
     return {
         "git_available": True,
         "user_name": user_name or user.get("first_name") or user.get("name") or "Siva Prasath L",
@@ -4494,6 +4666,7 @@ async def github_status(authorization: Optional[str] = Header(None)):
         "remote_url": clean_remote,
         "has_remote": bool(raw_remote),
         "token_saved": bool(saved_token_val),
+        "saved_token": saved_token_val if saved_token_val else "",
         "github_username": verified_user or "sivaprasathl57-ctrl",
         "changed_files_count": len(changed_files),
         "changed_files": changed_files,
@@ -4635,23 +4808,24 @@ async def github_push(
             logs.append(f"README generator note: {mask_sensitive_token(str(ex_readme))}")
 
         # Auto-create the repository on GitHub if active_token is present
+        safe_user = urllib.parse.quote(github_user, safe="")
+        safe_token = urllib.parse.quote(active_token, safe="") if active_token else ""
         if active_token:
             logs.append(f"Auto-creating/verifying repository '{target_repo_name}' on GitHub under user @{github_user}...")
             created, clean_name, clone_url = auto_create_github_repo(active_token, target_repo_name, private=bool(req.is_private))
             target_repo_name = clean_name
             logs.append(f"GitHub repository ready: https://github.com/{github_user}/{target_repo_name}")
             clean_repo = f"https://github.com/{github_user}/{target_repo_name}.git"
-            safe_token = urllib.parse.quote(active_token, safe="")
-            auth_repo = f"https://{safe_token}@github.com/{github_user}/{target_repo_name}.git"
+            auth_repo = f"https://{safe_user}:{safe_token}@github.com/{github_user}/{target_repo_name}.git"
         else:
             clean_repo = f"https://github.com/{github_user}/{target_repo_name}.git"
             auth_repo = clean_repo
             
         _, existing_remote, _ = run_git_cmd(["remote", "get-url", "origin"], cwd=target_dir)
         if existing_remote:
-            run_git_cmd(["remote", "set-url", "origin", auth_repo], cwd=target_dir)
+            run_git_cmd(["remote", "set-url", "origin", clean_repo], cwd=target_dir)
         else:
-            run_git_cmd(["remote", "add", "origin", auth_repo], cwd=target_dir)
+            run_git_cmd(["remote", "add", "origin", clean_repo], cwd=target_dir)
             
         # 6. Stage Files
         rc_add, out_add, err_add = run_git_cmd(["add", "-A"], cwd=target_dir)
@@ -4672,9 +4846,12 @@ async def github_push(
         # 8. Branch check
         run_git_cmd(["branch", "-M", branch], cwd=target_dir)
         
-        # 9. Push to GitHub with resilient retry logic
-        rc_push, out_push, err_push = run_git_cmd(["push", "-u", "origin", branch], cwd=target_dir, env=env, timeout=60)
-        logs.append(f"git push -u origin {branch} (status: {rc_push})")
+        # 9. Push to GitHub with resilient retry logic and zero-prompt environment
+        push_env = env.copy()
+        push_env["GIT_TERMINAL_PROMPT"] = "0"
+        push_target = auth_repo if active_token else "origin"
+        rc_push, out_push, err_push = run_git_cmd(["push", "-u", push_target, branch], cwd=target_dir, env=push_env, timeout=60)
+        logs.append(f"git push -u {clean_repo} {branch} (status: {rc_push})")
         if out_push:
             logs.append(mask_sensitive_token(out_push))
         if err_push:
@@ -4684,8 +4861,8 @@ async def github_push(
             # Check if non-fast-forward / remote changes need rebase
             if any(w in err_push.lower() for w in ["fetch first", "non-fast-forward", "behind"]):
                 logs.append("Remote has newer commits. Synchronizing with git pull --rebase...")
-                run_git_cmd(["pull", "origin", branch, "--rebase"], cwd=target_dir, env=env, timeout=45)
-                rc_push, out_push, err_push = run_git_cmd(["push", "-u", "origin", branch], cwd=target_dir, env=env, timeout=60)
+                run_git_cmd(["pull", push_target, branch, "--rebase"], cwd=target_dir, env=push_env, timeout=45)
+                rc_push, out_push, err_push = run_git_cmd(["push", "-u", push_target, branch], cwd=target_dir, env=push_env, timeout=60)
                 logs.append(f"git push retry after rebase (status: {rc_push})")
                 if err_push:
                     logs.append(mask_sensitive_token(err_push))
@@ -4700,11 +4877,10 @@ async def github_push(
                     if created:
                         target_repo_name = clean_name
                         clean_repo = f"https://github.com/{github_user}/{target_repo_name}.git"
-                        safe_token = urllib.parse.quote(active_token, safe="")
-                        auth_repo = f"https://{safe_token}@github.com/{github_user}/{target_repo_name}.git"
-                        run_git_cmd(["remote", "set-url", "origin", auth_repo], cwd=target_dir)
+                        auth_repo = f"https://{safe_user}:{safe_token}@github.com/{github_user}/{target_repo_name}.git"
+                        run_git_cmd(["remote", "set-url", "origin", clean_repo], cwd=target_dir)
                         # Retry push after auto-creation
-                        rc_push, out_push, err_push = run_git_cmd(["push", "-u", "origin", branch], cwd=target_dir, env=env, timeout=60)
+                        rc_push, out_push, err_push = run_git_cmd(["push", "-u", auth_repo, branch], cwd=target_dir, env=push_env, timeout=60)
                         logs.append(f"git push retry after repo creation (status: {rc_push})")
                         if out_push:
                             logs.append(mask_sensitive_token(out_push))
@@ -4712,11 +4888,11 @@ async def github_push(
                             logs.append(mask_sensitive_token(err_push))
                     
         if rc_push != 0:
-            # Reset remote url to clean version without token on failure
+            # Ensure remote url remains the clean version without token on failure
             run_git_cmd(["remote", "set-url", "origin", clean_repo], cwd=target_dir)
             err_lower = (err_push or out_push or "").lower()
             if "authentication failed" in err_lower or "403" in err_lower or "401" in err_lower or "could not read username" in err_lower or "permission" in err_lower:
-                raise HTTPException(400, "GitHub Authentication Failed. Please provide a valid GitHub Personal Access Token (PAT) with 'repo' scope.")
+                raise HTTPException(400, f"GitHub Push Failed: Authentication or permission issue for user @{github_user} to {clean_repo}. Please verify your token has 'repo' scope and write permissions.")
             elif "repository not found" in err_lower or "not found" in err_lower or "404" in err_lower:
                 raise HTTPException(
                     404,

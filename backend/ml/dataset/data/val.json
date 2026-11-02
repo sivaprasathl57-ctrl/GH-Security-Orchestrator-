@@ -1,0 +1,210 @@
+[
+  {
+    "id": "CYV-2.0-00176",
+    "lang": "html",
+    "category": "secure_code",
+    "code": "<form method=\"POST\" action=\"/login\">\n  {% csrf_token %}\n  <input type=\"text\" name=\"user\">\n</form>",
+    "is_vulnerable": false,
+    "cwe": "CWE-0"
+  },
+  {
+    "id": "CYV-2.0-00091",
+    "lang": "go",
+    "category": "hardcoded_secrets",
+    "code": "const ApiKey = \"AIzaSyD-sample-google-api-key-998877\"",
+    "is_vulnerable": true,
+    "cwe": "CWE-798"
+  },
+  {
+    "id": "CYV-2.0-00138",
+    "lang": "javascript",
+    "category": "xss",
+    "code": "v-html=\"rawUserContent\"",
+    "is_vulnerable": true,
+    "cwe": "CWE-79"
+  },
+  {
+    "id": "CYV-2.0-00074",
+    "lang": "python",
+    "category": "ssrf",
+    "code": "urllib.request.urlopen(user_provided_url)",
+    "is_vulnerable": true,
+    "cwe": "CWE-918"
+  },
+  {
+    "id": "CYV-2.0-00093",
+    "lang": "python",
+    "category": "weak_cryptography",
+    "code": "cipher = DES.new(secret_key, DES.MODE_ECB)",
+    "is_vulnerable": true,
+    "cwe": "CWE-327"
+  },
+  {
+    "id": "CYV-2.0-00076",
+    "lang": "javascript",
+    "category": "ssrf",
+    "code": "axios.get(req.query.targetUrl).then(response => res.send(response.data));",
+    "is_vulnerable": true,
+    "cwe": "CWE-918"
+  },
+  {
+    "id": "CYV-2.0-00021",
+    "lang": "javascript",
+    "category": "xss",
+    "code": "<div dangerouslySetInnerHTML={{ __html: userProvidedHtml }} />",
+    "is_vulnerable": true,
+    "cwe": "CWE-79"
+  },
+  {
+    "id": "CYV-2.0-00097",
+    "lang": "php",
+    "category": "weak_cryptography",
+    "code": "$hash = md5($user_password);",
+    "is_vulnerable": true,
+    "cwe": "CWE-327"
+  },
+  {
+    "id": "CYV-2.0-00032",
+    "lang": "python",
+    "category": "command_injection",
+    "code": "subprocess.Popen('cat /var/log/' + log_name, shell=True)",
+    "is_vulnerable": true,
+    "cwe": "CWE-78"
+  },
+  {
+    "id": "CYV-2.0-00118",
+    "lang": "python",
+    "category": "secure_code",
+    "code": "jwt.decode(token, SECRET_KEY, algorithms=['HS256'])",
+    "is_vulnerable": false,
+    "cwe": "CWE-0"
+  },
+  {
+    "id": "CYV-2.0-00012",
+    "lang": "java",
+    "category": "sql_injection",
+    "code": "entityManager.createNativeQuery(\"SELECT * FROM accounts WHERE iban = '\" + iban + \"'\").getResultList();",
+    "is_vulnerable": true,
+    "cwe": "CWE-89"
+  },
+  {
+    "id": "CYV-2.0-00068",
+    "lang": "python",
+    "category": "csrf",
+    "code": "@csrf_exempt\n@app.route('/api/account/transfer', methods=['POST'])\ndef transfer(): pass",
+    "is_vulnerable": true,
+    "cwe": "CWE-352"
+  },
+  {
+    "id": "CYV-2.0-00089",
+    "lang": "javascript",
+    "category": "hardcoded_secrets",
+    "code": "const STRIPE_SECRET_KEY = 'sk_live_51OzTestKey9876543210';",
+    "is_vulnerable": true,
+    "cwe": "CWE-798"
+  },
+  {
+    "id": "CYV-2.0-00092",
+    "lang": "python",
+    "category": "weak_cryptography",
+    "code": "hashed_pass = hashlib.md5(password.encode()).hexdigest()",
+    "is_vulnerable": true,
+    "cwe": "CWE-327"
+  },
+  {
+    "id": "CYV-2.0-00025",
+    "lang": "python",
+    "category": "xss",
+    "code": "{{ user_input | safe }}",
+    "is_vulnerable": true,
+    "cwe": "CWE-79"
+  },
+  {
+    "id": "CYV-2.0-00098",
+    "lang": "python",
+    "category": "security_misconfig",
+    "code": "app.run(debug=True, host='0.0.0.0')",
+    "is_vulnerable": true,
+    "cwe": "CWE-16"
+  },
+  {
+    "id": "CYV-2.0-00162",
+    "lang": "python",
+    "category": "security_misconfig",
+    "code": "ssl._create_default_https_context = ssl._create_unverified_context",
+    "is_vulnerable": true,
+    "cwe": "CWE-16"
+  },
+  {
+    "id": "CYV-2.0-00169",
+    "lang": "python",
+    "category": "secure_code",
+    "code": "app.config['DEBUG'] = False",
+    "is_vulnerable": false,
+    "cwe": "CWE-0"
+  },
+  {
+    "id": "CYV-2.0-00087",
+    "lang": "python",
+    "category": "hardcoded_secrets",
+    "code": "JWT_SECRET = 'super_secret_jwt_key_cyverion_2026'",
+    "is_vulnerable": true,
+    "cwe": "CWE-798"
+  },
+  {
+    "id": "CYV-2.0-00161",
+    "lang": "javascript",
+    "category": "weak_cryptography",
+    "code": "const key = crypto.createCipher('des-ecb', password);",
+    "is_vulnerable": true,
+    "cwe": "CWE-327"
+  },
+  {
+    "id": "CYV-2.0-00040",
+    "lang": "c",
+    "category": "command_injection",
+    "code": "char cmd[256];\nsnprintf(cmd, sizeof(cmd), \"ls %s\", user_dir);\nsystem(cmd);",
+    "is_vulnerable": true,
+    "cwe": "CWE-78"
+  },
+  {
+    "id": "CYV-2.0-00150",
+    "lang": "python",
+    "category": "auth_vulnerability",
+    "code": "claims = jwt.decode(token, options={'verify_signature': False})",
+    "is_vulnerable": true,
+    "cwe": "CWE-287"
+  },
+  {
+    "id": "CYV-2.0-00088",
+    "lang": "python",
+    "category": "hardcoded_secrets",
+    "code": "DATABASE_URL = 'postgres://postgres:admin_pass_123@localhost:5432/db'",
+    "is_vulnerable": true,
+    "cwe": "CWE-798"
+  },
+  {
+    "id": "CYV-2.0-00165",
+    "lang": "javascript",
+    "category": "info_exposure",
+    "code": "res.status(500).json({ error: err.message, stack: err.stack });",
+    "is_vulnerable": true,
+    "cwe": "CWE-200"
+  },
+  {
+    "id": "CYV-2.0-00041",
+    "lang": "python",
+    "category": "path_traversal",
+    "code": "with open('/var/www/uploads/' + filename, 'r') as f:\n    content = f.read()",
+    "is_vulnerable": true,
+    "cwe": "CWE-22"
+  },
+  {
+    "id": "CYV-2.0-00002",
+    "lang": "python",
+    "category": "sql_injection",
+    "code": "query = f'SELECT id, email, password FROM accounts WHERE id = {user_id}'\ndb.execute(query)",
+    "is_vulnerable": true,
+    "cwe": "CWE-89"
+  }
+]

@@ -1,0 +1,986 @@
+[
+  {
+    "id": "CYV-2.0-00149",
+    "lang": "php",
+    "category": "insecure_deserialization",
+    "code": "$obj = unserialize(base64_decode($_POST['data']));",
+    "is_vulnerable": true,
+    "cwe": "CWE-502"
+  },
+  {
+    "id": "CYV-2.0-00037",
+    "lang": "php",
+    "category": "command_injection",
+    "code": "system('convert ' . $uploaded_img . ' -resize 100x100 ' . $thumb);",
+    "is_vulnerable": true,
+    "cwe": "CWE-78"
+  },
+  {
+    "id": "CYV-2.0-00016",
+    "lang": "csharp",
+    "category": "sql_injection",
+    "code": "SqlCommand cmd = new SqlCommand(\"SELECT * FROM Users WHERE UserName = '\" + userName + \"'\", conn);",
+    "is_vulnerable": true,
+    "cwe": "CWE-89"
+  },
+  {
+    "id": "CYV-2.0-00125",
+    "lang": "javascript",
+    "category": "secure_code",
+    "code": "const safe = path.resolve(BASE_DIR, filename);\nif (!safe.startsWith(BASE_DIR)) throw new Error('Access denied');",
+    "is_vulnerable": false,
+    "cwe": "CWE-0"
+  },
+  {
+    "id": "CYV-2.0-00014",
+    "lang": "php",
+    "category": "sql_injection",
+    "code": "DB::select(\"SELECT * FROM users WHERE email = '\" . $request->input('email') . \"'\");",
+    "is_vulnerable": true,
+    "cwe": "CWE-89"
+  },
+  {
+    "id": "CYV-2.0-00156",
+    "lang": "python",
+    "category": "insecure_file_upload",
+    "code": "fs.save(f'/static/uploads/{uploaded_file.filename}')",
+    "is_vulnerable": true,
+    "cwe": "CWE-434"
+  },
+  {
+    "id": "CYV-2.0-00129",
+    "lang": "c",
+    "category": "secure_code",
+    "code": "char buffer[64];\nstrncpy(buffer, user_input, sizeof(buffer) - 1);\nbuffer[sizeof(buffer) - 1] = '\\0';",
+    "is_vulnerable": false,
+    "cwe": "CWE-0"
+  },
+  {
+    "id": "CYV-2.0-00122",
+    "lang": "javascript",
+    "category": "secure_code",
+    "code": "const cleanHtml = DOMPurify.sanitize(userInput);",
+    "is_vulnerable": false,
+    "cwe": "CWE-0"
+  },
+  {
+    "id": "CYV-2.0-00104",
+    "lang": "python",
+    "category": "info_exposure",
+    "code": "logging.info(f'User login attempt: {username} password: {password}')",
+    "is_vulnerable": true,
+    "cwe": "CWE-200"
+  },
+  {
+    "id": "CYV-2.0-00020",
+    "lang": "javascript",
+    "category": "xss",
+    "code": "$('#output').html(decodeURIComponent(window.location.search));",
+    "is_vulnerable": true,
+    "cwe": "CWE-79"
+  },
+  {
+    "id": "CYV-2.0-00103",
+    "lang": "python",
+    "category": "info_exposure",
+    "code": "except Exception as e:\n    return jsonify({'error': str(e), 'traceback': traceback.format_exc()}), 500",
+    "is_vulnerable": true,
+    "cwe": "CWE-200"
+  },
+  {
+    "id": "CYV-2.0-00043",
+    "lang": "javascript",
+    "category": "path_traversal",
+    "code": "res.sendFile(path.join(__dirname, 'public/docs', req.query.file));",
+    "is_vulnerable": true,
+    "cwe": "CWE-22"
+  },
+  {
+    "id": "CYV-2.0-00026",
+    "lang": "php",
+    "category": "xss",
+    "code": "echo '<p>Comment: ' . $_POST['comment'] . '</p>';",
+    "is_vulnerable": true,
+    "cwe": "CWE-79"
+  },
+  {
+    "id": "CYV-2.0-00003",
+    "lang": "python",
+    "category": "sql_injection",
+    "code": "cursor.execute('DELETE FROM orders WHERE order_id = %s' % order_param)",
+    "is_vulnerable": true,
+    "cwe": "CWE-89"
+  },
+  {
+    "id": "CYV-2.0-00114",
+    "lang": "python",
+    "category": "secure_code",
+    "code": "cursor.execute('SELECT * FROM users WHERE username = %s', (username,))",
+    "is_vulnerable": false,
+    "cwe": "CWE-0"
+  },
+  {
+    "id": "CYV-2.0-00134",
+    "lang": "javascript",
+    "category": "sql_injection",
+    "code": "// Knex raw injection\nknex.raw(`SELECT balance FROM wallets WHERE user_id = ${req.body.userId}`);",
+    "is_vulnerable": true,
+    "cwe": "CWE-89"
+  },
+  {
+    "id": "CYV-2.0-00153",
+    "lang": "javascript",
+    "category": "idor",
+    "code": "app.delete('/api/card/:cardId', async (req, res) => { await CreditCard.findByIdAndDelete(req.params.cardId); });",
+    "is_vulnerable": true,
+    "cwe": "CWE-639"
+  },
+  {
+    "id": "CYV-2.0-00157",
+    "lang": "javascript",
+    "category": "insecure_file_upload",
+    "code": "fs.writeFileSync(path.join(__dirname, 'uploads', req.files.file.name), req.files.file.data);",
+    "is_vulnerable": true,
+    "cwe": "CWE-434"
+  },
+  {
+    "id": "CYV-2.0-00167",
+    "lang": "c",
+    "category": "memory_safety",
+    "code": "int* arr = (int*)malloc(10 * sizeof(int));\nfree(arr);\nfree(arr);  // Double free",
+    "is_vulnerable": true,
+    "cwe": "CWE-119"
+  },
+  {
+    "id": "CYV-2.0-00054",
+    "lang": "java",
+    "category": "insecure_deserialization",
+    "code": "ObjectInputStream ois = new ObjectInputStream(clientSocket.getInputStream());\nObject obj = ois.readObject();",
+    "is_vulnerable": true,
+    "cwe": "CWE-502"
+  },
+  {
+    "id": "CYV-2.0-00137",
+    "lang": "javascript",
+    "category": "xss",
+    "code": "document.querySelector('#profile-bio').innerHTML = userBio;",
+    "is_vulnerable": true,
+    "cwe": "CWE-79"
+  },
+  {
+    "id": "CYV-2.0-00143",
+    "lang": "java",
+    "category": "command_injection",
+    "code": "ProcessBuilder pb = new ProcessBuilder(\"bash\", \"-c\", \"ls \" + folderName);",
+    "is_vulnerable": true,
+    "cwe": "CWE-78"
+  },
+  {
+    "id": "CYV-2.0-00045",
+    "lang": "php",
+    "category": "path_traversal",
+    "code": "include($_GET['page'] . '.php');",
+    "is_vulnerable": true,
+    "cwe": "CWE-22"
+  },
+  {
+    "id": "CYV-2.0-00031",
+    "lang": "python",
+    "category": "command_injection",
+    "code": "os.system('ping -c 4 ' + target_ip)",
+    "is_vulnerable": true,
+    "cwe": "CWE-78"
+  },
+  {
+    "id": "CYV-2.0-00053",
+    "lang": "php",
+    "category": "insecure_deserialization",
+    "code": "$user = unserialize($_COOKIE['session_data']);",
+    "is_vulnerable": true,
+    "cwe": "CWE-502"
+  },
+  {
+    "id": "CYV-2.0-00061",
+    "lang": "javascript",
+    "category": "auth_vulnerability",
+    "code": "if (req.body.role === 'admin') { req.session.isAdmin = true; }",
+    "is_vulnerable": true,
+    "cwe": "CWE-287"
+  },
+  {
+    "id": "CYV-2.0-00173",
+    "lang": "java",
+    "category": "secure_code",
+    "code": "ProcessBuilder pb = new ProcessBuilder(\"git\", \"diff\", \"--stat\");",
+    "is_vulnerable": false,
+    "cwe": "CWE-0"
+  },
+  {
+    "id": "CYV-2.0-00172",
+    "lang": "javascript",
+    "category": "secure_code",
+    "code": "element.setAttribute('data-id', String(userId));",
+    "is_vulnerable": false,
+    "cwe": "CWE-0"
+  },
+  {
+    "id": "CYV-2.0-00050",
+    "lang": "python",
+    "category": "insecure_deserialization",
+    "code": "data = yaml.load(user_input_yaml, Loader=yaml.Loader)",
+    "is_vulnerable": true,
+    "cwe": "CWE-502"
+  },
+  {
+    "id": "CYV-2.0-00062",
+    "lang": "php",
+    "category": "auth_vulnerability",
+    "code": "if ($_POST['password'] == $user['password']) { $_SESSION['auth'] = true; }",
+    "is_vulnerable": true,
+    "cwe": "CWE-287"
+  },
+  {
+    "id": "CYV-2.0-00171",
+    "lang": "javascript",
+    "category": "secure_code",
+    "code": "const cleanText = escapeHtml(inputString);",
+    "is_vulnerable": false,
+    "cwe": "CWE-0"
+  },
+  {
+    "id": "CYV-2.0-00166",
+    "lang": "c",
+    "category": "memory_safety",
+    "code": "char dest[32];\nstrcat(dest, untrusted_src);  // Potential buffer overflow",
+    "is_vulnerable": true,
+    "cwe": "CWE-119"
+  },
+  {
+    "id": "CYV-2.0-00070",
+    "lang": "javascript",
+    "category": "csrf",
+    "code": "app.use(cookieParser()); // csrf protection missing across transaction routes",
+    "is_vulnerable": true,
+    "cwe": "CWE-352"
+  },
+  {
+    "id": "CYV-2.0-00119",
+    "lang": "python",
+    "category": "secure_code",
+    "code": "data = yaml.safe_load(user_yaml_text)",
+    "is_vulnerable": false,
+    "cwe": "CWE-0"
+  },
+  {
+    "id": "CYV-2.0-00095",
+    "lang": "javascript",
+    "category": "weak_cryptography",
+    "code": "const resetToken = Math.random().toString(36).substring(2);",
+    "is_vulnerable": true,
+    "cwe": "CWE-327"
+  },
+  {
+    "id": "CYV-2.0-00135",
+    "lang": "php",
+    "category": "sql_injection",
+    "code": "$mysqli->query(\"UPDATE accounts SET status = 1 WHERE id = \" . $_POST['id']);",
+    "is_vulnerable": true,
+    "cwe": "CWE-89"
+  },
+  {
+    "id": "CYV-2.0-00079",
+    "lang": "java",
+    "category": "ssrf",
+    "code": "URL url = new URL(request.getParameter(\"url\"));\nInputStream in = url.openStream();",
+    "is_vulnerable": true,
+    "cwe": "CWE-918"
+  },
+  {
+    "id": "CYV-2.0-00065",
+    "lang": "javascript",
+    "category": "idor",
+    "code": "router.get('/api/documents/:id', async (req, res) => {\n  const doc = await Document.findById(req.params.id);\n  res.json(doc);\n});",
+    "is_vulnerable": true,
+    "cwe": "CWE-639"
+  },
+  {
+    "id": "CYV-2.0-00001",
+    "lang": "python",
+    "category": "sql_injection",
+    "code": "cursor.execute('SELECT * FROM users WHERE username = ' + user_input)",
+    "is_vulnerable": true,
+    "cwe": "CWE-89"
+  },
+  {
+    "id": "CYV-2.0-00112",
+    "lang": "cpp",
+    "category": "memory_safety",
+    "code": "char* ptr = (char*)malloc(size);\nfree(ptr);\nptr[0] = 'A';  // Use-After-Free",
+    "is_vulnerable": true,
+    "cwe": "CWE-119"
+  },
+  {
+    "id": "CYV-2.0-00017",
+    "lang": "c",
+    "category": "sql_injection",
+    "code": "char sql[512];\nsprintf(sql, \"SELECT * FROM users WHERE username = '%s' AND pass = '%s'\", user, pass);\nsqlite3_exec(db, sql, 0, 0, &err);",
+    "is_vulnerable": true,
+    "cwe": "CWE-89"
+  },
+  {
+    "id": "CYV-2.0-00066",
+    "lang": "php",
+    "category": "idor",
+    "code": "$record = $db->query('SELECT * FROM medical_records WHERE patient_id = ' . $_GET['id']);",
+    "is_vulnerable": true,
+    "cwe": "CWE-639"
+  },
+  {
+    "id": "CYV-2.0-00120",
+    "lang": "python",
+    "category": "secure_code",
+    "code": "token = secrets.token_hex(32)  # cryptographically secure randomness",
+    "is_vulnerable": false,
+    "cwe": "CWE-0"
+  },
+  {
+    "id": "CYV-2.0-00106",
+    "lang": "php",
+    "category": "info_exposure",
+    "code": "ini_set('display_errors', 1);\nerror_reporting(E_ALL);",
+    "is_vulnerable": true,
+    "cwe": "CWE-200"
+  },
+  {
+    "id": "CYV-2.0-00105",
+    "lang": "javascript",
+    "category": "info_exposure",
+    "code": "console.log('User SSN:', req.body.ssn, 'Card:', req.body.cardNumber);",
+    "is_vulnerable": true,
+    "cwe": "CWE-200"
+  },
+  {
+    "id": "CYV-2.0-00126",
+    "lang": "java",
+    "category": "secure_code",
+    "code": "PreparedStatement ps = conn.prepareStatement(\"SELECT * FROM users WHERE id = ?\");\nps.setLong(1, userId);",
+    "is_vulnerable": false,
+    "cwe": "CWE-0"
+  },
+  {
+    "id": "CYV-2.0-00100",
+    "lang": "python",
+    "category": "security_misconfig",
+    "code": "requests.get(target_url, verify=False)",
+    "is_vulnerable": true,
+    "cwe": "CWE-16"
+  },
+  {
+    "id": "CYV-2.0-00039",
+    "lang": "go",
+    "category": "command_injection",
+    "code": "cmd := exec.Command(\"sh\", \"-c\", fmt.Sprintf(\"ping %s\", ip))\ncmd.Run()",
+    "is_vulnerable": true,
+    "cwe": "CWE-78"
+  },
+  {
+    "id": "CYV-2.0-00127",
+    "lang": "java",
+    "category": "secure_code",
+    "code": "String encoded = ESAPI.encoder().encodeForHTML(request.getParameter(\"name\"));",
+    "is_vulnerable": false,
+    "cwe": "CWE-0"
+  },
+  {
+    "id": "CYV-2.0-00044",
+    "lang": "javascript",
+    "category": "path_traversal",
+    "code": "fs.readFile('/var/app/reports/' + req.params.reportId, 'utf8', (err, data) => {});",
+    "is_vulnerable": true,
+    "cwe": "CWE-22"
+  },
+  {
+    "id": "CYV-2.0-00142",
+    "lang": "javascript",
+    "category": "command_injection",
+    "code": "child_process.spawn('sh', ['-c', userShellCmd], { shell: true });",
+    "is_vulnerable": true,
+    "cwe": "CWE-78"
+  },
+  {
+    "id": "CYV-2.0-00133",
+    "lang": "python",
+    "category": "sql_injection",
+    "code": "# Flask SQLAlchemy text format\ndb.session.execute(text(f'DELETE FROM tokens WHERE id = {token_id}'))",
+    "is_vulnerable": true,
+    "cwe": "CWE-89"
+  },
+  {
+    "id": "CYV-2.0-00075",
+    "lang": "python",
+    "category": "ssrf",
+    "code": "httpx.get(request.json['avatar_url'])  # Unvalidated SSRF sink",
+    "is_vulnerable": true,
+    "cwe": "CWE-918"
+  },
+  {
+    "id": "CYV-2.0-00139",
+    "lang": "python",
+    "category": "xss",
+    "code": "Markup('<div>' + request.form.get('comment') + '</div>')",
+    "is_vulnerable": true,
+    "cwe": "CWE-79"
+  },
+  {
+    "id": "CYV-2.0-00084",
+    "lang": "php",
+    "category": "insecure_file_upload",
+    "code": "move_uploaded_file($_FILES['file']['tmp_name'], 'uploads/' . $_FILES['file']['name']);",
+    "is_vulnerable": true,
+    "cwe": "CWE-434"
+  },
+  {
+    "id": "CYV-2.0-00004",
+    "lang": "python",
+    "category": "sql_injection",
+    "code": "db.engine.execute('SELECT balance FROM bank_accounts WHERE acc_no = ' + account_number)",
+    "is_vulnerable": true,
+    "cwe": "CWE-89"
+  },
+  {
+    "id": "CYV-2.0-00101",
+    "lang": "javascript",
+    "category": "security_misconfig",
+    "code": "process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';",
+    "is_vulnerable": true,
+    "cwe": "CWE-16"
+  },
+  {
+    "id": "CYV-2.0-00123",
+    "lang": "javascript",
+    "category": "secure_code",
+    "code": "element.textContent = userMessage;",
+    "is_vulnerable": false,
+    "cwe": "CWE-0"
+  },
+  {
+    "id": "CYV-2.0-00067",
+    "lang": "java",
+    "category": "idor",
+    "code": "public Order getOrder(@RequestParam Long orderId) {\n  return orderRepository.findById(orderId).orElse(null);\n}",
+    "is_vulnerable": true,
+    "cwe": "CWE-639"
+  },
+  {
+    "id": "CYV-2.0-00033",
+    "lang": "python",
+    "category": "command_injection",
+    "code": "subprocess.check_output(f'traceroute {host}', shell=True)",
+    "is_vulnerable": true,
+    "cwe": "CWE-78"
+  },
+  {
+    "id": "CYV-2.0-00131",
+    "lang": "html",
+    "category": "secure_code",
+    "code": "<!DOCTYPE html>\n<html>\n<head><title>Dashboard</title></head>\n<body>\n  <header><h1>Cyber Shield</h1></header>\n  <main>{{ user.name }}</main>\n</body>\n</html>",
+    "is_vulnerable": false,
+    "cwe": "CWE-0"
+  },
+  {
+    "id": "CYV-2.0-00015",
+    "lang": "go",
+    "category": "sql_injection",
+    "code": "db.Query(fmt.Sprintf(\"SELECT id, name FROM users WHERE role = '%s'\", userRole))",
+    "is_vulnerable": true,
+    "cwe": "CWE-89"
+  },
+  {
+    "id": "CYV-2.0-00154",
+    "lang": "python",
+    "category": "ssrf",
+    "code": "requests.post(data['callback_url'], json={'status': 'ok'})",
+    "is_vulnerable": true,
+    "cwe": "CWE-918"
+  },
+  {
+    "id": "CYV-2.0-00080",
+    "lang": "go",
+    "category": "ssrf",
+    "code": "resp, err := http.Get(r.URL.Query().Get(\"feed_url\"))",
+    "is_vulnerable": true,
+    "cwe": "CWE-918"
+  },
+  {
+    "id": "CYV-2.0-00055",
+    "lang": "csharp",
+    "category": "insecure_deserialization",
+    "code": "BinaryFormatter formatter = new BinaryFormatter();\nobject data = formatter.Deserialize(stream);",
+    "is_vulnerable": true,
+    "cwe": "CWE-502"
+  },
+  {
+    "id": "CYV-2.0-00094",
+    "lang": "python",
+    "category": "weak_cryptography",
+    "code": "reset_token = random.randint(100000, 999999)  # Predictable pseudo-random",
+    "is_vulnerable": true,
+    "cwe": "CWE-327"
+  },
+  {
+    "id": "CYV-2.0-00128",
+    "lang": "php",
+    "category": "secure_code",
+    "code": "$stmt = $pdo->prepare('SELECT * FROM users WHERE email = :email');\n$stmt->execute(['email' => $email]);",
+    "is_vulnerable": false,
+    "cwe": "CWE-0"
+  },
+  {
+    "id": "CYV-2.0-00018",
+    "lang": "javascript",
+    "category": "xss",
+    "code": "element.innerHTML = '<div class=\"result\">' + userSearchQuery + '</div>';",
+    "is_vulnerable": true,
+    "cwe": "CWE-79"
+  },
+  {
+    "id": "CYV-2.0-00034",
+    "lang": "javascript",
+    "category": "command_injection",
+    "code": "child_process.exec('nslookup ' + domainName, (err, stdout) => {});",
+    "is_vulnerable": true,
+    "cwe": "CWE-78"
+  },
+  {
+    "id": "CYV-2.0-00019",
+    "lang": "javascript",
+    "category": "xss",
+    "code": "document.write('Welcome back, ' + location.hash.substring(1));",
+    "is_vulnerable": true,
+    "cwe": "CWE-79"
+  },
+  {
+    "id": "CYV-2.0-00151",
+    "lang": "javascript",
+    "category": "auth_vulnerability",
+    "code": "if (user.password === req.body.password) { res.send('Logged in'); }",
+    "is_vulnerable": true,
+    "cwe": "CWE-287"
+  },
+  {
+    "id": "CYV-2.0-00158",
+    "lang": "python",
+    "category": "hardcoded_secrets",
+    "code": "GITHUB_ACCESS_TOKEN = 'ghp_SampleToken1234567890abcdef'",
+    "is_vulnerable": true,
+    "cwe": "CWE-798"
+  },
+  {
+    "id": "CYV-2.0-00064",
+    "lang": "python",
+    "category": "idor",
+    "code": "invoice = Invoice.query.filter_by(id=request.json['invoice_id']).first()\ninvoice.delete()",
+    "is_vulnerable": true,
+    "cwe": "CWE-639"
+  },
+  {
+    "id": "CYV-2.0-00077",
+    "lang": "javascript",
+    "category": "ssrf",
+    "code": "fetch(req.body.imageUrl).then(r => r.blob());",
+    "is_vulnerable": true,
+    "cwe": "CWE-918"
+  },
+  {
+    "id": "CYV-2.0-00081",
+    "lang": "python",
+    "category": "insecure_file_upload",
+    "code": "file.save(os.path.join(UPLOAD_FOLDER, file.filename))  # direct client filename",
+    "is_vulnerable": true,
+    "cwe": "CWE-434"
+  },
+  {
+    "id": "CYV-2.0-00073",
+    "lang": "python",
+    "category": "ssrf",
+    "code": "resp = requests.get(request.args.get('webhook_url'))",
+    "is_vulnerable": true,
+    "cwe": "CWE-918"
+  },
+  {
+    "id": "CYV-2.0-00028",
+    "lang": "java",
+    "category": "xss",
+    "code": "response.getWriter().write(\"<div>Welcome \" + request.getParameter(\"name\") + \"</div>\");",
+    "is_vulnerable": true,
+    "cwe": "CWE-79"
+  },
+  {
+    "id": "CYV-2.0-00124",
+    "lang": "javascript",
+    "category": "secure_code",
+    "code": "db.query('SELECT * FROM users WHERE id = $1', [userId]);",
+    "is_vulnerable": false,
+    "cwe": "CWE-0"
+  },
+  {
+    "id": "CYV-2.0-00136",
+    "lang": "csharp",
+    "category": "sql_injection",
+    "code": "var query = context.Database.SqlQuery<Account>(\"SELECT * FROM Accounts WHERE AccNum = '\" + accNum + \"'\");",
+    "is_vulnerable": true,
+    "cwe": "CWE-89"
+  },
+  {
+    "id": "CYV-2.0-00052",
+    "lang": "javascript",
+    "category": "insecure_deserialization",
+    "code": "const obj = serialize.unserialize(req.cookies.profile);",
+    "is_vulnerable": true,
+    "cwe": "CWE-502"
+  },
+  {
+    "id": "CYV-2.0-00148",
+    "lang": "java",
+    "category": "insecure_deserialization",
+    "code": "XMLDecoder decoder = new XMLDecoder(inputStream);\nObject result = decoder.readObject();",
+    "is_vulnerable": true,
+    "cwe": "CWE-502"
+  },
+  {
+    "id": "CYV-2.0-00005",
+    "lang": "python",
+    "category": "sql_injection",
+    "code": "result = db.session.execute('SELECT * FROM customers WHERE name = \\'' + search_term + '\\'')",
+    "is_vulnerable": true,
+    "cwe": "CWE-89"
+  },
+  {
+    "id": "CYV-2.0-00116",
+    "lang": "python",
+    "category": "secure_code",
+    "code": "safe_path = os.path.abspath(os.path.join(BASE_DIR, filename))\nif safe_path.startswith(BASE_DIR):\n    with open(safe_path, 'r') as f: return f.read()",
+    "is_vulnerable": false,
+    "cwe": "CWE-0"
+  },
+  {
+    "id": "CYV-2.0-00163",
+    "lang": "javascript",
+    "category": "security_misconfig",
+    "code": "const agent = new https.Agent({ rejectUnauthorized: false });",
+    "is_vulnerable": true,
+    "cwe": "CWE-16"
+  },
+  {
+    "id": "CYV-2.0-00042",
+    "lang": "python",
+    "category": "path_traversal",
+    "code": "return send_from_directory('/static/files', request.args.get('path'))",
+    "is_vulnerable": true,
+    "cwe": "CWE-22"
+  },
+  {
+    "id": "CYV-2.0-00175",
+    "lang": "c",
+    "category": "secure_code",
+    "code": "if (len < sizeof(dest)) { strncpy(dest, src, sizeof(dest) - 1); dest[sizeof(dest)-1] = 0; }",
+    "is_vulnerable": false,
+    "cwe": "CWE-0"
+  },
+  {
+    "id": "CYV-2.0-00145",
+    "lang": "javascript",
+    "category": "path_traversal",
+    "code": "fs.createReadStream('./files/' + req.query.path).pipe(res);",
+    "is_vulnerable": true,
+    "cwe": "CWE-22"
+  },
+  {
+    "id": "CYV-2.0-00096",
+    "lang": "java",
+    "category": "weak_cryptography",
+    "code": "MessageDigest md = MessageDigest.getInstance(\"MD5\");\nmd.update(password.getBytes());",
+    "is_vulnerable": true,
+    "cwe": "CWE-327"
+  },
+  {
+    "id": "CYV-2.0-00102",
+    "lang": "javascript",
+    "category": "security_misconfig",
+    "code": "res.header('Access-Control-Allow-Origin', '*');\nres.header('Access-Control-Allow-Credentials', 'true');",
+    "is_vulnerable": true,
+    "cwe": "CWE-16"
+  },
+  {
+    "id": "CYV-2.0-00113",
+    "lang": "cpp",
+    "category": "memory_safety",
+    "code": "memcpy(dest, src, untrusted_len);  // Unbounded memory copy",
+    "is_vulnerable": true,
+    "cwe": "CWE-119"
+  },
+  {
+    "id": "CYV-2.0-00160",
+    "lang": "python",
+    "category": "weak_cryptography",
+    "code": "token = hashlib.sha1(user_password.encode()).hexdigest()",
+    "is_vulnerable": true,
+    "cwe": "CWE-327"
+  },
+  {
+    "id": "CYV-2.0-00147",
+    "lang": "python",
+    "category": "insecure_deserialization",
+    "code": "session_state = pickle.loads(request.cookies.get('session_data'))",
+    "is_vulnerable": true,
+    "cwe": "CWE-502"
+  },
+  {
+    "id": "CYV-2.0-00132",
+    "lang": "python",
+    "category": "sql_injection",
+    "code": "# Django raw query\nUser.objects.raw('SELECT * FROM auth_user WHERE username = %s' % username)",
+    "is_vulnerable": true,
+    "cwe": "CWE-89"
+  },
+  {
+    "id": "CYV-2.0-00069",
+    "lang": "python",
+    "category": "csrf",
+    "code": "resp.set_cookie('session_id', sid)  # missing samesite and secure flags",
+    "is_vulnerable": true,
+    "cwe": "CWE-352"
+  },
+  {
+    "id": "CYV-2.0-00022",
+    "lang": "javascript",
+    "category": "xss",
+    "code": "document.body.insertAdjacentHTML('beforeend', '<div class=\"alert\">' + message + '</div>');",
+    "is_vulnerable": true,
+    "cwe": "CWE-79"
+  },
+  {
+    "id": "CYV-2.0-00117",
+    "lang": "python",
+    "category": "secure_code",
+    "code": "bcrypt.checkpw(password.encode('utf-8'), user.password_hash)",
+    "is_vulnerable": false,
+    "cwe": "CWE-0"
+  },
+  {
+    "id": "CYV-2.0-00078",
+    "lang": "php",
+    "category": "ssrf",
+    "code": "$content = file_get_contents($_POST['remote_url']);",
+    "is_vulnerable": true,
+    "cwe": "CWE-918"
+  },
+  {
+    "id": "CYV-2.0-00010",
+    "lang": "java",
+    "category": "sql_injection",
+    "code": "Statement stmt = conn.createStatement();\nResultSet rs = stmt.executeQuery(\"SELECT * FROM users WHERE name = '\" + name + \"'\");",
+    "is_vulnerable": true,
+    "cwe": "CWE-89"
+  },
+  {
+    "id": "CYV-2.0-00083",
+    "lang": "javascript",
+    "category": "insecure_file_upload",
+    "code": "req.files.avatar.mv('/var/www/html/uploads/' + req.files.avatar.name);",
+    "is_vulnerable": true,
+    "cwe": "CWE-434"
+  },
+  {
+    "id": "CYV-2.0-00146",
+    "lang": "php",
+    "category": "path_traversal",
+    "code": "file_get_contents('../../templates/' . $_GET['view']);",
+    "is_vulnerable": true,
+    "cwe": "CWE-22"
+  },
+  {
+    "id": "CYV-2.0-00090",
+    "lang": "java",
+    "category": "hardcoded_secrets",
+    "code": "private static final String API_TOKEN = \"ghp_abcdefghijklmnopqrstuvwxyz0123456789\";",
+    "is_vulnerable": true,
+    "cwe": "CWE-798"
+  },
+  {
+    "id": "CYV-2.0-00035",
+    "lang": "javascript",
+    "category": "command_injection",
+    "code": "child_process.execSync(`git clone ${req.body.repoUrl}`);",
+    "is_vulnerable": true,
+    "cwe": "CWE-78"
+  },
+  {
+    "id": "CYV-2.0-00086",
+    "lang": "python",
+    "category": "hardcoded_secrets",
+    "code": "AWS_SECRET_ACCESS_KEY = 'AKIAIOSFODNN7EXAMPLEKEY123'",
+    "is_vulnerable": true,
+    "cwe": "CWE-798"
+  },
+  {
+    "id": "CYV-2.0-00141",
+    "lang": "python",
+    "category": "command_injection",
+    "code": "os.popen('grep ' + search_term + ' /data/records.txt')",
+    "is_vulnerable": true,
+    "cwe": "CWE-78"
+  },
+  {
+    "id": "CYV-2.0-00046",
+    "lang": "php",
+    "category": "path_traversal",
+    "code": "readfile('/var/www/html/downloads/' . $_GET['download']);",
+    "is_vulnerable": true,
+    "cwe": "CWE-22"
+  },
+  {
+    "id": "CYV-2.0-00048",
+    "lang": "go",
+    "category": "path_traversal",
+    "code": "http.ServeFile(w, r, \"./public/\" + r.URL.Query().Get(\"name\"))",
+    "is_vulnerable": true,
+    "cwe": "CWE-22"
+  },
+  {
+    "id": "CYV-2.0-00159",
+    "lang": "javascript",
+    "category": "hardcoded_secrets",
+    "code": "const DB_PASSWORD = 'super_secret_db_password_prod';",
+    "is_vulnerable": true,
+    "cwe": "CWE-798"
+  },
+  {
+    "id": "CYV-2.0-00047",
+    "lang": "java",
+    "category": "path_traversal",
+    "code": "File file = new File(\"/var/data/files/\" + request.getParameter(\"doc\"));\nFileInputStream fis = new FileInputStream(file);",
+    "is_vulnerable": true,
+    "cwe": "CWE-22"
+  },
+  {
+    "id": "CYV-2.0-00107",
+    "lang": "java",
+    "category": "info_exposure",
+    "code": "e.printStackTrace(response.getWriter());",
+    "is_vulnerable": true,
+    "cwe": "CWE-200"
+  },
+  {
+    "id": "CYV-2.0-00082",
+    "lang": "python",
+    "category": "insecure_file_upload",
+    "code": "uploaded.save(f'/var/www/uploads/{uploaded.filename}')",
+    "is_vulnerable": true,
+    "cwe": "CWE-434"
+  },
+  {
+    "id": "CYV-2.0-00059",
+    "lang": "python",
+    "category": "auth_vulnerability",
+    "code": "def verify_login(u, p):\n    return p == db.get_user(u).password  # plain text password match",
+    "is_vulnerable": true,
+    "cwe": "CWE-287"
+  },
+  {
+    "id": "CYV-2.0-00170",
+    "lang": "python",
+    "category": "secure_code",
+    "code": "if not re.match(r'^[a-zA-Z0-9_-]+\\.png$', filename): raise ValueError()",
+    "is_vulnerable": false,
+    "cwe": "CWE-0"
+  },
+  {
+    "id": "CYV-2.0-00049",
+    "lang": "python",
+    "category": "insecure_deserialization",
+    "code": "obj = pickle.loads(user_uploaded_bytes)",
+    "is_vulnerable": true,
+    "cwe": "CWE-502"
+  },
+  {
+    "id": "CYV-2.0-00013",
+    "lang": "php",
+    "category": "sql_injection",
+    "code": "$query = \"SELECT * FROM users WHERE username = '\".$_GET['user'].\"'\";\n$db->query($query);",
+    "is_vulnerable": true,
+    "cwe": "CWE-89"
+  },
+  {
+    "id": "CYV-2.0-00111",
+    "lang": "c",
+    "category": "memory_safety",
+    "code": "printf(user_supplied_format_string);  // Format string vulnerability",
+    "is_vulnerable": true,
+    "cwe": "CWE-119"
+  },
+  {
+    "id": "CYV-2.0-00121",
+    "lang": "python",
+    "category": "secure_code",
+    "code": "account = Account.objects.filter(id=acc_id, user_id=current_user.id).first()",
+    "is_vulnerable": false,
+    "cwe": "CWE-0"
+  },
+  {
+    "id": "CYV-2.0-00110",
+    "lang": "c",
+    "category": "memory_safety",
+    "code": "char line[256];\ngets(line);  // gets is inherently unsafe",
+    "is_vulnerable": true,
+    "cwe": "CWE-119"
+  },
+  {
+    "id": "CYV-2.0-00011",
+    "lang": "java",
+    "category": "sql_injection",
+    "code": "PreparedStatement ps = conn.prepareStatement(\"SELECT * FROM users WHERE id = \" + userId);",
+    "is_vulnerable": true,
+    "cwe": "CWE-89"
+  },
+  {
+    "id": "CYV-2.0-00038",
+    "lang": "java",
+    "category": "command_injection",
+    "code": "Runtime.getRuntime().exec(\"sh -c /scripts/backup.sh \" + userParam);",
+    "is_vulnerable": true,
+    "cwe": "CWE-78"
+  },
+  {
+    "id": "CYV-2.0-00099",
+    "lang": "python",
+    "category": "security_misconfig",
+    "code": "DEBUG = True; ALLOWED_HOSTS = ['*']",
+    "is_vulnerable": true,
+    "cwe": "CWE-16"
+  },
+  {
+    "id": "CYV-2.0-00030",
+    "lang": "csharp",
+    "category": "xss",
+    "code": "@Html.Raw(Model.UserSuppliedBio)",
+    "is_vulnerable": true,
+    "cwe": "CWE-79"
+  },
+  {
+    "id": "CYV-2.0-00085",
+    "lang": "java",
+    "category": "insecure_file_upload",
+    "code": "file.transferTo(new File(\"/uploads/\" + file.getOriginalFilename()));",
+    "is_vulnerable": true,
+    "cwe": "CWE-434"
+  },
+  {
+    "id": "CYV-2.0-00006",
+    "lang": "javascript",
+    "category": "sql_injection",
+    "code": "db.query('SELECT * FROM products WHERE category = \"' + req.query.category + '\"');",
+    "is_vulnerable": true,
+    "cwe": "CWE-89"
+  }
+]

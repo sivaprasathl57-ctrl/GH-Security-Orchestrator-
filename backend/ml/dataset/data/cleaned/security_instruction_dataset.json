@@ -1,2282 +1,1410 @@
 [
   {
-    "id": "SAMPLE-00001",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "cursor.execute('SELECT * FROM users WHERE username = ' + user_input)",
-    "category": "sql_injection",
+    "id": "CYV-2.0-00149",
+    "lang": "php",
+    "category": "insecure_deserialization",
+    "code": "$obj = unserialize(base64_decode($_POST['data']));",
     "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "sql_injection",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
+    "cwe": "CWE-502"
   },
   {
-    "id": "SAMPLE-00002",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "query = f'SELECT id, email, password FROM accounts WHERE id = {user_id}'",
-    "category": "sql_injection",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "sql_injection",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00003",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "raw_query = 'UPDATE users SET email=\"' + email + '\" WHERE id=' + user_id",
-    "category": "sql_injection",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "sql_injection",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00004",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "cursor.execute('DELETE FROM orders WHERE order_id = %s' % order_param)",
-    "category": "sql_injection",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "sql_injection",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00005",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "db.execute('SELECT * FROM articles WHERE slug = {}'.format(slug))",
-    "category": "sql_injection",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "sql_injection",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00006",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "db.engine.execute('SELECT balance FROM bank_accounts WHERE acc_no = ' + account_number)",
-    "category": "sql_injection",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "sql_injection",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00007",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "cursor.execute(f'SELECT * FROM employees WHERE department = \"{dept}\"')",
-    "category": "sql_injection",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "sql_injection",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00008",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "db.query(f'DELETE FROM cart_items WHERE session = \"{sess}\"')",
-    "category": "sql_injection",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "sql_injection",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00009",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "cursor.execute('SELECT count(*) FROM members WHERE email = \"' + email_val + '\"')",
-    "category": "sql_injection",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "sql_injection",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00010",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "db.query('SELECT * FROM products WHERE category = \"' + req.query.category + '\"')",
-    "category": "sql_injection",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "sql_injection",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00011",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "connection.query(`SELECT * FROM customers WHERE name LIKE '%${searchTerm}%'`)",
-    "category": "sql_injection",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "sql_injection",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00012",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "db.raw('SELECT * FROM transactions WHERE tx_id = ' + req.body.txId)",
-    "category": "sql_injection",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "sql_injection",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00013",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "db.query(`UPDATE credentials SET reset_token = '${token}' WHERE email = '${email}'`)",
-    "category": "sql_injection",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "sql_injection",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00014",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "db.run(`INSERT INTO audit_log (action) VALUES ('${userAction}')`)",
-    "category": "sql_injection",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "sql_injection",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00015",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "prisma.$queryRawUnsafe(`SELECT * FROM users WHERE email = '${email}'`)",
-    "category": "sql_injection",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "sql_injection",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00016",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "Statement stmt = conn.createStatement(); ResultSet rs = stmt.executeQuery('SELECT * FROM users WHERE name = ' + name);",
-    "category": "sql_injection",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "sql_injection",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00017",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "String query = \"SELECT * FROM emp WHERE emp_id = '\" + empId + \"'\"; stmt.execute(query);",
-    "category": "sql_injection",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "sql_injection",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00018",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "String sql = 'SELECT * FROM products WHERE title = ' + request.getParameter('title');",
-    "category": "sql_injection",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "sql_injection",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00019",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "entityManager.createNativeQuery(\"SELECT * FROM accounts WHERE iban = '\" + iban + \"'\").getResultList();",
-    "category": "sql_injection",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "sql_injection",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00020",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "$query = \"SELECT * FROM users WHERE username = '\".$_GET['user'].\"'\"; $db->query($query);",
-    "category": "sql_injection",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "sql_injection",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00021",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "pg_query($conn, \"SELECT * FROM comments WHERE post_id = \" . $_POST['post_id']);",
-    "category": "sql_injection",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "sql_injection",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00022",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "$mysqli->query(\"DELETE FROM sessions WHERE id = '\" . $_COOKIE['sid'] . \"'\");",
-    "category": "sql_injection",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "sql_injection",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00023",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "db.Query(fmt.Sprintf(\"SELECT id, name FROM users WHERE role = '%s'\", userRole))",
-    "category": "sql_injection",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "sql_injection",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00024",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "rows, err := db.QueryContext(ctx, \"SELECT * FROM logs WHERE tag = '\" + tag + \"'\")",
-    "category": "sql_injection",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "sql_injection",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00025",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "SqlCommand cmd = new SqlCommand(\"SELECT * FROM Users WHERE UserName = '\" + userName + \"'\", conn);",
-    "category": "sql_injection",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "sql_injection",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00026",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "var users = context.Database.SqlQuery<User>(\"SELECT * FROM Users WHERE Email = '\" + email + \"'\").ToList();",
-    "category": "sql_injection",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "sql_injection",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00027",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "User.find_by_sql(\"SELECT * FROM users WHERE name = '#{params[:name]}'\")",
-    "category": "sql_injection",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "sql_injection",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00028",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "User input concatenated directly into database query without parameterized binding",
-    "category": "sql_injection",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "sql_injection",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00029",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "Dynamic SQL query constructed with string formatting allows boolean-blind and error-based injection",
-    "category": "sql_injection",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "sql_injection",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00030",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "Unescaped single quotes in search parameter permits SQL authentication bypass",
-    "category": "sql_injection",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "sql_injection",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00031",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "Raw SQL query executed via ORM bypass without placeholder escaping",
-    "category": "sql_injection",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "sql_injection",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00032",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "element.innerHTML = '<div class=\"result\">' + userSearchQuery + '</div>'",
-    "category": "xss",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "xss",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00033",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "document.write('Welcome back, ' + location.hash.substring(1));",
-    "category": "xss",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "xss",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00034",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "document.getElementById('profile').innerHTML = userBio;",
-    "category": "xss",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "xss",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00035",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "$('#output').html(decodeURIComponent(window.location.search));",
-    "category": "xss",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "xss",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00036",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "dangerouslySetInnerHTML={{ __html: userProvidedHtml }}",
-    "category": "xss",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "xss",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00037",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "v-html=\"comment.bodyWithRawHtml\"",
-    "category": "xss",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "xss",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00038",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "<div [innerHTML]=\"trustedUserString\"></div>",
-    "category": "xss",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "xss",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00039",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "document.body.insertAdjacentHTML('beforeend', '<div class=\"alert\">' + message + '</div>')",
-    "category": "xss",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "xss",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00040",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "window.location.href = 'javascript:' + userProvidedUrl;",
-    "category": "xss",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "xss",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00041",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "eval('displayMessage(\"' + unescapedInput + '\")');",
-    "category": "xss",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "xss",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00042",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "setTimeout('runUserScript(' + req.params.fnName + ')', 1000);",
-    "category": "xss",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "xss",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00043",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "const markup = `<div class=\"card\">${unescapedBio}</div>`; container.innerHTML = markup;",
-    "category": "xss",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "xss",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00044",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "return render_template_string('<h1>Hello, ' + request.args.get('name') + '</h1>')",
-    "category": "xss",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "xss",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00045",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "return Response('<html><body>' + user_input + '</body></html>', mimetype='text/html')",
-    "category": "xss",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "xss",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00046",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "template = Template('Hello {{ name }}'); return template.render(name=Markup(raw_input))",
-    "category": "xss",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "xss",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00047",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "echo '<p>Comment: ' . $_POST['comment'] . '</p>';",
-    "category": "xss",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "xss",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00048",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "printf('<span>User bio: %s</span>', $_GET['bio']);",
-    "category": "xss",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "xss",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00049",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "echo '<script>console.log(\"User: ' . $username . '\");</script>';",
-    "category": "xss",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "xss",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00050",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "out.println(\"<script>var username = '\" + request.getParameter(\"username\") + \"';</script>\");",
-    "category": "xss",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "xss",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00051",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "response.getWriter().write(\"<div>Welcome \" + request.getParameter(\"name\") + \"</div>\");",
-    "category": "xss",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "xss",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00052",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "w.Write([]byte(fmt.Sprintf(\"<p>Feedback: %s</p>\", r.URL.Query().Get(\"msg\"))))",
-    "category": "xss",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "xss",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00053",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "Unsanitized client-side reflection of query string in innerHTML",
-    "category": "xss",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "xss",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00054",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "Reflected XSS payload execution via script tag injection in response body",
-    "category": "xss",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "xss",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00055",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "DOM-based cross-site scripting sink reading from document.location and writing to HTML",
-    "category": "xss",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "xss",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00056",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "Stored user comments rendered without HTML entity encoding",
-    "category": "xss",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "xss",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00057",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "os.system('ping -c 4 ' + target_ip)",
+    "id": "CYV-2.0-00037",
+    "lang": "php",
     "category": "command_injection",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "command_injection",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00058",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "subprocess.Popen('cat /var/log/' + log_name, shell=True)",
-    "category": "command_injection",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "command_injection",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00059",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "child_process.exec('nslookup ' + domainName, (err, stdout) => {})",
-    "category": "command_injection",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "command_injection",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00060",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "subprocess.check_output(f'traceroute {host}', shell=True)",
-    "category": "command_injection",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "command_injection",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00061",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "exec('tar -czf ' + archive_name + ' ' + target_directory)",
-    "category": "command_injection",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "command_injection",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00062",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "Runtime.getRuntime().exec(\"sh -c /scripts/backup.sh \" + userParam);",
-    "category": "command_injection",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "command_injection",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00063",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
     "code": "system('convert ' . $uploaded_img . ' -resize 100x100 ' . $thumb);",
-    "category": "command_injection",
     "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "command_injection",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
+    "cwe": "CWE-78"
   },
   {
-    "id": "SAMPLE-00064",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "passthru('whois ' . $_GET['domain']);",
-    "category": "command_injection",
+    "id": "CYV-2.0-00016",
+    "lang": "csharp",
+    "category": "sql_injection",
+    "code": "SqlCommand cmd = new SqlCommand(\"SELECT * FROM Users WHERE UserName = '\" + userName + \"'\", conn);",
     "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "command_injection",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
+    "cwe": "CWE-89"
   },
   {
-    "id": "SAMPLE-00065",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "shell_exec('curl -s ' . $user_supplied_url);",
-    "category": "command_injection",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "command_injection",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00066",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "os.popen('grep ' + search_keyword + ' /app/data.txt')",
-    "category": "command_injection",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "command_injection",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00067",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "child_process.execSync(`git clone ${req.body.repoUrl}`)",
-    "category": "command_injection",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "command_injection",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00068",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "subprocess.run('pdf2text ' + filename + ' output.txt', shell=True)",
-    "category": "command_injection",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "command_injection",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00069",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "ProcessBuilder pb = new ProcessBuilder(\"bash\", \"-c\", \"ls -la \" + directory);",
-    "category": "command_injection",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "command_injection",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00070",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "cmd := exec.Command(\"sh\", \"-c\", fmt.Sprintf(\"ping %s\", ip))",
-    "category": "command_injection",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "command_injection",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00071",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "child_process.spawn('sh', ['-c', userCommand], { shell: true })",
-    "category": "command_injection",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "command_injection",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00072",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "Unsanitized parameter passed to shell execution environment allows arbitrary command chaining",
-    "category": "command_injection",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "command_injection",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00073",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "Subprocess invoked with shell=True and untrusted concatenated arguments",
-    "category": "command_injection",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "command_injection",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00074",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "Remote code execution via command injection in system utility wrapper",
-    "category": "command_injection",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "command_injection",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00075",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "with open('/var/www/uploads/' + filename, 'r') as f: content = f.read()",
-    "category": "path_traversal",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "path_traversal",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00076",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "res.sendFile(path.join(__dirname, 'public/docs', req.query.file))",
-    "category": "path_traversal",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "path_traversal",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00077",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "return send_from_directory('/static/files', request.args.get('path'))",
-    "category": "path_traversal",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "path_traversal",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00078",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "include($_GET['page'] . '.php');",
-    "category": "path_traversal",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "path_traversal",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00079",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "require_once('/modules/' . $template_name);",
-    "category": "path_traversal",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "path_traversal",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00080",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "file_get_contents('../../templates/' . $_GET['view']);",
-    "category": "path_traversal",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "path_traversal",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00081",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "File file = new File(\"/var/data/files/\" + request.getParameter(\"doc\")); FileInputStream fis = new FileInputStream(file);",
-    "category": "path_traversal",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "path_traversal",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00082",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "fs.readFile('/var/app/reports/' + req.params.reportId, 'utf8', (err, data) => {})",
-    "category": "path_traversal",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "path_traversal",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00083",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "with open(os.path.join(STATIC_DIR, user_file), 'rb') as f: return f.read()",
-    "category": "path_traversal",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "path_traversal",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00084",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "http.ServeFile(w, r, \"./public/\" + r.URL.Query().Get(\"name\"))",
-    "category": "path_traversal",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "path_traversal",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00085",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "data = open(f'/srv/media/{requested_asset}').read()",
-    "category": "path_traversal",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "path_traversal",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00086",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "res.download(path.resolve('storage', req.query.filename))",
-    "category": "path_traversal",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "path_traversal",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00087",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "Path traversal using dot-dot-slash sequence to read arbitrary system files like /etc/passwd",
-    "category": "path_traversal",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "path_traversal",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00088",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "Local file inclusion flaw allows attacker to load arbitrary server scripts",
-    "category": "path_traversal",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "path_traversal",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00089",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "Unvalidated filename parameter allows escape from designated root directory",
-    "category": "path_traversal",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "path_traversal",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00090",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "jwt.decode(token, verify=False)",
-    "category": "auth_vulnerability",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "auth_vulnerability",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00091",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "jwt.decode(token, SECRET_KEY, algorithms=['none', 'HS256'])",
-    "category": "auth_vulnerability",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "auth_vulnerability",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00092",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "if username == 'admin' and password == 'admin123': session['is_admin'] = True",
-    "category": "auth_vulnerability",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "auth_vulnerability",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00093",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "password == request.form['password']  # plain text comparison without hashing",
-    "category": "auth_vulnerability",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "auth_vulnerability",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00094",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "resp.set_cookie('auth_token', token, httponly=False, secure=False)",
-    "category": "auth_vulnerability",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "auth_vulnerability",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00095",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "verify_signature = False in JWT authorization header check",
-    "category": "auth_vulnerability",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "auth_vulnerability",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00096",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "claims = jwt.decode(token, options={'verify_signature': False})",
-    "category": "auth_vulnerability",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "auth_vulnerability",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00097",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "def verify_login(u, p): return p == db.get_user(u).password",
-    "category": "auth_vulnerability",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "auth_vulnerability",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00098",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "session['user_id'] = request.cookies.get('user_id')  # insecure cookie trust",
-    "category": "auth_vulnerability",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "auth_vulnerability",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00099",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "jwt.verify(token, secret, { algorithms: ['none', 'HS256'] })",
-    "category": "auth_vulnerability",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "auth_vulnerability",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00100",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "Hardcoded default admin credentials checked directly in source code",
-    "category": "auth_vulnerability",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "auth_vulnerability",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00101",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "JWT alg=none vulnerability permits forged administrative identity tokens",
-    "category": "auth_vulnerability",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "auth_vulnerability",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00102",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "Broken authentication mechanism allows session hijacking via unencrypted cookies",
-    "category": "auth_vulnerability",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "auth_vulnerability",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00103",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "User.objects.get(id=request.GET['user_id'])  # No tenant or ownership verification",
-    "category": "idor",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "idor",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00104",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "const account = await Account.findById(req.params.id); return res.json(account);",
-    "category": "idor",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "idor",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00105",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "db.invoices.find_one({'_id': ObjectId(request.json['invoice_id'])})",
-    "category": "idor",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "idor",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00106",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "Order.query.filter_by(id=order_id).first()  # does not check if order belongs to current user",
-    "category": "idor",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "idor",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00107",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "SELECT * FROM patient_records WHERE record_id = req.body.record_id",
-    "category": "idor",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "idor",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00108",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "router.get('/documents/:docId', async (req, res) => { const doc = await Doc.findOne({ id: req.params.docId }); res.json(doc); });",
-    "category": "idor",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "idor",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00109",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "return db.query('SELECT ssn, salary, address FROM employee_data WHERE emp_no = ?', [empId])",
-    "category": "idor",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "idor",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00110",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "CreditCard.query.get(req.args.get('card_id')).delete()",
-    "category": "idor",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "idor",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00111",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "const profile = await Profile.findById(req.params.profileId); res.send(profile);",
-    "category": "idor",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "idor",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00112",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "Record fetched by request-supplied ID with no visible ownership filter or session boundary",
-    "category": "idor",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "idor",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00113",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "Horizontal privilege escalation allows viewing other tenants data by incrementing account ID",
-    "category": "idor",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "idor",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00114",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "BOLA vulnerability: API exposes object state without verifying caller matches the resource owner",
-    "category": "idor",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "idor",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00115",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "@csrf_exempt\n@app.route('/api/account/transfer', methods=['POST'])",
-    "category": "csrf",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "csrf",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00116",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "csrf_protect = False in form validation middleware configuration",
-    "category": "csrf",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "csrf",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00117",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "enable_csrf: false in express-session and csurf setup",
-    "category": "csrf",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "csrf",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00118",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "resp.set_cookie('session_id', sess_val)  # missing samesite and secure flag",
-    "category": "csrf",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "csrf",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00119",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "wtforms.CSRF = False; form = TransferFundsForm()",
-    "category": "csrf",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "csrf",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00120",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "app.use(cookieParser()); // csrf protection omitted for billing routes",
-    "category": "csrf",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "csrf",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00121",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "cookie.set('session', sid, { sameSite: false, secure: false })",
-    "category": "csrf",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "csrf",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00122",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "State-changing POST request performed without anti-CSRF token verification",
-    "category": "csrf",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "csrf",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00123",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "Cookie set without SameSite attribute allowing cross-origin request inclusion",
-    "category": "csrf",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "csrf",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00124",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "CSRF protection explicitly disabled on sensitive state mutation route",
-    "category": "csrf",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "csrf",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00125",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "requests.get(request.args.get('webhook_url'))  # Unvalidated SSRF sink",
-    "category": "ssrf_upload",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "ssrf_upload",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00126",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "urllib.request.urlopen(user_provided_url)",
-    "category": "ssrf_upload",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "ssrf_upload",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00127",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "http.get(req.body.targetUrl, (response) => {})",
-    "category": "ssrf_upload",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "ssrf_upload",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00128",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "file.save(os.path.join(UPLOAD_FOLDER, file.filename))  # Direct client filename use",
-    "category": "ssrf_upload",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "ssrf_upload",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00129",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "req.files.avatar.mv('/var/www/html/uploads/' + req.files.avatar.name)",
-    "category": "ssrf_upload",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "ssrf_upload",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00130",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "move_uploaded_file($_FILES['doc']['tmp_name'], 'uploads/' . $_FILES['doc']['name']);",
-    "category": "ssrf_upload",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "ssrf_upload",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00131",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "httpx.get(req.query.avatar_url)  # SSRF to cloud metadata service",
-    "category": "ssrf_upload",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "ssrf_upload",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00132",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "Uploaded file saved using client-supplied filename without extension or MIME check",
-    "category": "ssrf_upload",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "ssrf_upload",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00133",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "Server fetches arbitrary internal metadata endpoint 169.254.169.254 via unvalidated URL",
-    "category": "ssrf_upload",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "ssrf_upload",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00134",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "Unrestricted upload of executable PHP or JSP file to public webroot directory",
-    "category": "ssrf_upload",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "ssrf_upload",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00135",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "app.run(debug=True, host='0.0.0.0')",
-    "category": "security_misconfig",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "security_misconfig",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00136",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "DEBUG = True; ALLOWED_HOSTS = ['*']",
-    "category": "security_misconfig",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "security_misconfig",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00137",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "Access-Control-Allow-Origin: * with Access-Control-Allow-Credentials: true",
-    "category": "security_misconfig",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "security_misconfig",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00138",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "requests.get(target_url, verify=False)",
-    "category": "security_misconfig",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "security_misconfig",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00139",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "NODE_TLS_REJECT_UNAUTHORIZED = '0'",
-    "category": "security_misconfig",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "security_misconfig",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00140",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "ssl._create_default_https_context = ssl._create_unverified_context",
-    "category": "security_misconfig",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "security_misconfig",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00141",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "print(f'User password is: {user_password}')",
-    "category": "security_misconfig",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "security_misconfig",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00142",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "console.log('API Secret Key:', process.env.SECRET_KEY || 'hardcoded_key')",
-    "category": "security_misconfig",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "security_misconfig",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00143",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "cors = CORS(app, origins='*', supports_credentials=True)",
-    "category": "security_misconfig",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "security_misconfig",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00144",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "CORS Access-Control-Allow-Origin wildcard configured alongside credential support",
-    "category": "security_misconfig",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "security_misconfig",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00145",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "Debug mode active in production environment leaking sensitive stack traces",
-    "category": "security_misconfig",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "security_misconfig",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00146",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "TLS certificate verification disabled allowing Man-in-the-Middle attacks",
-    "category": "security_misconfig",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "security_misconfig",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00147",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "SECRET_KEY = 'super_secret_jwt_key_12345'",
-    "category": "insecure_crypto_secret",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "insecure_crypto_secret",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00148",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "AWS_SECRET_ACCESS_KEY = 'AKIAIOSFODNN7EXAMPLE'",
-    "category": "insecure_crypto_secret",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "insecure_crypto_secret",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00149",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "cipher = DES.new(key, DES.MODE_ECB)",
-    "category": "insecure_crypto_secret",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "insecure_crypto_secret",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00150",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "hashlib.md5(password.encode()).hexdigest()",
-    "category": "insecure_crypto_secret",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "insecure_crypto_secret",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00151",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "random.seed(1234); token = random.randint(1000, 9999)",
-    "category": "insecure_crypto_secret",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "insecure_crypto_secret",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00152",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "Math.random().toString(36).substring(2)",
-    "category": "insecure_crypto_secret",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "insecure_crypto_secret",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00153",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "Hardcoded private encryption key embedded in source control",
-    "category": "insecure_crypto_secret",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "insecure_crypto_secret",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00154",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "Deprecated MD5 or SHA1 hash algorithm utilized for password protection",
-    "category": "insecure_crypto_secret",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "insecure_crypto_secret",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00155",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "Predictable pseudo-random number generator utilized for security token generation",
-    "category": "insecure_crypto_secret",
-    "is_vulnerable": true,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "insecure_crypto_secret",
-      "remediation": "Apply parameterized binding, boundary checking, or safe APIs."
-    }
-  },
-  {
-    "id": "SAMPLE-00156",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "cursor.execute('SELECT * FROM users WHERE username = %s', (user_input,))",
+    "id": "CYV-2.0-00125",
+    "lang": "javascript",
     "category": "secure_code",
+    "code": "const safe = path.resolve(BASE_DIR, filename);\nif (!safe.startsWith(BASE_DIR)) throw new Error('Access denied');",
     "is_vulnerable": false,
-    "is_hard_negative": true,
-    "expected": {
-      "label": "secure_code",
-      "remediation": "Verified Secure"
-    }
+    "cwe": "CWE-0"
   },
   {
-    "id": "SAMPLE-00157",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "db.query('SELECT * FROM users WHERE id = $1', [userId])",
+    "id": "CYV-2.0-00014",
+    "lang": "php",
+    "category": "sql_injection",
+    "code": "DB::select(\"SELECT * FROM users WHERE email = '\" . $request->input('email') . \"'\");",
+    "is_vulnerable": true,
+    "cwe": "CWE-89"
+  },
+  {
+    "id": "CYV-2.0-00156",
+    "lang": "python",
+    "category": "insecure_file_upload",
+    "code": "fs.save(f'/static/uploads/{uploaded_file.filename}')",
+    "is_vulnerable": true,
+    "cwe": "CWE-434"
+  },
+  {
+    "id": "CYV-2.0-00129",
+    "lang": "c",
     "category": "secure_code",
+    "code": "char buffer[64];\nstrncpy(buffer, user_input, sizeof(buffer) - 1);\nbuffer[sizeof(buffer) - 1] = '\\0';",
     "is_vulnerable": false,
-    "is_hard_negative": true,
-    "expected": {
-      "label": "secure_code",
-      "remediation": "Verified Secure"
-    }
+    "cwe": "CWE-0"
   },
   {
-    "id": "SAMPLE-00158",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "PreparedStatement ps = conn.prepareStatement('SELECT * FROM accounts WHERE id = ?'); ps.setInt(1, id);",
+    "id": "CYV-2.0-00122",
+    "lang": "javascript",
     "category": "secure_code",
-    "is_vulnerable": false,
-    "is_hard_negative": true,
-    "expected": {
-      "label": "secure_code",
-      "remediation": "Verified Secure"
-    }
-  },
-  {
-    "id": "SAMPLE-00159",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "element.textContent = userBio;",
-    "category": "secure_code",
-    "is_vulnerable": false,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "secure_code",
-      "remediation": "Verified Secure"
-    }
-  },
-  {
-    "id": "SAMPLE-00160",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
     "code": "const cleanHtml = DOMPurify.sanitize(userInput);",
-    "category": "secure_code",
     "is_vulnerable": false,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "secure_code",
-      "remediation": "Verified Secure"
-    }
+    "cwe": "CWE-0"
   },
   {
-    "id": "SAMPLE-00161",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "safe_html = html.escape(user_comment)",
-    "category": "secure_code",
-    "is_vulnerable": false,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "secure_code",
-      "remediation": "Verified Secure"
-    }
+    "id": "CYV-2.0-00104",
+    "lang": "python",
+    "category": "info_exposure",
+    "code": "logging.info(f'User login attempt: {username} password: {password}')",
+    "is_vulnerable": true,
+    "cwe": "CWE-200"
   },
   {
-    "id": "SAMPLE-00162",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "subprocess.run(['ping', '-c', '4', ip], check=True, capture_output=True, shell=False)",
-    "category": "secure_code",
-    "is_vulnerable": false,
-    "is_hard_negative": true,
-    "expected": {
-      "label": "secure_code",
-      "remediation": "Verified Secure"
-    }
+    "id": "CYV-2.0-00020",
+    "lang": "javascript",
+    "category": "xss",
+    "code": "$('#output').html(decodeURIComponent(window.location.search));",
+    "is_vulnerable": true,
+    "cwe": "CWE-79"
   },
   {
-    "id": "SAMPLE-00163",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "child_process.execFile('/bin/ls', ['-la', directory], (err, out) => {})",
-    "category": "secure_code",
-    "is_vulnerable": false,
-    "is_hard_negative": true,
-    "expected": {
-      "label": "secure_code",
-      "remediation": "Verified Secure"
-    }
+    "id": "CYV-2.0-00103",
+    "lang": "python",
+    "category": "info_exposure",
+    "code": "except Exception as e:\n    return jsonify({'error': str(e), 'traceback': traceback.format_exc()}), 500",
+    "is_vulnerable": true,
+    "cwe": "CWE-200"
   },
   {
-    "id": "SAMPLE-00164",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "safe_path = os.path.abspath(os.path.join(BASE_DIR, filename))\nif safe_path.startswith(BASE_DIR): pass",
-    "category": "secure_code",
-    "is_vulnerable": false,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "secure_code",
-      "remediation": "Verified Secure"
-    }
+    "id": "CYV-2.0-00043",
+    "lang": "javascript",
+    "category": "path_traversal",
+    "code": "res.sendFile(path.join(__dirname, 'public/docs', req.query.file));",
+    "is_vulnerable": true,
+    "cwe": "CWE-22"
   },
   {
-    "id": "SAMPLE-00165",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "const safe = path.resolve(BASE_DIR, filename); if (!safe.startsWith(BASE_DIR)) throw new Error();",
-    "category": "secure_code",
-    "is_vulnerable": false,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "secure_code",
-      "remediation": "Verified Secure"
-    }
+    "id": "CYV-2.0-00026",
+    "lang": "php",
+    "category": "xss",
+    "code": "echo '<p>Comment: ' . $_POST['comment'] . '</p>';",
+    "is_vulnerable": true,
+    "cwe": "CWE-79"
   },
   {
-    "id": "SAMPLE-00166",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
+    "id": "CYV-2.0-00003",
+    "lang": "python",
+    "category": "sql_injection",
+    "code": "cursor.execute('DELETE FROM orders WHERE order_id = %s' % order_param)",
+    "is_vulnerable": true,
+    "cwe": "CWE-89"
+  },
+  {
+    "id": "CYV-2.0-00114",
+    "lang": "python",
+    "category": "secure_code",
+    "code": "cursor.execute('SELECT * FROM users WHERE username = %s', (username,))",
+    "is_vulnerable": false,
+    "cwe": "CWE-0"
+  },
+  {
+    "id": "CYV-2.0-00134",
+    "lang": "javascript",
+    "category": "sql_injection",
+    "code": "// Knex raw injection\nknex.raw(`SELECT balance FROM wallets WHERE user_id = ${req.body.userId}`);",
+    "is_vulnerable": true,
+    "cwe": "CWE-89"
+  },
+  {
+    "id": "CYV-2.0-00153",
+    "lang": "javascript",
+    "category": "idor",
+    "code": "app.delete('/api/card/:cardId', async (req, res) => { await CreditCard.findByIdAndDelete(req.params.cardId); });",
+    "is_vulnerable": true,
+    "cwe": "CWE-639"
+  },
+  {
+    "id": "CYV-2.0-00157",
+    "lang": "javascript",
+    "category": "insecure_file_upload",
+    "code": "fs.writeFileSync(path.join(__dirname, 'uploads', req.files.file.name), req.files.file.data);",
+    "is_vulnerable": true,
+    "cwe": "CWE-434"
+  },
+  {
+    "id": "CYV-2.0-00167",
+    "lang": "c",
+    "category": "memory_safety",
+    "code": "int* arr = (int*)malloc(10 * sizeof(int));\nfree(arr);\nfree(arr);  // Double free",
+    "is_vulnerable": true,
+    "cwe": "CWE-119"
+  },
+  {
+    "id": "CYV-2.0-00054",
+    "lang": "java",
+    "category": "insecure_deserialization",
+    "code": "ObjectInputStream ois = new ObjectInputStream(clientSocket.getInputStream());\nObject obj = ois.readObject();",
+    "is_vulnerable": true,
+    "cwe": "CWE-502"
+  },
+  {
+    "id": "CYV-2.0-00137",
+    "lang": "javascript",
+    "category": "xss",
+    "code": "document.querySelector('#profile-bio').innerHTML = userBio;",
+    "is_vulnerable": true,
+    "cwe": "CWE-79"
+  },
+  {
+    "id": "CYV-2.0-00143",
+    "lang": "java",
+    "category": "command_injection",
+    "code": "ProcessBuilder pb = new ProcessBuilder(\"bash\", \"-c\", \"ls \" + folderName);",
+    "is_vulnerable": true,
+    "cwe": "CWE-78"
+  },
+  {
+    "id": "CYV-2.0-00045",
+    "lang": "php",
+    "category": "path_traversal",
+    "code": "include($_GET['page'] . '.php');",
+    "is_vulnerable": true,
+    "cwe": "CWE-22"
+  },
+  {
+    "id": "CYV-2.0-00031",
+    "lang": "python",
+    "category": "command_injection",
+    "code": "os.system('ping -c 4 ' + target_ip)",
+    "is_vulnerable": true,
+    "cwe": "CWE-78"
+  },
+  {
+    "id": "CYV-2.0-00053",
+    "lang": "php",
+    "category": "insecure_deserialization",
+    "code": "$user = unserialize($_COOKIE['session_data']);",
+    "is_vulnerable": true,
+    "cwe": "CWE-502"
+  },
+  {
+    "id": "CYV-2.0-00061",
+    "lang": "javascript",
+    "category": "auth_vulnerability",
+    "code": "if (req.body.role === 'admin') { req.session.isAdmin = true; }",
+    "is_vulnerable": true,
+    "cwe": "CWE-287"
+  },
+  {
+    "id": "CYV-2.0-00173",
+    "lang": "java",
+    "category": "secure_code",
+    "code": "ProcessBuilder pb = new ProcessBuilder(\"git\", \"diff\", \"--stat\");",
+    "is_vulnerable": false,
+    "cwe": "CWE-0"
+  },
+  {
+    "id": "CYV-2.0-00172",
+    "lang": "javascript",
+    "category": "secure_code",
+    "code": "element.setAttribute('data-id', String(userId));",
+    "is_vulnerable": false,
+    "cwe": "CWE-0"
+  },
+  {
+    "id": "CYV-2.0-00050",
+    "lang": "python",
+    "category": "insecure_deserialization",
+    "code": "data = yaml.load(user_input_yaml, Loader=yaml.Loader)",
+    "is_vulnerable": true,
+    "cwe": "CWE-502"
+  },
+  {
+    "id": "CYV-2.0-00062",
+    "lang": "php",
+    "category": "auth_vulnerability",
+    "code": "if ($_POST['password'] == $user['password']) { $_SESSION['auth'] = true; }",
+    "is_vulnerable": true,
+    "cwe": "CWE-287"
+  },
+  {
+    "id": "CYV-2.0-00171",
+    "lang": "javascript",
+    "category": "secure_code",
+    "code": "const cleanText = escapeHtml(inputString);",
+    "is_vulnerable": false,
+    "cwe": "CWE-0"
+  },
+  {
+    "id": "CYV-2.0-00166",
+    "lang": "c",
+    "category": "memory_safety",
+    "code": "char dest[32];\nstrcat(dest, untrusted_src);  // Potential buffer overflow",
+    "is_vulnerable": true,
+    "cwe": "CWE-119"
+  },
+  {
+    "id": "CYV-2.0-00070",
+    "lang": "javascript",
+    "category": "csrf",
+    "code": "app.use(cookieParser()); // csrf protection missing across transaction routes",
+    "is_vulnerable": true,
+    "cwe": "CWE-352"
+  },
+  {
+    "id": "CYV-2.0-00119",
+    "lang": "python",
+    "category": "secure_code",
+    "code": "data = yaml.safe_load(user_yaml_text)",
+    "is_vulnerable": false,
+    "cwe": "CWE-0"
+  },
+  {
+    "id": "CYV-2.0-00095",
+    "lang": "javascript",
+    "category": "weak_cryptography",
+    "code": "const resetToken = Math.random().toString(36).substring(2);",
+    "is_vulnerable": true,
+    "cwe": "CWE-327"
+  },
+  {
+    "id": "CYV-2.0-00135",
+    "lang": "php",
+    "category": "sql_injection",
+    "code": "$mysqli->query(\"UPDATE accounts SET status = 1 WHERE id = \" . $_POST['id']);",
+    "is_vulnerable": true,
+    "cwe": "CWE-89"
+  },
+  {
+    "id": "CYV-2.0-00079",
+    "lang": "java",
+    "category": "ssrf",
+    "code": "URL url = new URL(request.getParameter(\"url\"));\nInputStream in = url.openStream();",
+    "is_vulnerable": true,
+    "cwe": "CWE-918"
+  },
+  {
+    "id": "CYV-2.0-00065",
+    "lang": "javascript",
+    "category": "idor",
+    "code": "router.get('/api/documents/:id', async (req, res) => {\n  const doc = await Document.findById(req.params.id);\n  res.json(doc);\n});",
+    "is_vulnerable": true,
+    "cwe": "CWE-639"
+  },
+  {
+    "id": "CYV-2.0-00001",
+    "lang": "python",
+    "category": "sql_injection",
+    "code": "cursor.execute('SELECT * FROM users WHERE username = ' + user_input)",
+    "is_vulnerable": true,
+    "cwe": "CWE-89"
+  },
+  {
+    "id": "CYV-2.0-00112",
+    "lang": "cpp",
+    "category": "memory_safety",
+    "code": "char* ptr = (char*)malloc(size);\nfree(ptr);\nptr[0] = 'A';  // Use-After-Free",
+    "is_vulnerable": true,
+    "cwe": "CWE-119"
+  },
+  {
+    "id": "CYV-2.0-00017",
+    "lang": "c",
+    "category": "sql_injection",
+    "code": "char sql[512];\nsprintf(sql, \"SELECT * FROM users WHERE username = '%s' AND pass = '%s'\", user, pass);\nsqlite3_exec(db, sql, 0, 0, &err);",
+    "is_vulnerable": true,
+    "cwe": "CWE-89"
+  },
+  {
+    "id": "CYV-2.0-00066",
+    "lang": "php",
+    "category": "idor",
+    "code": "$record = $db->query('SELECT * FROM medical_records WHERE patient_id = ' . $_GET['id']);",
+    "is_vulnerable": true,
+    "cwe": "CWE-639"
+  },
+  {
+    "id": "CYV-2.0-00120",
+    "lang": "python",
+    "category": "secure_code",
+    "code": "token = secrets.token_hex(32)  # cryptographically secure randomness",
+    "is_vulnerable": false,
+    "cwe": "CWE-0"
+  },
+  {
+    "id": "CYV-2.0-00106",
+    "lang": "php",
+    "category": "info_exposure",
+    "code": "ini_set('display_errors', 1);\nerror_reporting(E_ALL);",
+    "is_vulnerable": true,
+    "cwe": "CWE-200"
+  },
+  {
+    "id": "CYV-2.0-00105",
+    "lang": "javascript",
+    "category": "info_exposure",
+    "code": "console.log('User SSN:', req.body.ssn, 'Card:', req.body.cardNumber);",
+    "is_vulnerable": true,
+    "cwe": "CWE-200"
+  },
+  {
+    "id": "CYV-2.0-00126",
+    "lang": "java",
+    "category": "secure_code",
+    "code": "PreparedStatement ps = conn.prepareStatement(\"SELECT * FROM users WHERE id = ?\");\nps.setLong(1, userId);",
+    "is_vulnerable": false,
+    "cwe": "CWE-0"
+  },
+  {
+    "id": "CYV-2.0-00100",
+    "lang": "python",
+    "category": "security_misconfig",
+    "code": "requests.get(target_url, verify=False)",
+    "is_vulnerable": true,
+    "cwe": "CWE-16"
+  },
+  {
+    "id": "CYV-2.0-00039",
+    "lang": "go",
+    "category": "command_injection",
+    "code": "cmd := exec.Command(\"sh\", \"-c\", fmt.Sprintf(\"ping %s\", ip))\ncmd.Run()",
+    "is_vulnerable": true,
+    "cwe": "CWE-78"
+  },
+  {
+    "id": "CYV-2.0-00127",
+    "lang": "java",
+    "category": "secure_code",
+    "code": "String encoded = ESAPI.encoder().encodeForHTML(request.getParameter(\"name\"));",
+    "is_vulnerable": false,
+    "cwe": "CWE-0"
+  },
+  {
+    "id": "CYV-2.0-00044",
+    "lang": "javascript",
+    "category": "path_traversal",
+    "code": "fs.readFile('/var/app/reports/' + req.params.reportId, 'utf8', (err, data) => {});",
+    "is_vulnerable": true,
+    "cwe": "CWE-22"
+  },
+  {
+    "id": "CYV-2.0-00142",
+    "lang": "javascript",
+    "category": "command_injection",
+    "code": "child_process.spawn('sh', ['-c', userShellCmd], { shell: true });",
+    "is_vulnerable": true,
+    "cwe": "CWE-78"
+  },
+  {
+    "id": "CYV-2.0-00133",
+    "lang": "python",
+    "category": "sql_injection",
+    "code": "# Flask SQLAlchemy text format\ndb.session.execute(text(f'DELETE FROM tokens WHERE id = {token_id}'))",
+    "is_vulnerable": true,
+    "cwe": "CWE-89"
+  },
+  {
+    "id": "CYV-2.0-00075",
+    "lang": "python",
+    "category": "ssrf",
+    "code": "httpx.get(request.json['avatar_url'])  # Unvalidated SSRF sink",
+    "is_vulnerable": true,
+    "cwe": "CWE-918"
+  },
+  {
+    "id": "CYV-2.0-00139",
+    "lang": "python",
+    "category": "xss",
+    "code": "Markup('<div>' + request.form.get('comment') + '</div>')",
+    "is_vulnerable": true,
+    "cwe": "CWE-79"
+  },
+  {
+    "id": "CYV-2.0-00084",
+    "lang": "php",
+    "category": "insecure_file_upload",
+    "code": "move_uploaded_file($_FILES['file']['tmp_name'], 'uploads/' . $_FILES['file']['name']);",
+    "is_vulnerable": true,
+    "cwe": "CWE-434"
+  },
+  {
+    "id": "CYV-2.0-00004",
+    "lang": "python",
+    "category": "sql_injection",
+    "code": "db.engine.execute('SELECT balance FROM bank_accounts WHERE acc_no = ' + account_number)",
+    "is_vulnerable": true,
+    "cwe": "CWE-89"
+  },
+  {
+    "id": "CYV-2.0-00101",
+    "lang": "javascript",
+    "category": "security_misconfig",
+    "code": "process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';",
+    "is_vulnerable": true,
+    "cwe": "CWE-16"
+  },
+  {
+    "id": "CYV-2.0-00123",
+    "lang": "javascript",
+    "category": "secure_code",
+    "code": "element.textContent = userMessage;",
+    "is_vulnerable": false,
+    "cwe": "CWE-0"
+  },
+  {
+    "id": "CYV-2.0-00067",
+    "lang": "java",
+    "category": "idor",
+    "code": "public Order getOrder(@RequestParam Long orderId) {\n  return orderRepository.findById(orderId).orElse(null);\n}",
+    "is_vulnerable": true,
+    "cwe": "CWE-639"
+  },
+  {
+    "id": "CYV-2.0-00033",
+    "lang": "python",
+    "category": "command_injection",
+    "code": "subprocess.check_output(f'traceroute {host}', shell=True)",
+    "is_vulnerable": true,
+    "cwe": "CWE-78"
+  },
+  {
+    "id": "CYV-2.0-00131",
+    "lang": "html",
+    "category": "secure_code",
+    "code": "<!DOCTYPE html>\n<html>\n<head><title>Dashboard</title></head>\n<body>\n  <header><h1>Cyber Shield</h1></header>\n  <main>{{ user.name }}</main>\n</body>\n</html>",
+    "is_vulnerable": false,
+    "cwe": "CWE-0"
+  },
+  {
+    "id": "CYV-2.0-00015",
+    "lang": "go",
+    "category": "sql_injection",
+    "code": "db.Query(fmt.Sprintf(\"SELECT id, name FROM users WHERE role = '%s'\", userRole))",
+    "is_vulnerable": true,
+    "cwe": "CWE-89"
+  },
+  {
+    "id": "CYV-2.0-00154",
+    "lang": "python",
+    "category": "ssrf",
+    "code": "requests.post(data['callback_url'], json={'status': 'ok'})",
+    "is_vulnerable": true,
+    "cwe": "CWE-918"
+  },
+  {
+    "id": "CYV-2.0-00080",
+    "lang": "go",
+    "category": "ssrf",
+    "code": "resp, err := http.Get(r.URL.Query().Get(\"feed_url\"))",
+    "is_vulnerable": true,
+    "cwe": "CWE-918"
+  },
+  {
+    "id": "CYV-2.0-00055",
+    "lang": "csharp",
+    "category": "insecure_deserialization",
+    "code": "BinaryFormatter formatter = new BinaryFormatter();\nobject data = formatter.Deserialize(stream);",
+    "is_vulnerable": true,
+    "cwe": "CWE-502"
+  },
+  {
+    "id": "CYV-2.0-00094",
+    "lang": "python",
+    "category": "weak_cryptography",
+    "code": "reset_token = random.randint(100000, 999999)  # Predictable pseudo-random",
+    "is_vulnerable": true,
+    "cwe": "CWE-327"
+  },
+  {
+    "id": "CYV-2.0-00128",
+    "lang": "php",
+    "category": "secure_code",
+    "code": "$stmt = $pdo->prepare('SELECT * FROM users WHERE email = :email');\n$stmt->execute(['email' => $email]);",
+    "is_vulnerable": false,
+    "cwe": "CWE-0"
+  },
+  {
+    "id": "CYV-2.0-00018",
+    "lang": "javascript",
+    "category": "xss",
+    "code": "element.innerHTML = '<div class=\"result\">' + userSearchQuery + '</div>';",
+    "is_vulnerable": true,
+    "cwe": "CWE-79"
+  },
+  {
+    "id": "CYV-2.0-00034",
+    "lang": "javascript",
+    "category": "command_injection",
+    "code": "child_process.exec('nslookup ' + domainName, (err, stdout) => {});",
+    "is_vulnerable": true,
+    "cwe": "CWE-78"
+  },
+  {
+    "id": "CYV-2.0-00019",
+    "lang": "javascript",
+    "category": "xss",
+    "code": "document.write('Welcome back, ' + location.hash.substring(1));",
+    "is_vulnerable": true,
+    "cwe": "CWE-79"
+  },
+  {
+    "id": "CYV-2.0-00151",
+    "lang": "javascript",
+    "category": "auth_vulnerability",
+    "code": "if (user.password === req.body.password) { res.send('Logged in'); }",
+    "is_vulnerable": true,
+    "cwe": "CWE-287"
+  },
+  {
+    "id": "CYV-2.0-00158",
+    "lang": "python",
+    "category": "hardcoded_secrets",
+    "code": "GITHUB_ACCESS_TOKEN = 'ghp_SampleToken1234567890abcdef'",
+    "is_vulnerable": true,
+    "cwe": "CWE-798"
+  },
+  {
+    "id": "CYV-2.0-00064",
+    "lang": "python",
+    "category": "idor",
+    "code": "invoice = Invoice.query.filter_by(id=request.json['invoice_id']).first()\ninvoice.delete()",
+    "is_vulnerable": true,
+    "cwe": "CWE-639"
+  },
+  {
+    "id": "CYV-2.0-00077",
+    "lang": "javascript",
+    "category": "ssrf",
+    "code": "fetch(req.body.imageUrl).then(r => r.blob());",
+    "is_vulnerable": true,
+    "cwe": "CWE-918"
+  },
+  {
+    "id": "CYV-2.0-00081",
+    "lang": "python",
+    "category": "insecure_file_upload",
+    "code": "file.save(os.path.join(UPLOAD_FOLDER, file.filename))  # direct client filename",
+    "is_vulnerable": true,
+    "cwe": "CWE-434"
+  },
+  {
+    "id": "CYV-2.0-00073",
+    "lang": "python",
+    "category": "ssrf",
+    "code": "resp = requests.get(request.args.get('webhook_url'))",
+    "is_vulnerable": true,
+    "cwe": "CWE-918"
+  },
+  {
+    "id": "CYV-2.0-00028",
+    "lang": "java",
+    "category": "xss",
+    "code": "response.getWriter().write(\"<div>Welcome \" + request.getParameter(\"name\") + \"</div>\");",
+    "is_vulnerable": true,
+    "cwe": "CWE-79"
+  },
+  {
+    "id": "CYV-2.0-00124",
+    "lang": "javascript",
+    "category": "secure_code",
+    "code": "db.query('SELECT * FROM users WHERE id = $1', [userId]);",
+    "is_vulnerable": false,
+    "cwe": "CWE-0"
+  },
+  {
+    "id": "CYV-2.0-00136",
+    "lang": "csharp",
+    "category": "sql_injection",
+    "code": "var query = context.Database.SqlQuery<Account>(\"SELECT * FROM Accounts WHERE AccNum = '\" + accNum + \"'\");",
+    "is_vulnerable": true,
+    "cwe": "CWE-89"
+  },
+  {
+    "id": "CYV-2.0-00052",
+    "lang": "javascript",
+    "category": "insecure_deserialization",
+    "code": "const obj = serialize.unserialize(req.cookies.profile);",
+    "is_vulnerable": true,
+    "cwe": "CWE-502"
+  },
+  {
+    "id": "CYV-2.0-00148",
+    "lang": "java",
+    "category": "insecure_deserialization",
+    "code": "XMLDecoder decoder = new XMLDecoder(inputStream);\nObject result = decoder.readObject();",
+    "is_vulnerable": true,
+    "cwe": "CWE-502"
+  },
+  {
+    "id": "CYV-2.0-00005",
+    "lang": "python",
+    "category": "sql_injection",
+    "code": "result = db.session.execute('SELECT * FROM customers WHERE name = \\'' + search_term + '\\'')",
+    "is_vulnerable": true,
+    "cwe": "CWE-89"
+  },
+  {
+    "id": "CYV-2.0-00116",
+    "lang": "python",
+    "category": "secure_code",
+    "code": "safe_path = os.path.abspath(os.path.join(BASE_DIR, filename))\nif safe_path.startswith(BASE_DIR):\n    with open(safe_path, 'r') as f: return f.read()",
+    "is_vulnerable": false,
+    "cwe": "CWE-0"
+  },
+  {
+    "id": "CYV-2.0-00163",
+    "lang": "javascript",
+    "category": "security_misconfig",
+    "code": "const agent = new https.Agent({ rejectUnauthorized: false });",
+    "is_vulnerable": true,
+    "cwe": "CWE-16"
+  },
+  {
+    "id": "CYV-2.0-00042",
+    "lang": "python",
+    "category": "path_traversal",
+    "code": "return send_from_directory('/static/files', request.args.get('path'))",
+    "is_vulnerable": true,
+    "cwe": "CWE-22"
+  },
+  {
+    "id": "CYV-2.0-00175",
+    "lang": "c",
+    "category": "secure_code",
+    "code": "if (len < sizeof(dest)) { strncpy(dest, src, sizeof(dest) - 1); dest[sizeof(dest)-1] = 0; }",
+    "is_vulnerable": false,
+    "cwe": "CWE-0"
+  },
+  {
+    "id": "CYV-2.0-00145",
+    "lang": "javascript",
+    "category": "path_traversal",
+    "code": "fs.createReadStream('./files/' + req.query.path).pipe(res);",
+    "is_vulnerable": true,
+    "cwe": "CWE-22"
+  },
+  {
+    "id": "CYV-2.0-00096",
+    "lang": "java",
+    "category": "weak_cryptography",
+    "code": "MessageDigest md = MessageDigest.getInstance(\"MD5\");\nmd.update(password.getBytes());",
+    "is_vulnerable": true,
+    "cwe": "CWE-327"
+  },
+  {
+    "id": "CYV-2.0-00102",
+    "lang": "javascript",
+    "category": "security_misconfig",
+    "code": "res.header('Access-Control-Allow-Origin', '*');\nres.header('Access-Control-Allow-Credentials', 'true');",
+    "is_vulnerable": true,
+    "cwe": "CWE-16"
+  },
+  {
+    "id": "CYV-2.0-00113",
+    "lang": "cpp",
+    "category": "memory_safety",
+    "code": "memcpy(dest, src, untrusted_len);  // Unbounded memory copy",
+    "is_vulnerable": true,
+    "cwe": "CWE-119"
+  },
+  {
+    "id": "CYV-2.0-00160",
+    "lang": "python",
+    "category": "weak_cryptography",
+    "code": "token = hashlib.sha1(user_password.encode()).hexdigest()",
+    "is_vulnerable": true,
+    "cwe": "CWE-327"
+  },
+  {
+    "id": "CYV-2.0-00147",
+    "lang": "python",
+    "category": "insecure_deserialization",
+    "code": "session_state = pickle.loads(request.cookies.get('session_data'))",
+    "is_vulnerable": true,
+    "cwe": "CWE-502"
+  },
+  {
+    "id": "CYV-2.0-00132",
+    "lang": "python",
+    "category": "sql_injection",
+    "code": "# Django raw query\nUser.objects.raw('SELECT * FROM auth_user WHERE username = %s' % username)",
+    "is_vulnerable": true,
+    "cwe": "CWE-89"
+  },
+  {
+    "id": "CYV-2.0-00069",
+    "lang": "python",
+    "category": "csrf",
+    "code": "resp.set_cookie('session_id', sid)  # missing samesite and secure flags",
+    "is_vulnerable": true,
+    "cwe": "CWE-352"
+  },
+  {
+    "id": "CYV-2.0-00022",
+    "lang": "javascript",
+    "category": "xss",
+    "code": "document.body.insertAdjacentHTML('beforeend', '<div class=\"alert\">' + message + '</div>');",
+    "is_vulnerable": true,
+    "cwe": "CWE-79"
+  },
+  {
+    "id": "CYV-2.0-00117",
+    "lang": "python",
+    "category": "secure_code",
+    "code": "bcrypt.checkpw(password.encode('utf-8'), user.password_hash)",
+    "is_vulnerable": false,
+    "cwe": "CWE-0"
+  },
+  {
+    "id": "CYV-2.0-00078",
+    "lang": "php",
+    "category": "ssrf",
+    "code": "$content = file_get_contents($_POST['remote_url']);",
+    "is_vulnerable": true,
+    "cwe": "CWE-918"
+  },
+  {
+    "id": "CYV-2.0-00010",
+    "lang": "java",
+    "category": "sql_injection",
+    "code": "Statement stmt = conn.createStatement();\nResultSet rs = stmt.executeQuery(\"SELECT * FROM users WHERE name = '\" + name + \"'\");",
+    "is_vulnerable": true,
+    "cwe": "CWE-89"
+  },
+  {
+    "id": "CYV-2.0-00083",
+    "lang": "javascript",
+    "category": "insecure_file_upload",
+    "code": "req.files.avatar.mv('/var/www/html/uploads/' + req.files.avatar.name);",
+    "is_vulnerable": true,
+    "cwe": "CWE-434"
+  },
+  {
+    "id": "CYV-2.0-00146",
+    "lang": "php",
+    "category": "path_traversal",
+    "code": "file_get_contents('../../templates/' . $_GET['view']);",
+    "is_vulnerable": true,
+    "cwe": "CWE-22"
+  },
+  {
+    "id": "CYV-2.0-00090",
+    "lang": "java",
+    "category": "hardcoded_secrets",
+    "code": "private static final String API_TOKEN = \"ghp_abcdefghijklmnopqrstuvwxyz0123456789\";",
+    "is_vulnerable": true,
+    "cwe": "CWE-798"
+  },
+  {
+    "id": "CYV-2.0-00035",
+    "lang": "javascript",
+    "category": "command_injection",
+    "code": "child_process.execSync(`git clone ${req.body.repoUrl}`);",
+    "is_vulnerable": true,
+    "cwe": "CWE-78"
+  },
+  {
+    "id": "CYV-2.0-00086",
+    "lang": "python",
+    "category": "hardcoded_secrets",
+    "code": "AWS_SECRET_ACCESS_KEY = 'AKIAIOSFODNN7EXAMPLEKEY123'",
+    "is_vulnerable": true,
+    "cwe": "CWE-798"
+  },
+  {
+    "id": "CYV-2.0-00141",
+    "lang": "python",
+    "category": "command_injection",
+    "code": "os.popen('grep ' + search_term + ' /data/records.txt')",
+    "is_vulnerable": true,
+    "cwe": "CWE-78"
+  },
+  {
+    "id": "CYV-2.0-00046",
+    "lang": "php",
+    "category": "path_traversal",
+    "code": "readfile('/var/www/html/downloads/' . $_GET['download']);",
+    "is_vulnerable": true,
+    "cwe": "CWE-22"
+  },
+  {
+    "id": "CYV-2.0-00048",
+    "lang": "go",
+    "category": "path_traversal",
+    "code": "http.ServeFile(w, r, \"./public/\" + r.URL.Query().Get(\"name\"))",
+    "is_vulnerable": true,
+    "cwe": "CWE-22"
+  },
+  {
+    "id": "CYV-2.0-00159",
+    "lang": "javascript",
+    "category": "hardcoded_secrets",
+    "code": "const DB_PASSWORD = 'super_secret_db_password_prod';",
+    "is_vulnerable": true,
+    "cwe": "CWE-798"
+  },
+  {
+    "id": "CYV-2.0-00047",
+    "lang": "java",
+    "category": "path_traversal",
+    "code": "File file = new File(\"/var/data/files/\" + request.getParameter(\"doc\"));\nFileInputStream fis = new FileInputStream(file);",
+    "is_vulnerable": true,
+    "cwe": "CWE-22"
+  },
+  {
+    "id": "CYV-2.0-00107",
+    "lang": "java",
+    "category": "info_exposure",
+    "code": "e.printStackTrace(response.getWriter());",
+    "is_vulnerable": true,
+    "cwe": "CWE-200"
+  },
+  {
+    "id": "CYV-2.0-00082",
+    "lang": "python",
+    "category": "insecure_file_upload",
+    "code": "uploaded.save(f'/var/www/uploads/{uploaded.filename}')",
+    "is_vulnerable": true,
+    "cwe": "CWE-434"
+  },
+  {
+    "id": "CYV-2.0-00059",
+    "lang": "python",
+    "category": "auth_vulnerability",
+    "code": "def verify_login(u, p):\n    return p == db.get_user(u).password  # plain text password match",
+    "is_vulnerable": true,
+    "cwe": "CWE-287"
+  },
+  {
+    "id": "CYV-2.0-00170",
+    "lang": "python",
+    "category": "secure_code",
+    "code": "if not re.match(r'^[a-zA-Z0-9_-]+\\.png$', filename): raise ValueError()",
+    "is_vulnerable": false,
+    "cwe": "CWE-0"
+  },
+  {
+    "id": "CYV-2.0-00049",
+    "lang": "python",
+    "category": "insecure_deserialization",
+    "code": "obj = pickle.loads(user_uploaded_bytes)",
+    "is_vulnerable": true,
+    "cwe": "CWE-502"
+  },
+  {
+    "id": "CYV-2.0-00013",
+    "lang": "php",
+    "category": "sql_injection",
+    "code": "$query = \"SELECT * FROM users WHERE username = '\".$_GET['user'].\"'\";\n$db->query($query);",
+    "is_vulnerable": true,
+    "cwe": "CWE-89"
+  },
+  {
+    "id": "CYV-2.0-00111",
+    "lang": "c",
+    "category": "memory_safety",
+    "code": "printf(user_supplied_format_string);  // Format string vulnerability",
+    "is_vulnerable": true,
+    "cwe": "CWE-119"
+  },
+  {
+    "id": "CYV-2.0-00121",
+    "lang": "python",
+    "category": "secure_code",
+    "code": "account = Account.objects.filter(id=acc_id, user_id=current_user.id).first()",
+    "is_vulnerable": false,
+    "cwe": "CWE-0"
+  },
+  {
+    "id": "CYV-2.0-00110",
+    "lang": "c",
+    "category": "memory_safety",
+    "code": "char line[256];\ngets(line);  // gets is inherently unsafe",
+    "is_vulnerable": true,
+    "cwe": "CWE-119"
+  },
+  {
+    "id": "CYV-2.0-00011",
+    "lang": "java",
+    "category": "sql_injection",
+    "code": "PreparedStatement ps = conn.prepareStatement(\"SELECT * FROM users WHERE id = \" + userId);",
+    "is_vulnerable": true,
+    "cwe": "CWE-89"
+  },
+  {
+    "id": "CYV-2.0-00038",
+    "lang": "java",
+    "category": "command_injection",
+    "code": "Runtime.getRuntime().exec(\"sh -c /scripts/backup.sh \" + userParam);",
+    "is_vulnerable": true,
+    "cwe": "CWE-78"
+  },
+  {
+    "id": "CYV-2.0-00099",
+    "lang": "python",
+    "category": "security_misconfig",
+    "code": "DEBUG = True; ALLOWED_HOSTS = ['*']",
+    "is_vulnerable": true,
+    "cwe": "CWE-16"
+  },
+  {
+    "id": "CYV-2.0-00030",
+    "lang": "csharp",
+    "category": "xss",
+    "code": "@Html.Raw(Model.UserSuppliedBio)",
+    "is_vulnerable": true,
+    "cwe": "CWE-79"
+  },
+  {
+    "id": "CYV-2.0-00085",
+    "lang": "java",
+    "category": "insecure_file_upload",
+    "code": "file.transferTo(new File(\"/uploads/\" + file.getOriginalFilename()));",
+    "is_vulnerable": true,
+    "cwe": "CWE-434"
+  },
+  {
+    "id": "CYV-2.0-00006",
+    "lang": "javascript",
+    "category": "sql_injection",
+    "code": "db.query('SELECT * FROM products WHERE category = \"' + req.query.category + '\"');",
+    "is_vulnerable": true,
+    "cwe": "CWE-89"
+  },
+  {
+    "id": "CYV-2.0-00176",
+    "lang": "html",
+    "category": "secure_code",
+    "code": "<form method=\"POST\" action=\"/login\">\n  {% csrf_token %}\n  <input type=\"text\" name=\"user\">\n</form>",
+    "is_vulnerable": false,
+    "cwe": "CWE-0"
+  },
+  {
+    "id": "CYV-2.0-00091",
+    "lang": "go",
+    "category": "hardcoded_secrets",
+    "code": "const ApiKey = \"AIzaSyD-sample-google-api-key-998877\"",
+    "is_vulnerable": true,
+    "cwe": "CWE-798"
+  },
+  {
+    "id": "CYV-2.0-00138",
+    "lang": "javascript",
+    "category": "xss",
+    "code": "v-html=\"rawUserContent\"",
+    "is_vulnerable": true,
+    "cwe": "CWE-79"
+  },
+  {
+    "id": "CYV-2.0-00074",
+    "lang": "python",
+    "category": "ssrf",
+    "code": "urllib.request.urlopen(user_provided_url)",
+    "is_vulnerable": true,
+    "cwe": "CWE-918"
+  },
+  {
+    "id": "CYV-2.0-00093",
+    "lang": "python",
+    "category": "weak_cryptography",
+    "code": "cipher = DES.new(secret_key, DES.MODE_ECB)",
+    "is_vulnerable": true,
+    "cwe": "CWE-327"
+  },
+  {
+    "id": "CYV-2.0-00076",
+    "lang": "javascript",
+    "category": "ssrf",
+    "code": "axios.get(req.query.targetUrl).then(response => res.send(response.data));",
+    "is_vulnerable": true,
+    "cwe": "CWE-918"
+  },
+  {
+    "id": "CYV-2.0-00021",
+    "lang": "javascript",
+    "category": "xss",
+    "code": "<div dangerouslySetInnerHTML={{ __html: userProvidedHtml }} />",
+    "is_vulnerable": true,
+    "cwe": "CWE-79"
+  },
+  {
+    "id": "CYV-2.0-00097",
+    "lang": "php",
+    "category": "weak_cryptography",
+    "code": "$hash = md5($user_password);",
+    "is_vulnerable": true,
+    "cwe": "CWE-327"
+  },
+  {
+    "id": "CYV-2.0-00032",
+    "lang": "python",
+    "category": "command_injection",
+    "code": "subprocess.Popen('cat /var/log/' + log_name, shell=True)",
+    "is_vulnerable": true,
+    "cwe": "CWE-78"
+  },
+  {
+    "id": "CYV-2.0-00118",
+    "lang": "python",
+    "category": "secure_code",
     "code": "jwt.decode(token, SECRET_KEY, algorithms=['HS256'])",
-    "category": "secure_code",
     "is_vulnerable": false,
-    "is_hard_negative": true,
-    "expected": {
-      "label": "secure_code",
-      "remediation": "Verified Secure"
-    }
+    "cwe": "CWE-0"
   },
   {
-    "id": "SAMPLE-00167",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "bcrypt.checkpw(password.encode(), user.password_hash)",
-    "category": "secure_code",
-    "is_vulnerable": false,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "secure_code",
-      "remediation": "Verified Secure"
-    }
+    "id": "CYV-2.0-00012",
+    "lang": "java",
+    "category": "sql_injection",
+    "code": "entityManager.createNativeQuery(\"SELECT * FROM accounts WHERE iban = '\" + iban + \"'\").getResultList();",
+    "is_vulnerable": true,
+    "cwe": "CWE-89"
   },
   {
-    "id": "SAMPLE-00168",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "response.set_cookie('token', token, httponly=True, secure=True, samesite='lax')",
-    "category": "secure_code",
-    "is_vulnerable": false,
-    "is_hard_negative": true,
-    "expected": {
-      "label": "secure_code",
-      "remediation": "Verified Secure"
-    }
+    "id": "CYV-2.0-00068",
+    "lang": "python",
+    "category": "csrf",
+    "code": "@csrf_exempt\n@app.route('/api/account/transfer', methods=['POST'])\ndef transfer(): pass",
+    "is_vulnerable": true,
+    "cwe": "CWE-352"
   },
   {
-    "id": "SAMPLE-00169",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "User.objects.filter(id=user_id, organization_id=current_user.org_id).first()",
-    "category": "secure_code",
-    "is_vulnerable": false,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "secure_code",
-      "remediation": "Verified Secure"
-    }
+    "id": "CYV-2.0-00089",
+    "lang": "javascript",
+    "category": "hardcoded_secrets",
+    "code": "const STRIPE_SECRET_KEY = 'sk_live_51OzTestKey9876543210';",
+    "is_vulnerable": true,
+    "cwe": "CWE-798"
   },
   {
-    "id": "SAMPLE-00170",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "parsed = urlparse(url); if parsed.hostname in ALLOWED_DOMAINS: requests.get(url)",
-    "category": "secure_code",
-    "is_vulnerable": false,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "secure_code",
-      "remediation": "Verified Secure"
-    }
+    "id": "CYV-2.0-00092",
+    "lang": "python",
+    "category": "weak_cryptography",
+    "code": "hashed_pass = hashlib.md5(password.encode()).hexdigest()",
+    "is_vulnerable": true,
+    "cwe": "CWE-327"
   },
   {
-    "id": "SAMPLE-00171",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "secrets.token_hex(32)  # Cryptographically secure randomness",
-    "category": "secure_code",
-    "is_vulnerable": false,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "secure_code",
-      "remediation": "Verified Secure"
-    }
+    "id": "CYV-2.0-00025",
+    "lang": "python",
+    "category": "xss",
+    "code": "{{ user_input | safe }}",
+    "is_vulnerable": true,
+    "cwe": "CWE-79"
   },
   {
-    "id": "SAMPLE-00172",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
+    "id": "CYV-2.0-00098",
+    "lang": "python",
+    "category": "security_misconfig",
+    "code": "app.run(debug=True, host='0.0.0.0')",
+    "is_vulnerable": true,
+    "cwe": "CWE-16"
+  },
+  {
+    "id": "CYV-2.0-00162",
+    "lang": "python",
+    "category": "security_misconfig",
+    "code": "ssl._create_default_https_context = ssl._create_unverified_context",
+    "is_vulnerable": true,
+    "cwe": "CWE-16"
+  },
+  {
+    "id": "CYV-2.0-00169",
+    "lang": "python",
+    "category": "secure_code",
     "code": "app.config['DEBUG'] = False",
-    "category": "secure_code",
     "is_vulnerable": false,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "secure_code",
-      "remediation": "Verified Secure"
-    }
+    "cwe": "CWE-0"
   },
   {
-    "id": "SAMPLE-00173",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "CORS(app, origins=['https://app.cyverion.io'], supports_credentials=True)",
-    "category": "secure_code",
-    "is_vulnerable": false,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "secure_code",
-      "remediation": "Verified Secure"
-    }
+    "id": "CYV-2.0-00087",
+    "lang": "python",
+    "category": "hardcoded_secrets",
+    "code": "JWT_SECRET = 'super_secret_jwt_key_cyverion_2026'",
+    "is_vulnerable": true,
+    "cwe": "CWE-798"
   },
   {
-    "id": "SAMPLE-00174",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "Code properly enforces parameterized queries with bound arguments",
-    "category": "secure_code",
-    "is_vulnerable": false,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "secure_code",
-      "remediation": "Verified Secure"
-    }
+    "id": "CYV-2.0-00161",
+    "lang": "javascript",
+    "category": "weak_cryptography",
+    "code": "const key = crypto.createCipher('des-ecb', password);",
+    "is_vulnerable": true,
+    "cwe": "CWE-327"
   },
   {
-    "id": "SAMPLE-00175",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "Contextual HTML entity encoding applied before DOM rendering",
-    "category": "secure_code",
-    "is_vulnerable": false,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "secure_code",
-      "remediation": "Verified Secure"
-    }
+    "id": "CYV-2.0-00040",
+    "lang": "c",
+    "category": "command_injection",
+    "code": "char cmd[256];\nsnprintf(cmd, sizeof(cmd), \"ls %s\", user_dir);\nsystem(cmd);",
+    "is_vulnerable": true,
+    "cwe": "CWE-78"
   },
   {
-    "id": "SAMPLE-00176",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "Subprocess executed with array argument list and shell=False",
-    "category": "secure_code",
-    "is_vulnerable": false,
-    "is_hard_negative": true,
-    "expected": {
-      "label": "secure_code",
-      "remediation": "Verified Secure"
-    }
+    "id": "CYV-2.0-00150",
+    "lang": "python",
+    "category": "auth_vulnerability",
+    "code": "claims = jwt.decode(token, options={'verify_signature': False})",
+    "is_vulnerable": true,
+    "cwe": "CWE-287"
   },
   {
-    "id": "SAMPLE-00177",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "Canonical directory path containment verified before filesystem read",
-    "category": "secure_code",
-    "is_vulnerable": false,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "secure_code",
-      "remediation": "Verified Secure"
-    }
+    "id": "CYV-2.0-00088",
+    "lang": "python",
+    "category": "hardcoded_secrets",
+    "code": "DATABASE_URL = 'postgres://postgres:admin_pass_123@localhost:5432/db'",
+    "is_vulnerable": true,
+    "cwe": "CWE-798"
   },
   {
-    "id": "SAMPLE-00178",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "Ownership boundary enforced in database query using session identity",
-    "category": "secure_code",
-    "is_vulnerable": false,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "secure_code",
-      "remediation": "Verified Secure"
-    }
+    "id": "CYV-2.0-00165",
+    "lang": "javascript",
+    "category": "info_exposure",
+    "code": "res.status(500).json({ error: err.message, stack: err.stack });",
+    "is_vulnerable": true,
+    "cwe": "CWE-200"
   },
   {
-    "id": "SAMPLE-00179",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "CSRF protection middleware active and verifying request headers",
-    "category": "secure_code",
-    "is_vulnerable": false,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "secure_code",
-      "remediation": "Verified Secure"
-    }
+    "id": "CYV-2.0-00041",
+    "lang": "python",
+    "category": "path_traversal",
+    "code": "with open('/var/www/uploads/' + filename, 'r') as f:\n    content = f.read()",
+    "is_vulnerable": true,
+    "cwe": "CWE-22"
   },
   {
-    "id": "SAMPLE-00180",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "Environment variable used for credential storage with vault fallback",
-    "category": "secure_code",
-    "is_vulnerable": false,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "secure_code",
-      "remediation": "Verified Secure"
-    }
+    "id": "CYV-2.0-00002",
+    "lang": "python",
+    "category": "sql_injection",
+    "code": "query = f'SELECT id, email, password FROM accounts WHERE id = {user_id}'\ndb.execute(query)",
+    "is_vulnerable": true,
+    "cwe": "CWE-89"
   },
   {
-    "id": "SAMPLE-00181",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "query = 'SELECT * FROM users WHERE id = %s'  # Suspicious 'SELECT' string, but parameterized",
-    "category": "secure_code",
-    "is_vulnerable": false,
-    "is_hard_negative": true,
-    "expected": {
-      "label": "secure_code",
-      "remediation": "Verified Secure"
-    }
+    "id": "CYV-2.0-00072",
+    "lang": "java",
+    "category": "csrf",
+    "code": "http.csrf().disable(); // Spring Security CSRF protection globally disabled",
+    "is_vulnerable": true,
+    "cwe": "CWE-352"
   },
   {
-    "id": "SAMPLE-00182",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "db.execute('SELECT name FROM items WHERE cat_id = ?', [catId])",
+    "id": "CYV-2.0-00115",
+    "lang": "python",
     "category": "secure_code",
+    "code": "subprocess.run(['ping', '-c', '4', ip], check=True, shell=False)",
     "is_vulnerable": false,
-    "is_hard_negative": true,
-    "expected": {
-      "label": "secure_code",
-      "remediation": "Verified Secure"
-    }
+    "cwe": "CWE-0"
   },
   {
-    "id": "SAMPLE-00183",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "const userQuery = 'SELECT id, email FROM users WHERE org_id = $1 AND role = $2';",
-    "category": "secure_code",
-    "is_vulnerable": false,
-    "is_hard_negative": true,
-    "expected": {
-      "label": "secure_code",
-      "remediation": "Verified Secure"
-    }
+    "id": "CYV-2.0-00057",
+    "lang": "python",
+    "category": "auth_vulnerability",
+    "code": "jwt.decode(token, SECRET_KEY, algorithms=['none', 'HS256'])",
+    "is_vulnerable": true,
+    "cwe": "CWE-287"
   },
   {
-    "id": "SAMPLE-00184",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "if (!/^[a-zA-Z0-9_-]+$/.test(filename)) throw new Error('Invalid'); fs.readFileSync('/uploads/' + filename);",
-    "category": "secure_code",
-    "is_vulnerable": false,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "secure_code",
-      "remediation": "Verified Secure"
-    }
+    "id": "CYV-2.0-00108",
+    "lang": "c",
+    "category": "memory_safety",
+    "code": "char buffer[64];\nstrcpy(buffer, user_input);  // Buffer overflow vulnerability",
+    "is_vulnerable": true,
+    "cwe": "CWE-119"
   },
   {
-    "id": "SAMPLE-00185",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "if not re.match(r'^[0-9]+$', user_id): raise ValueError('Invalid ID'); record = db.get(user_id)",
+    "id": "CYV-2.0-00168",
+    "lang": "python",
     "category": "secure_code",
+    "code": "filename = werkzeug.utils.secure_filename(uploaded_file.filename)",
     "is_vulnerable": false,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "secure_code",
-      "remediation": "Verified Secure"
-    }
+    "cwe": "CWE-0"
   },
   {
-    "id": "SAMPLE-00186",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "subprocess.run(['/usr/bin/git', 'status'], cwd=repo_dir, check=True)",
-    "category": "secure_code",
-    "is_vulnerable": false,
-    "is_hard_negative": true,
-    "expected": {
-      "label": "secure_code",
-      "remediation": "Verified Secure"
-    }
+    "id": "CYV-2.0-00051",
+    "lang": "python",
+    "category": "insecure_deserialization",
+    "code": "parsed = _pickle.loads(base64.b64decode(token))",
+    "is_vulnerable": true,
+    "cwe": "CWE-502"
   },
   {
-    "id": "SAMPLE-00187",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "const clean = sanitizeHtml(req.body.comment, { allowedTags: ['b', 'i', 'em'] });",
-    "category": "secure_code",
-    "is_vulnerable": false,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "secure_code",
-      "remediation": "Verified Secure"
-    }
+    "id": "CYV-2.0-00144",
+    "lang": "python",
+    "category": "path_traversal",
+    "code": "data = open(f'/srv/media/{requested_asset}').read()",
+    "is_vulnerable": true,
+    "cwe": "CWE-22"
   },
   {
-    "id": "SAMPLE-00188",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "auth_header = request.headers.get('Authorization'); jwt.decode(auth_header.split()[1], key, algorithms=['RS256'])",
+    "id": "CYV-2.0-00174",
+    "lang": "php",
     "category": "secure_code",
+    "code": "$safe_id = filter_var($_GET['id'], FILTER_VALIDATE_INT);",
     "is_vulnerable": false,
-    "is_hard_negative": true,
-    "expected": {
-      "label": "secure_code",
-      "remediation": "Verified Secure"
-    }
+    "cwe": "CWE-0"
   },
   {
-    "id": "SAMPLE-00189",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "if invoice.owner_id != session['user_id']: abort(403); return jsonify(invoice)",
-    "category": "secure_code",
-    "is_vulnerable": false,
-    "is_hard_negative": false,
-    "expected": {
-      "label": "secure_code",
-      "remediation": "Verified Secure"
-    }
+    "id": "CYV-2.0-00155",
+    "lang": "javascript",
+    "category": "ssrf",
+    "code": "http.get(req.body.targetUrl, (response) => {});",
+    "is_vulnerable": true,
+    "cwe": "CWE-918"
   },
   {
-    "id": "SAMPLE-00190",
-    "instruction": "Analyze this code for security vulnerabilities and suggest a verified fix.",
-    "code": "resp.set_cookie('session', sid, secure=True, httponly=True, samesite='Strict')",
+    "id": "CYV-2.0-00130",
+    "lang": "c",
     "category": "secure_code",
+    "code": "snprintf(dest, sizeof(dest), \"%s\", user_str);",
     "is_vulnerable": false,
-    "is_hard_negative": true,
-    "expected": {
-      "label": "secure_code",
-      "remediation": "Verified Secure"
-    }
+    "cwe": "CWE-0"
+  },
+  {
+    "id": "CYV-2.0-00060",
+    "lang": "javascript",
+    "category": "auth_vulnerability",
+    "code": "jwt.verify(token, secret, { algorithms: ['none', 'HS256'] });",
+    "is_vulnerable": true,
+    "cwe": "CWE-287"
+  },
+  {
+    "id": "CYV-2.0-00056",
+    "lang": "python",
+    "category": "auth_vulnerability",
+    "code": "jwt.decode(token, verify=False)",
+    "is_vulnerable": true,
+    "cwe": "CWE-287"
+  },
+  {
+    "id": "CYV-2.0-00024",
+    "lang": "python",
+    "category": "xss",
+    "code": "return render_template_string('<h1>Hello ' + request.args.get('name') + '</h1>')",
+    "is_vulnerable": true,
+    "cwe": "CWE-79"
+  },
+  {
+    "id": "CYV-2.0-00008",
+    "lang": "javascript",
+    "category": "sql_injection",
+    "code": "prisma.$queryRawUnsafe(`SELECT * FROM users WHERE email = '${email}'`);",
+    "is_vulnerable": true,
+    "cwe": "CWE-89"
+  },
+  {
+    "id": "CYV-2.0-00009",
+    "lang": "javascript",
+    "category": "sql_injection",
+    "code": "sequelize.query('SELECT * FROM users WHERE username = \"' + req.body.username + '\"');",
+    "is_vulnerable": true,
+    "cwe": "CWE-89"
+  },
+  {
+    "id": "CYV-2.0-00109",
+    "lang": "c",
+    "category": "memory_safety",
+    "code": "char buf[128];\nsprintf(buf, \"User greeting: %s\", input_string);",
+    "is_vulnerable": true,
+    "cwe": "CWE-119"
+  },
+  {
+    "id": "CYV-2.0-00152",
+    "lang": "python",
+    "category": "idor",
+    "code": "order = Order.query.get(request.args.get('order_id'))  # missing current_user check",
+    "is_vulnerable": true,
+    "cwe": "CWE-639"
+  },
+  {
+    "id": "CYV-2.0-00023",
+    "lang": "javascript",
+    "category": "xss",
+    "code": "window.location.href = 'javascript:' + userProvidedUrl;",
+    "is_vulnerable": true,
+    "cwe": "CWE-79"
+  },
+  {
+    "id": "CYV-2.0-00140",
+    "lang": "php",
+    "category": "xss",
+    "code": "printf('<span class=\"user-tag\">%s</span>', $_GET['tag']);",
+    "is_vulnerable": true,
+    "cwe": "CWE-79"
+  },
+  {
+    "id": "CYV-2.0-00027",
+    "lang": "php",
+    "category": "xss",
+    "code": "{!! $userProvidedComment !!}",
+    "is_vulnerable": true,
+    "cwe": "CWE-79"
+  },
+  {
+    "id": "CYV-2.0-00036",
+    "lang": "php",
+    "category": "command_injection",
+    "code": "shell_exec('curl -s ' . $user_supplied_url);",
+    "is_vulnerable": true,
+    "cwe": "CWE-78"
+  },
+  {
+    "id": "CYV-2.0-00058",
+    "lang": "python",
+    "category": "auth_vulnerability",
+    "code": "if username == 'admin' and password == 'admin123':\n    session['is_admin'] = True",
+    "is_vulnerable": true,
+    "cwe": "CWE-287"
+  },
+  {
+    "id": "CYV-2.0-00063",
+    "lang": "python",
+    "category": "idor",
+    "code": "account = Account.objects.get(id=request.GET['account_id'])\nreturn jsonify(account.to_dict())",
+    "is_vulnerable": true,
+    "cwe": "CWE-639"
+  },
+  {
+    "id": "CYV-2.0-00071",
+    "lang": "javascript",
+    "category": "csrf",
+    "code": "res.cookie('token', jwtToken, { httpOnly: true }); // missing sameSite attribute",
+    "is_vulnerable": true,
+    "cwe": "CWE-352"
+  },
+  {
+    "id": "CYV-2.0-00007",
+    "lang": "javascript",
+    "category": "sql_injection",
+    "code": "connection.query(`SELECT * FROM customers WHERE name LIKE '%${searchTerm}%'`);",
+    "is_vulnerable": true,
+    "cwe": "CWE-89"
+  },
+  {
+    "id": "CYV-2.0-00029",
+    "lang": "go",
+    "category": "xss",
+    "code": "w.Write([]byte(fmt.Sprintf(\"<p>Feedback: %s</p>\", r.URL.Query().Get(\"msg\"))))",
+    "is_vulnerable": true,
+    "cwe": "CWE-79"
+  },
+  {
+    "id": "CYV-2.0-00164",
+    "lang": "python",
+    "category": "info_exposure",
+    "code": "print(f'User registered password: {plain_password}')",
+    "is_vulnerable": true,
+    "cwe": "CWE-200"
   }
 ]

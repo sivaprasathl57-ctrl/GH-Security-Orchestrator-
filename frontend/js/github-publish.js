@@ -110,6 +110,7 @@ let activeUploadId = null;
 let activeUploadedFolderName = null;
 let activeUploadedFiles = [];
 let activeJobId = null;
+let serverTokenAvailable = false;
 
 // Read User Role & Setup Navigation
 const rawRole = sessionStorage.getItem("userRole") || localStorage.getItem("userRole") || "Admin";
@@ -505,6 +506,23 @@ async function initPublishPage() {
     termLog(`⚡ Staged Auto-Remediated project files from Module 2 Scan job: ${jobId}`, "cmd");
   }
 
+  // Auto-load and stage remediated project folder from browser local storage (IndexedDB)
+  if (window.CYVERION_FOLDER_STORE && window.CYVERION_FOLDER_STORE.hasStoredFolder()) {
+    try {
+      const meta = await window.CYVERION_FOLDER_STORE.getStoredMeta();
+      if (meta && meta.folderName) {
+        termLog(`📁 Found project folder "${meta.folderName}" (${meta.fileCount} files) in browser local storage. Staging for push...`, "cmd");
+        const storedFileList = await window.CYVERION_FOLDER_STORE.exportAsFileList();
+        if (storedFileList && storedFileList.length > 0) {
+          await uploadSelectedProjectFiles(storedFileList, meta.folderName);
+          termLog(`✓ "${meta.folderName}" strictly loaded from browser local storage with verified fixes and staged in upload section.`, "success");
+        }
+      }
+    } catch (err) {
+      console.warn("[GitHub Publish] Error staging browser local storage folder:", err);
+    }
+  }
+
   // 1. Preload user info & token from storage
   const sessionName = sessionStorage.getItem("userName") || localStorage.getItem("userName");
   const sessionEmail = sessionStorage.getItem("userEmail") || localStorage.getItem("userEmail");
@@ -530,7 +548,19 @@ async function initPublishPage() {
       }
       if (data.branch && gitBranch) gitBranch.value = data.branch;
 
-      termLog(`Git environment loaded. Active branch: ${data.branch || 'main'}, Token saved: ${data.token_saved ? 'YES (Auto-Push Ready)' : 'NO'}`, "info");
+      serverTokenAvailable = Boolean(data.token_saved);
+      if (data.saved_token && gitToken && !gitToken.value) {
+        gitToken.value = data.saved_token;
+        localStorage.setItem("github_token", data.saved_token);
+        sessionStorage.setItem("github_token", data.saved_token);
+      }
+
+      if (data.token_saved && data.github_username && tokenStatusMsg) {
+        tokenStatusMsg.style.display = "block";
+        tokenStatusMsg.innerHTML = `<span style="color:#00ff80;"><i class="fa-solid fa-circle-check"></i> Connected as <strong>@${escapeHtml(data.github_username)}</strong> — Ready for Zero-Error Auto Push!</span>`;
+      }
+
+      termLog(`Git environment loaded. Active branch: ${data.branch || 'main'}, Token saved: ${data.token_saved ? 'YES (@' + (data.github_username || 'verified') + ')' : 'NO'}`, "info");
     }
   } catch (e) {
     termLog("Could not query git status: " + e.message, "warn");
@@ -760,8 +790,8 @@ if (pushToGitHubBtn) {
     const isPrivate = gitVisibility ? gitVisibility.value === "private" : false;
     const customReadme = (readmeEditor ? readmeEditor.value : "").trim();
 
-    // If no token is provided, prompt user
-    if (!token) {
+    // If no token is provided in UI and server has no saved token, prompt user
+    if (!token && !serverTokenAvailable) {
       const inputToken = prompt(
         "🔑 GitHub Token Required for 1-Click Push & Auto-Repo Creation:\n\n" +
         "1. Open: https://github.com/settings/tokens/new?scopes=repo\n" +

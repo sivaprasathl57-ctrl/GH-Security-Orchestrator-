@@ -37,6 +37,7 @@ import os
 import re
 
 from . import taint_scanner
+from .language_adapters import GLOBAL_ADAPTER_REGISTRY
 
 MAX_FILE_BYTES = 1_500_000
 SKIP_DIRS = {
@@ -47,7 +48,11 @@ SKIP_FILES = {
     "code_agent.py", "taint_scanner.py", "remediation_engine.py",
     "module2_orchestrator.py", "ml_agent.py"
 }
-CODE_EXTENSIONS = {".py", ".js", ".ts", ".jsx", ".tsx", ".php", ".java", ".rb", ".go", ".html"}
+CODE_EXTENSIONS = {
+    ".py", ".js", ".ts", ".jsx", ".tsx", ".php", ".java",
+    ".c", ".cpp", ".cc", ".cxx", ".h", ".hpp", ".hxx",
+    ".go", ".rb", ".rake", ".gemspec", ".cs", ".html"
+}
 
 TAINT_TRACKED_AGENTS = {"xss", "sqli", "path_traversal", "ssrf_upload"}
 
@@ -227,26 +232,118 @@ def _scan_text_structural(rules, text: str, rel_path: str) -> list:
 
 
 def scan_directory(root_dir: str, agent_keys=None) -> list:
-    """Scan every real source file under root_dir for all 8 categories
-    (or just the ones in agent_keys, if provided). Returns Module-2-shaped
-    findings with a real file_path/line, a human-readable taint trace where
-    applicable, and a short suggested-fix snippet.
+    """Scan every real source file under root_dir across all supported languages
+    (Python, JS, TS, Java, PHP, C, C++, Go, Ruby, C#) using multi-language adapters,
+    structural AST rules, and taint tracking. Returns normalized 15-attribute findings.
     """
     wanted = set(agent_keys) if agent_keys else set(AGENT_LABELS.keys())
     structural_rules = [r for r in _COMPILED if r["agent"] in wanted]
     taint_agent_keys = wanted & TAINT_TRACKED_AGENTS
 
+    # Map agent key to general category for adapter filtering
+    category_map = {
+        "xss": {"xss"},
+        "sqli": {"sqli"},
+        "cmdi": {"cmdi"},
+        "path_traversal": {"path_traversal"},
+        "auth": {"auth", "secrets"},
+        "misconfig": {"misconfig", "crypto"},
+        "ssrf_upload": {"ssrf", "upload"},
+        "deserialization": {"deserialization"},
+        "csrf": {"csrf"},
+        "idor": {"idor"},
+    }
+
+    allowed_categories = set()
+    for w in wanted:
+        allowed_categories.update(category_map.get(w, {w}))
+
     all_findings = []
+    seen_dedup = set()
+
     for fpath, rel_path in _walk_files(root_dir):
         try:
             with open(fpath, "r", encoding="utf-8", errors="ignore") as fh:
                 text = fh.read()
         except OSError:
             continue
+
+        raw_findings = []
         if structural_rules:
-            all_findings.extend(_scan_text_structural(structural_rules, text, rel_path))
+            raw_findings.extend(_scan_text_structural(structural_rules, text, rel_path))
         if taint_agent_keys:
-            all_findings.extend(taint_scanner.scan_file(text, rel_path, agent_keys=taint_agent_keys))
+            raw_findings.extend(taint_scanner.scan_file(text, rel_path, agent_keys=taint_agent_keys))
+
+        # Run language-specific adapters for all 10 supported languages
+        adapter_findings = GLOBAL_ADAPTER_REGISTRY.scan_file(rel_path, text)
+        for af in adapter_findings:
+            if af.category in allowed_categories or not wanted:
+                af_dict = af.to_dict()
+                # Map category back to standard Module 2 agent key
+                cat = af.category.lower()
+                if cat in ("secrets", "crypto"):
+                    af_dict["agent"] = "misconfig" if cat == "crypto" else "auth"
+                elif cat == "cmdi":
+                    af_dict["agent"] = "path_traversal"
+                elif cat == "deserialization":
+                    af_dict["agent"] = "misconfig"
+                elif cat in AGENT_LABELS:
+                    af_dict["agent"] = cat
+                else:
+                    af_dict["agent"] = "misconfig"
+                af_dict["agent_label"] = AGENT_LABELS.get(af_dict["agent"], af_dict["agent"].title())
+                raw_findings.append(af_dict)
+
+        # Normalize and deduplicate findings with full 15 attributes
+        for f in raw_findings:
+            line = f.get("line") or f.get("line_start") or 1
+            dedup_key = (f.get("file_path", rel_path), line, f.get("cwe", ""), f.get("title", ""))
+            if dedup_key in seen_dedup:
+                continue
+            seen_dedup.add(dedup_key)
+
+            snippet = ""
+            if isinstance(f.get("evidence"), dict):
+                snippet = f["evidence"].get("code_snippet", "")
+            elif f.get("evidence"):
+                snippet = str(f.get("evidence"))
+            elif f.get("code_snippet"):
+                snippet = str(f.get("code_snippet"))
+
+            # Normalize to 15 mandatory attributes
+            norm_finding = {
+                "id": f.get("id") or f"VULN-{f.get('cwe', 'CWE')}-{line}",
+                "finding_id": f.get("finding_id") or f.get("id") or f"VULN-{f.get('cwe', 'CWE')}-{line}",
+                "title": f.get("title", "Security Vulnerability"),
+                "cwe": f.get("cwe", "CWE-General"),
+                "severity": (f.get("severity") or "MEDIUM").upper(),
+                "confidence": float(f.get("confidence", 0.95)),
+                "file_path": rel_path.replace("\\", "/"),
+                "line": line,
+                "line_start": f.get("line_start", line),
+                "line_end": f.get("line_end", line),
+                "code_snippet": snippet[:500],
+                "vulnerable_code": snippet[:500],
+                "technical_explanation": f.get("technical_explanation") or f.get("description") or f"Vulnerability detected at {rel_path}:{line}.",
+                "root_cause": f.get("root_cause") or "Unsanitized user-controlled input reaching an unvalidated execution sink.",
+                "attack_scenario": f.get("attack_scenario") or "An attacker injects malicious payload data to alter execution control flow.",
+                "security_impact": f.get("security_impact") or "Confidentiality, integrity, or system availability compromise.",
+                "evidence": f.get("evidence") if isinstance(f.get("evidence"), dict) else {"code_snippet": snippet[:500]},
+                "recommendation": f.get("recommendation") or f.get("recommended_remediation") or "Sanitize inputs and use parameterized APIs.",
+                "recommended_remediation": f.get("recommended_remediation") or f.get("recommendation") or "Sanitize inputs and use parameterized APIs.",
+                "verification_procedure": f.get("verification_procedure") or "1. Apply context-aware patch. 2. Verify syntax and run security test to confirm rule no longer matches.",
+                "status": f.get("status") or "New",
+                "lifecycle": f.get("status") or "New",
+                "suggested_fix": f.get("suggested_fix"),
+                "finding_type": "source_code",
+                "agent": f.get("agent", "dast"),
+                "agent_label": f.get("agent_label", "Security Agent"),
+                "cvss_score": f.get("cvss_score", 7.5),
+                "cvss_vector": f.get("cvss_vector", "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"),
+                "fingerprint": f.get("fingerprint") or ""
+            }
+            all_findings.append(norm_finding)
+
     return all_findings
 
 
@@ -254,3 +351,4 @@ def scan_category(agent_key: str, root_dir: str) -> list:
     """Convenience wrapper the orchestrator calls once per selected agent
     so it can emit a per-category progress event, same as the live agents."""
     return scan_directory(root_dir, agent_keys={agent_key})
+

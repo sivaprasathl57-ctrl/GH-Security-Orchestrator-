@@ -938,4 +938,217 @@
   margin: 10px 0;
 }
 
+/* =============================================================================
+   CYVERION 2.0 — Advanced AI & 7-Layer Detection Styles
+   ============================================================================= */
+
+.module2-nav-tabs {
+  margin: 14px auto 14px auto;
+  max-width: 1480px;
+  width: 95%;
+  padding: 6px;
+  display: flex;
+  gap: 8px;
+  border-radius: 12px;
+  background: rgba(5, 12, 24, 0.88);
+  border: 1px solid rgba(0, 243, 255, 0.28);
+  box-shadow: 0 4px 25px rgba(0, 0, 0, 0.6), inset 0 0 15px rgba(0, 243, 255, 0.04);
+  backdrop-filter: blur(12px);
+  position: relative;
+  z-index: 10;
+}
+
+.m2-tab-btn {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 16px;
+  font-family: var(--font-display, 'Orbitron', sans-serif);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: #8b9bb4;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  user-select: none;
+}
+
+.m2-tab-btn:hover {
+  color: #00f3ff;
+  background: rgba(0, 243, 255, 0.06);
+  border-color: rgba(0, 243, 255, 0.2);
+  transform: translateY(-1px);
+}
+
+.m2-tab-btn.active {
+  color: #070913;
+  background: linear-gradient(135deg, #00f3ff 0%, #00ff80 100%);
+  border-color: #00f3ff;
+  box-shadow: 0 0 18px rgba(0, 243, 255, 0.45);
+}
+
+.m2-panel {
+  display: block;
+}
+
+/* 7-Layer Verification Badges */
+.layer-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-family: var(--font-mono, monospace);
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  border: 1px solid;
+  margin: 2px 4px 2px 0;
+}
+
+.layer-badge-ast {
+  color: #a855f7;
+  background: rgba(168, 85, 247, 0.12);
+  border-color: rgba(168, 85, 247, 0.35);
+}
+
+.layer-badge-taint {
+  color: #f97316;
+  background: rgba(249, 115, 22, 0.12);
+  border-color: rgba(249, 115, 22, 0.35);
+}
+
+.layer-badge-sast {
+  color: #00f3ff;
+  background: rgba(0, 243, 255, 0.12);
+  border-color: rgba(0, 243, 255, 0.35);
+}
+
+.layer-badge-ml {
+  color: #00ff80;
+  background: rgba(0, 255, 128, 0.12);
+  border-color: rgba(0, 255, 128, 0.35);
+}
+
+/* CVSS Badges */
+.cvss-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 6px;
+  font-family: var(--font-mono, monospace);
+  font-weight: 800;
+  font-size: 11.5px;
+  letter-spacing: 0.05em;
+}
+
+.cvss-critical {
+  color: #fff;
+  background: #ff1744;
+  box-shadow: 0 0 10px rgba(255, 23, 68, 0.45);
+}
+
+.cvss-high {
+  color: #fff;
+  background: #ff7700;
+  box-shadow: 0 0 10px rgba(255, 119, 0, 0.45);
+}
+
+.cvss-med {
+  color: #070913;
+  background: #ffcc00;
+}
+
+.cvss-low {
+  color: #070913;
+  background: #00f3ff;
+}
+
+/* Confidence Tiers */
+.tier-confirmed {
+  color: #00ff80;
+  background: rgba(0, 255, 128, 0.12);
+  border: 1px solid rgba(0, 255, 128, 0.4);
+}
+
+.tier-probable {
+  color: #00f3ff;
+  background: rgba(0, 243, 255, 0.12);
+  border: 1px solid rgba(0, 243, 255, 0.4);
+}
+
+.tier-heuristic {
+  color: #ffcc00;
+  background: rgba(255, 204, 0, 0.12);
+  border: 1px solid rgba(255, 204, 0, 0.4);
+}
+
+/* AI Studio / Metrics Cards */
+.ai-studio-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 18px;
+  margin-bottom: 24px;
+}
+
+.ai-card {
+  background: rgba(9, 18, 33, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  padding: 20px;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+  backdrop-filter: blur(10px);
+}
+
+.ai-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 14px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.ai-stat-number {
+  font-family: var(--font-display, 'Orbitron', sans-serif);
+  font-size: 28px;
+  font-weight: 800;
+  color: #00f3ff;
+  letter-spacing: -0.02em;
+}
+
+.benchmark-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  font-family: var(--font-mono, monospace);
+  margin-top: 10px;
+}
+
+.benchmark-table th {
+  background: rgba(0, 243, 255, 0.08);
+  color: #00f3ff;
+  padding: 8px 12px;
+  text-align: left;
+  font-weight: 700;
+  border-bottom: 1px solid rgba(0, 243, 255, 0.2);
+}
+
+.benchmark-table td {
+  padding: 8px 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  color: #c0c9d6;
+}
+
+.benchmark-table tr:hover td {
+  background: rgba(0, 243, 255, 0.04);
+}
+
+
 

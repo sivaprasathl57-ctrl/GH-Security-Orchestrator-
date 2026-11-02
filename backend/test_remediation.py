@@ -60,7 +60,7 @@ class TestRemediationEngine(unittest.TestCase):
 
         res_clean = remediation_engine.verify_fix_in_file(clean_file, {"rule_id": "none", "line": 1})
         self.assertTrue(res_clean["verified"])
-        self.assertEqual(res_clean["status"], "FIXED")
+        self.assertIn(res_clean["status"], ("Resolved", "FIXED"))
 
         # 2. Syntax error file
         broken_file = os.path.join(self.test_dir, "broken.py")
@@ -101,7 +101,7 @@ class TestRemediationEngine(unittest.TestCase):
         )
         self.assertEqual(len(active), 0)
         self.assertEqual(len(historical_fixed), 1)
-        self.assertEqual(historical_fixed[0].get("status"), "FIXED")
+        self.assertIn(historical_fixed[0].get("status"), ("Resolved", "FIXED"))
 
         # Rescan when user reintroduces the vulnerable code
         reintroduced_finding = {
@@ -119,7 +119,7 @@ class TestRemediationEngine(unittest.TestCase):
         )
         self.assertEqual(len(active_reg), 1)
         self.assertTrue(active_reg[0].get("is_regressed"))
-        self.assertEqual(active_reg[0].get("status"), "REGRESSED")
+        self.assertIn(active_reg[0].get("status"), ("Reopened", "REGRESSED"))
 
 
 

@@ -7,12 +7,13 @@
 <title>CYVERION — Module 2: Active Vulnerability Agents</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800;900&family=Poppins:wght@300;400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<base href="/">
 <!-- Icons -->
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
-<link rel="stylesheet" href="css/style.css">
-<link rel="stylesheet" href="css/recon.css">
-<link rel="stylesheet" href="css/module2.css">
-<script src="js/auth-guard.js"></script>
+<link rel="stylesheet" href="/css/style.css">
+<link rel="stylesheet" href="/css/recon.css">
+<link rel="stylesheet" href="/css/module2.css">
+<script src="/js/auth-guard.js"></script>
 <script>AuthGuard.enforceRole(['penetration tester', 'pentester', 'developer', 'security analyst', 'student', 'admin', 'administrator', 'user']);</script>
 </head>
 <body>
@@ -64,6 +65,23 @@
   </nav>
 </header>
 
+<!-- ================= CYVERION 2.0 MODE SELECTOR TABS ================= -->
+<nav class="module2-nav-tabs" id="module2NavTabs" role="tablist">
+  <button type="button" class="m2-tab-btn active" data-m2tab="tab-scanner">
+    <i class="fa-solid fa-radar me-1"></i> 1. AI Vulnerability Scanner
+  </button>
+  <button type="button" class="m2-tab-btn" data-m2tab="tab-analyzer">
+    <i class="fa-solid fa-code me-1"></i> 2. 7-Layer Code Analyzer
+  </button>
+  <button type="button" class="m2-tab-btn" data-m2tab="tab-training">
+    <i class="fa-solid fa-brain me-1"></i> 3. AI Training Studio (2.0)
+  </button>
+  <button type="button" class="m2-tab-btn" data-m2tab="tab-metrics">
+    <i class="fa-solid fa-chart-line me-1"></i> 4. Model Benchmark &amp; Metrics
+  </button>
+</nav>
+
+<div class="m2-panel" id="panel-scanner">
 <main class="layout">
 
   <!-- LEFT: Agent constellation -->
@@ -420,21 +438,256 @@
   </aside>
 
 </main>
+</div><!-- /#panel-scanner -->
+
+<!-- ========================================================================= -->
+<!-- PANEL 2: 7-LAYER SOURCE CODE ANALYZER -->
+<!-- ========================================================================= -->
+<section class="m2-panel" id="panel-analyzer" style="display:none; max-width: 1480px; margin: 0 auto; width: 95%;">
+  <div class="ai-card" style="margin-bottom: 20px;">
+    <div class="ai-card-header">
+      <div>
+        <h3 style="margin:0; font-family:var(--font-display, 'Orbitron', sans-serif); color:#00f3ff; font-size:16px;">
+          <i class="fa-solid fa-code me-2"></i>CYVERION 2.0 — 7-Layer Multi-Language Code Analyzer
+        </h3>
+        <p style="margin:4px 0 0 0; font-size:12px; color:#8b9bb4;">
+          Deep source inspection combining AST syntax decomposition, taint data-flow tracing, and multi-class ML classification.
+        </p>
+      </div>
+      <div style="display:flex; gap:10px; align-items:center;">
+        <label style="font-size:12px; color:#94a3b8; font-family:var(--font-mono);">Language:</label>
+        <select id="analyzerLangSelect" style="background:#091221; border:1px solid rgba(0,243,255,0.3); color:#00f3ff; border-radius:6px; padding:6px 12px; font-family:var(--font-mono); font-size:12px;">
+          <option value="python">Python</option>
+          <option value="javascript">JavaScript / TypeScript</option>
+          <option value="java">Java (Spring / JDBC)</option>
+          <option value="php">PHP (Laravel / PDO)</option>
+          <option value="c">C / C++ (Native)</option>
+          <option value="go">Go (Golang)</option>
+          <option value="csharp">C# (.NET)</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Presets bar -->
+    <div style="display:flex; gap:8px; margin-bottom:12px; flex-wrap:wrap; align-items:center;">
+      <span style="font-size:11.5px; color:#94a3b8; font-family:var(--font-mono);"><i class="fa-solid fa-bolt me-1"></i>Load Test Snippet:</span>
+      <button type="button" class="btn-ghost btn-sm preset-btn" data-preset="sqli" style="padding:4px 10px; font-size:11px;">SQL Injection (Python)</button>
+      <button type="button" class="btn-ghost btn-sm preset-btn" data-preset="xss" style="padding:4px 10px; font-size:11px;">DOM XSS (JavaScript)</button>
+      <button type="button" class="btn-ghost btn-sm preset-btn" data-preset="cmdi" style="padding:4px 10px; font-size:11px;">Command Injection (Python)</button>
+      <button type="button" class="btn-ghost btn-sm preset-btn" data-preset="traversal" style="padding:4px 10px; font-size:11px;">Path Traversal (Python)</button>
+      <button type="button" class="btn-ghost btn-sm preset-btn" data-preset="memory" style="padding:4px 10px; font-size:11px;">Buffer Overflow (C)</button>
+      <button type="button" class="btn-ghost btn-sm preset-btn" data-preset="safe" style="padding:4px 10px; font-size:11px; color:#00ff80; border-color:rgba(0,255,128,0.4);">Verified Safe Code</button>
+    </div>
+
+    <!-- Code Editor Box -->
+    <textarea id="analyzerCodeInput" style="width:100%; height:200px; background:#030712; border:1px solid rgba(0,243,255,0.25); border-radius:8px; padding:14px; font-family:var(--font-mono); font-size:12.5px; color:#00f3ff; line-height:1.5; resize:vertical;" placeholder="// Paste or type source code snippet here to test with CYVERION 2.0 7-Layer Detection Engine..."></textarea>
+
+    <div style="margin-top:12px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+      <button type="button" id="btnRun7LayerAnalysis" class="btn-launch" style="padding:10px 24px; font-size:13px; font-weight:700;">
+        <i class="fa-solid fa-wand-magic-sparkles me-1"></i> Run 7-Layer Detection
+      </button>
+      <span id="analyzerScanStatus" style="font-family:var(--font-mono); font-size:12px; color:#94a3b8;">Ready to analyze code</span>
+    </div>
+  </div>
+
+  <!-- Real-time 7-Layer Results Container -->
+  <div id="analyzerResultsContainer" style="display:none; margin-bottom: 24px;"></div>
+</section>
+
+<!-- ========================================================================= -->
+<!-- PANEL 3: AI TRAINING & CONTINUOUS LEARNING STUDIO -->
+<!-- ========================================================================= -->
+<section class="m2-panel" id="panel-training" style="display:none; max-width: 1480px; margin: 0 auto; width: 95%;">
+  <div class="ai-studio-grid">
+    <!-- Active Model Card -->
+    <div class="ai-card">
+      <div class="ai-card-header">
+        <span style="font-family:var(--font-display); font-size:13px; color:#00f3ff; font-weight:700;"><i class="fa-solid fa-microchip me-1"></i>ACTIVE AI MODEL</span>
+        <span class="status-pill active" id="trainModelStatusBadge">ONLINE</span>
+      </div>
+      <div style="margin-bottom:12px;">
+        <div class="ai-stat-number" id="trainModelVersion">CYVERION-SEC-2.0</div>
+        <div style="font-size:11.5px; color:#94a3b8; font-family:var(--font-mono);" id="trainModelTrainedAt">Trained: Active Offline</div>
+      </div>
+      <div style="font-size:12px; color:#c0c9d6; line-height:1.6; margin-bottom:16px;">
+        <div><strong>Algorithm:</strong> Dual Engine (Scikit-learn + Pure Python TF-IDF Softmax)</div>
+        <div><strong>Supported Classes:</strong> <span id="trainModelClassesCount" style="color:#00ff80;">16</span> Security Categories</div>
+        <div><strong>In-Sample Accuracy:</strong> <span id="trainModelAccuracy" style="color:#00f3ff; font-weight:700;">100.0%</span></div>
+        <div><strong>Deployment Mode:</strong> 100% Offline / Zero-API-Key Required</div>
+      </div>
+      <button type="button" class="btn-launch w-100" id="btnRetrainModel" style="padding:10px; font-size:12px;">
+        <i class="fa-solid fa-rotate me-1"></i> Retrain Model &amp; Evaluate
+      </button>
+      <div id="trainProgressWrap" style="display:none; margin-top:12px;">
+        <div style="height:6px; background:rgba(255,255,255,0.1); border-radius:999px; overflow:hidden;">
+          <div id="trainProgressBar" style="width:0%; height:100%; background:linear-gradient(90deg, #00f3ff, #00ff80); transition:width 0.4s ease;"></div>
+        </div>
+        <span id="trainProgressText" style="font-size:11px; color:#00f3ff; font-family:var(--font-mono); display:block; margin-top:4px;">Training in progress...</span>
+      </div>
+    </div>
+
+    <!-- Dataset Manifest Card -->
+    <div class="ai-card">
+      <div class="ai-card-header">
+        <span style="font-family:var(--font-display); font-size:13px; color:#00ff80; font-weight:700;"><i class="fa-solid fa-database me-1"></i>TRAINING DATASET</span>
+        <span style="font-size:11px; color:#8b9bb4; font-family:var(--font-mono);" id="trainDatasetVersion">v2.0 Curated</span>
+      </div>
+      <div style="margin-bottom:12px;">
+        <div class="ai-stat-number" style="color:#00ff80;" id="trainDatasetTotal">176</div>
+        <div style="font-size:11.5px; color:#94a3b8; font-family:var(--font-mono);">Multi-Language Curated Samples</div>
+      </div>
+      <div style="font-size:12px; color:#c0c9d6; line-height:1.6;">
+        <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
+          <span>Train Split (70%):</span> <strong id="trainSplitCount" style="color:#00f3ff;">123 samples</strong>
+        </div>
+        <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
+          <span>Validation Split (15%):</span> <strong id="valSplitCount" style="color:#00ff80;">26 samples</strong>
+        </div>
+        <div style="display:flex; justify-content:space-between; margin-bottom:10px;">
+          <span>Held-Out Test Split (15%):</span> <strong id="testSplitCount" style="color:#ffcc00;">27 samples</strong>
+        </div>
+        <div style="font-size:11px; color:#94a3b8;">Source: NIST NVD, OWASP Benchmark, Juliet Test Suite, and verified repository CVEs.</div>
+      </div>
+    </div>
+
+    <!-- Continuous Learning Ledger -->
+    <div class="ai-card">
+      <div class="ai-card-header">
+        <span style="font-family:var(--font-display); font-size:13px; color:#ffcc00; font-weight:700;"><i class="fa-solid fa-book-bookmark me-1"></i>CONTINUOUS LEARNING</span>
+        <span class="status-pill active" style="background:rgba(255,204,0,0.15); color:#ffcc00; border-color:rgba(255,204,0,0.3);">ACTIVE</span>
+      </div>
+      <div style="font-size:12px; color:#c0c9d6; line-height:1.7; margin-bottom:14px;">
+        <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
+          <span>False Positives Suppressed:</span> <strong id="clFpsCount" style="color:#ff5277;">0</strong>
+        </div>
+        <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
+          <span>Verified Fixes Approved:</span> <strong id="clFixesCount" style="color:#00ff80;">0</strong>
+        </div>
+        <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
+          <span>Quality Promotion Threshold:</span> <strong style="color:#00f3ff;">&gt;= 50.0% Benchmark F1</strong>
+        </div>
+        <div style="display:flex; justify-content:space-between;">
+          <span>Model Lineage Status:</span> <strong id="clLineageStatus" style="color:#00ff80;">PROMOTED</strong>
+        </div>
+      </div>
+      <div style="padding:10px; background:rgba(0,0,0,0.3); border-radius:8px; border:1px solid rgba(255,255,255,0.06); font-size:11px; color:#94a3b8; font-family:var(--font-mono);">
+        Feedback from the "False Positive" button and developer-approved fixes are automatically ingested to suppress false alarms on future scans.
+      </div>
+    </div>
+  </div>
+
+  <!-- Category & Language Distribution Chips -->
+  <div class="ai-card" style="margin-bottom:24px;">
+    <h4 style="margin:0 0 10px 0; font-family:var(--font-display); color:#00f3ff; font-size:13px;">Dataset Security Class Distribution (16 Categories)</h4>
+    <div id="trainCategoryChips" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
+    <h4 style="margin:16px 0 10px 0; font-family:var(--font-display); color:#00ff80; font-size:13px;">Supported Programming Languages (9 Languages)</h4>
+    <div id="trainLanguageChips" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
+  </div>
+</section>
+
+<!-- ========================================================================= -->
+<!-- PANEL 4: MODEL PERFORMANCE & BENCHMARK MATRIX -->
+<!-- ========================================================================= -->
+<section class="m2-panel" id="panel-metrics" style="display:none; max-width: 1480px; margin: 0 auto; width: 95%;">
+  <!-- Top 4 Benchmark Metric Cards -->
+  <div class="ai-studio-grid">
+    <div class="ai-card">
+      <div class="ai-card-header">
+        <span style="font-size:12px; color:#94a3b8; font-family:var(--font-mono);">TEST BENCHMARK ACCURACY</span>
+        <i class="fa-solid fa-bullseye" style="color:#00f3ff;"></i>
+      </div>
+      <div class="ai-stat-number" id="metricAccuracy">51.85%</div>
+      <div style="font-size:11px; color:#8b9bb4; font-family:var(--font-mono); margin-top:4px;">Evaluated on independent unseen test split</div>
+    </div>
+
+    <div class="ai-card">
+      <div class="ai-card-header">
+        <span style="font-size:12px; color:#94a3b8; font-family:var(--font-mono);">MACRO F1-SCORE</span>
+        <i class="fa-solid fa-chart-pie" style="color:#00ff80;"></i>
+      </div>
+      <div class="ai-stat-number" style="color:#00ff80;" id="metricF1">45.71%</div>
+      <div style="font-size:11px; color:#8b9bb4; font-family:var(--font-mono); margin-top:4px;">Harmonic mean across 16 categories</div>
+    </div>
+
+    <div class="ai-card">
+      <div class="ai-card-header">
+        <span style="font-size:12px; color:#94a3b8; font-family:var(--font-mono);">MACRO PRECISION / RECALL</span>
+        <i class="fa-solid fa-scale-balanced" style="color:#ffcc00;"></i>
+      </div>
+      <div class="ai-stat-number" style="color:#ffcc00;" id="metricPrecRec">46.4% / 53.1%</div>
+      <div style="font-size:11px; color:#8b9bb4; font-family:var(--font-mono); margin-top:4px;">Balanced precision and recall</div>
+    </div>
+
+    <div class="ai-card">
+      <div class="ai-card-header">
+        <span style="font-size:12px; color:#94a3b8; font-family:var(--font-mono);">AST PATCH SYNTAX VALIDITY</span>
+        <i class="fa-solid fa-check-double" style="color:#00ff80;"></i>
+      </div>
+      <div class="ai-stat-number" style="color:#00ff80;" id="metricPatchValidity">100.0%</div>
+      <div style="font-size:11px; color:#8b9bb4; font-family:var(--font-mono); margin-top:4px;">Generated patches compile with valid AST</div>
+    </div>
+  </div>
+
+  <!-- Category Performance Table -->
+  <div class="ai-card" style="margin-bottom:24px;">
+    <div class="ai-card-header">
+      <h4 style="margin:0; font-family:var(--font-display); color:#00f3ff; font-size:14px;">
+        <i class="fa-solid fa-table-cells me-2"></i>Per-Category Benchmark Evaluation (16 Classes)
+      </h4>
+      <button type="button" class="btn-ghost btn-sm" id="btnRefreshMetrics" style="padding:4px 12px; font-size:11px;">
+        <i class="fa-solid fa-arrows-rotate me-1"></i> Refresh Benchmark
+      </button>
+    </div>
+    <div style="overflow-x:auto;">
+      <table class="benchmark-table" id="benchmarkCategoryTable">
+        <thead>
+          <tr>
+            <th>Category / CWE</th>
+            <th>Precision</th>
+            <th>Recall</th>
+            <th>F1-Score</th>
+            <th>True Positives</th>
+            <th>False Positives</th>
+            <th>Support</th>
+          </tr>
+        </thead>
+        <tbody id="benchmarkCategoryTbody"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
 
 <!-- Finding detail modal -->
 <div class="modal-backdrop" id="modalBackdrop">
   <div class="modal" id="findingModal">
     <button class="modal-close" id="modalClose" aria-label="Close">✕</button>
     <div class="modal-head">
-      <div style="display: flex; align-items: center; gap: 8px;">
+      <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
         <span class="modal-severity" id="modalSeverity">HIGH</span>
+        <span class="cvss-badge cvss-critical" id="modalCvssBadge" style="display: none;">CVSS 9.8</span>
+        <span class="layer-badge layer-badge-ml" id="modalConfidenceTierBadge" style="display: none;">CONFIRMED</span>
         <span class="lifecycle-badge lifecycle-open" id="modalLifecycleBadge">OPEN</span>
         <span class="fp-badge" id="modalFpBadge" title="Vulnerability Fingerprint">FP: 0x...</span>
       </div>
       <h3 id="modalTitle" style="margin-top: 6px;">Finding title</h3>
       <p class="modal-meta" id="modalMeta">agent — CWE-89</p>
+      <!-- 7-Layer Detection Badges -->
+      <div id="modalLayerBadges" style="margin-top: 8px; display: flex; flex-wrap: wrap; gap: 4px;"></div>
     </div>
     <p class="modal-desc" id="modalDesc"></p>
+
+    <!-- CYVERION 2.0 Threat Reasoning Block -->
+    <div class="code-block" id="modalReasoningBlock" style="display: none; background: rgba(0, 243, 255, 0.03); border: 1px solid rgba(0, 243, 255, 0.25);">
+      <div class="code-label" style="color: #00f3ff; display: flex; justify-content: space-between;">
+        <span><i class="fa-solid fa-brain me-1"></i> CYVERION 2.0 AI Threat Reasoning</span>
+        <span id="modalCvssVectorLabel" style="color: #00ff80; font-family: var(--font-mono); font-size: 11px;"></span>
+      </div>
+      <div style="font-size: 12px; line-height: 1.6; color: #cbd5e1; padding: 4px 0;">
+        <div style="margin-bottom: 6px;"><strong style="color: #ff5277;">Root Cause:</strong> <span id="modalRootCause"></span></div>
+        <div style="margin-bottom: 6px;"><strong style="color: #00f3ff;">Potential Impact:</strong> <span id="modalImpact"></span></div>
+        <div><strong style="color: #ffcc00;">Verification Procedure:</strong> <span id="modalVerification"></span></div>
+      </div>
+    </div>
 
     <div class="code-block" id="modalEvidenceBlock">
       <div class="code-label" id="modalEvidenceLabel">Vulnerable Code / Live Evidence</div>
@@ -510,6 +763,7 @@
 <script src="js/cyber-bg.js"></script>
 <script src="js/activity-logger.js"></script>
 <script src="js/theme.js"></script>
+<script src="js/folder-storage.js"></script>
 <script src="js/module2.js"></script>
 </body>
 </html>

@@ -212,3 +212,44 @@ def test_module2_fix_all_workflow():
     # Clean up
     shutil.rmtree(expected_root, ignore_errors=True)
 
+
+def test_github_publish_staged_folder_remediation_sync():
+    """Verify that when the browser exports remediated files to /api/github/upload-project,
+    the staged folder on the GitHub push page receives the updated, remediated content."""
+    remediated_code = (
+        'def handle_login(user_input):\n'
+        '    # Auto-fixed by CYVERION\n'
+        '    cmd = ["echo", str(user_input)]\n'
+        '    return cmd\n'
+    )
+    files = [
+        ("files", ("secured-app/login.py", remediated_code.encode("utf-8"), "text/x-python"))
+    ]
+
+    resp = client.post(
+        "/api/github/upload-project",
+        data={"folder_name": "secured-app"},
+        files=files,
+        headers=ADMIN_HEADERS
+    )
+    assert resp.status_code == 200, resp.text
+    data = resp.json()
+    assert data["success"] is True
+    upload_id = data["upload_id"]
+    assert upload_id.startswith("gh_upload_")
+    assert data["file_count"] >= 1
+    assert data["suggested_repo_name"] == "secured-app"
+
+    # Verify the staged directory has the remediated content
+    upload_dir = GITHUB_UPLOAD_DIRS.get(upload_id)
+    assert upload_dir and os.path.isdir(upload_dir)
+    staged_file = os.path.join(upload_dir, "secured-app", "login.py")
+    assert os.path.isfile(staged_file)
+    with open(staged_file, "r", encoding="utf-8") as f:
+        content = f.read()
+    assert 'cmd = ["echo", str(user_input)]' in content
+
+    # Cleanup
+    shutil.rmtree(upload_dir, ignore_errors=True)
+
+

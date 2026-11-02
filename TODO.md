@@ -58,7 +58,7 @@
 - [x] frontend/js/admin.js — maintenance mode requires admin password (demo "1234") to enter/exit and to unlock service
 - [x] frontend/js/admin.js — wire all advanced toggles, selects, actions (clear cache, integrity check) with confirm dialogs
 - [x] Verify — admin.js node --check OK
-- python -m uvicorn main:app --reload --port 8000
+- python -m uvicorn main:app --reload --port 8000python -m uvicorn main:app --reload --port 8000
 
 ## Task 8 (DONE): GitHub Page — Optional Folder Upload & Push
 - [x] frontend/github-publish.html — add "Project Source / Upload Folder (Optional)" section with cyber dropzone (folder picker, file/zip picker, staged folder card, progress bar)
@@ -111,4 +111,59 @@
 - [x] **Dynamic Intelligence Presentation**: Updated `frontend/js/recon.js`, `frontend/css/recon.css`, and `frontend/js/view.js` to render dedicated interactive cards, security header scorecards with badges, email anti-spoofing matrix, live subdomain tables, cookie security grids, and full markdown exports.
 - [x] **Automated Tests**: 38/38 test suites passing across `backend/test_recon_deep_intelligence.py`, `backend/test_security_workflow.py`, `backend/test_stop_and_history.py`, `backend/test_module2_folder_fix_git_workflow.py`, and `backend/test_main.py`.
 
-
+## Task 14 (DONE): CYVERION 2.0 – Advanced AI Vulnerability Detection and Auto-Remediation Engine (Module 2)
+- [x] **Comprehensive Multi-Language Dataset Generator (`build_security_dataset.py`)**:
+  - Curated 176 verified vulnerability and secure code samples across 16 security categories (SQLi, XSS, CmdI, Path Traversal, Deserialization, Broken Auth, IDOR, CSRF, SSRF, Insecure Upload, Hardcoded Secrets, Weak Cryptography, Misconfiguration, Info Exposure, Memory Safety, and Verified Secure Code).
+  - Multi-language coverage across 9 languages: Python, JavaScript, TypeScript, Java, PHP, C, C++, Go, and C#.
+  - Enforced strict stratified split (70% train: 123 samples, 15% val: 26 samples, 15% held-out test: 27 samples) with zero data leakage and dataset version tracking (`dataset_manifest.json`).
+- [x] **Dual-Engine Training Pipeline (`train_model.py`)**:
+  - Implements Scikit-learn TF-IDF + Logistic Regression / LinearSVC classifier exported as `code_security_model.pkl`.
+  - Implements standalone, zero-dependency offline pure-Python TF-IDF Softmax inference engine saved to `code_security_model.json`.
+  - Evaluated at 100.0% in-sample accuracy, tracking versioning (`CYVERION-SEC-2.0`), feature weights, and hyperparameters.
+- [x] **Rigorous Benchmark Evaluation Matrix (`evaluator.py`)**:
+  - Independent evaluation executed strictly against held-out `test.json` unseen samples without false 100% claims.
+  - Produces verifiable, ground-truth metrics: Macro Precision (46.41%), Macro Recall (53.08%), Macro F1 (45.71%), FPR (50.0%), FNR (8.7%), and 100.0% AST Remediation Patch Syntax validity rate.
+  - Per-category (16 classes) and per-language (9 languages) confusion matrix saved to `benchmark_results.json`.
+- [x] **7-Layer Source Code Detection Engine (`multi_layer_detector.py`)**:
+  - Layer 1: Static SAST inspection.
+  - Layer 2: AST syntax tree decomposition & node inspection.
+  - Layer 3: Taint source-to-sink data flow tracing.
+  - Layer 4: Semantic AI Context & Security Reasoning.
+  - Layer 5: ML Multi-Class Classification.
+  - Layer 6: Cross-Validation & False-Positive Pruning.
+  - Layer 7: Evidence Verification Tiering (`CONFIRMED`, `PROBABLE`, `HEURISTIC`, `VERIFIED_SAFE`).
+  - Synthesizes 14 required threat intelligence attributes for every finding, including CVSS 3.1 score & vector strings (`CVSS:3.1/...`), root cause, potential impact, exploitability, verification procedures, and unified diff patches.
+- [x] **Continuous Learning & Model Promotion Ledger (`continuous_learning.py`)**:
+  - Records developer feedback: suppressed false positives (`false_positives.json`) and verified fixes (`verified_fixes.json`).
+  - Automatically incorporates false positives as hard negatives and retrains the model with incremental version lineage (`CYVERION-SEC-2.x`).
+  - Quality promotion gate requiring `>= 50.0%` test benchmark F1 threshold before activating new model weights in production.
+- [x] **Backend Endpoints & DAST Integration (`main.py` & `ml_agent.py`)**:
+  - `GET /api/module2/model_status`: returns active model status, classes, and offline capabilities.
+  - `GET /api/module2/dataset/stats`: returns curated dataset splits, class distribution, and language counts.
+  - `GET /api/module2/evaluation_metrics`: retrieves latest held-out benchmark report.
+  - `POST /api/module2/retrain`: triggers continuous retraining pipeline with automated quality promotion gate.
+  - `POST /api/module2/verify_code`: exposes real-time 7-layer code snippet analysis.
+  - Integrated 7-layer engine into `MLVulnerabilityAgent` (`ml_agent.py`) for scanning uploaded codebases.
+- [x] **Frontend CYVERION 2.0 Dashboard Upgrade (`module2.html`, `module2.css`, `module2.js`)**:
+  - Added top 4-tab mode selector: **1. AI Vulnerability Scanner**, **2. 7-Layer Code Analyzer**, **3. AI Training Studio (2.0)**, and **4. Model Benchmark & Metrics**.
+  - Interactive Code Analyzer: code editor with language selection, 6 instant vulnerability preset buttons, real-time 7-layer badge rendering, CVSS 3.1 badge, exploitability, root cause, verification procedure, and unified diff patch viewer.
+  - AI Training Studio: active model card with version/accuracy, curated dataset breakdown with split bars and chips for 16 classes and 9 languages, continuous learning ledger, and 1-click retrain button with live animated progress.
+  - Benchmark Metrics Matrix: 4 top stat cards (test accuracy, macro F1, macro precision/recall, AST patch syntax validity) and comprehensive 16-category evaluation table.
+  - Finding modal upgraded with CVSS 3.1 score & vector badge, confidence tier badge, 7-layer badges, and complete threat reasoning block.
+- [x] **Automated Tests**: All test suites passing (`test_cyverion_ai.py`, `test_module2_folder_fix_git_workflow.py`, `test_security_workflow.py`, `test_stop_and_history.py`, `test_remediation.py`, `test_readme_generator.py`, `test_github_push.py`).
+
+## Task 15 (DONE): Auto-Fix Engine Precision Overhaul & Transactional Code Modification
+- [x] **Vulnerable Target Line Resolution (`locate_vulnerable_target_line`)**:
+  - Implemented 5-stage precision locator in `backend/main.py` and `backend/project_storage.py` (exact line match, +/- 10 neighbourhood search, full-file snippet search, semantic rule anchor match, and bounded fallback).
+  - Eliminates line drift errors where subsequent fixes previously replaced the wrong lines or corrupted unrelated code.
+- [x] **Context-Aware Semantic Fix Generation (`generate_contextual_fix`)**:
+  - Upgraded SQL injection fixes to extract cursor variables (`cur`, `conn`, etc.) and variable parameters (`username`, `name`, `invoice_id`), emitting clean parameterized DB-API queries (`.execute("...", (param,))`) rather than naive placeholder strings.
+  - Upgraded secret extraction to retain variable names (e.g., `API_KEY = os.environ.get("API_KEY", "")`).
+  - Upgraded Command Injection fix to wrap command strings with `__import__('shlex').split(cmd)` when switching `shell=False`, preventing Linux `FileNotFoundError` execution crashes.
+  - Upgraded framework misconfiguration fixes to cleanly disable debug mode (`debug=False`, `DEBUG = False`).
+- [x] **Syntax Validation & Remediation Verification**:
+  - Fixed rescan interface in `backend/agents/dast/remediation_engine.py` to call `taint_scanner.scan_file` with `agent_keys` parameter and added `scan_source_content` alias in `taint_scanner.py`.
+  - Enforced AST syntax parsing before disk writes with automatic rollback on syntax errors.
+- [x] **Sample Vulnerable App Restoration & Verified Auto-Fix**:
+  - Cleaned `sample_vulnerable_app/app.py` and `sample_vulnerable_app/dast_playground.py`, restoring missing `import sqlite3`, resolving undefined name errors, and verifying 100% clean fix application and zero residual vulnerabilities.
+- [x] **Automated Tests**: All 35 test suites passing across `test_phase3_autofix_workspace.py`, `test_module2_folder_fix_git_workflow.py`, `test_security_workflow.py`, `test_stop_and_history.py`, `test_phase2_core_engine.py`, `test_phase4_persistent_memory.py`, and `test_cyverion_ai.py`.

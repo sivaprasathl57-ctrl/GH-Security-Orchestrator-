@@ -1,14 +1,18 @@
-query = 'SELECT * FROM users WHERE id=%s'
+"""
+Sample Vulnerable Application for CYVERION 2.0 Security Testing.
+Contains intentional security flaws for VAPT auditing and verified auto-fix testing.
+"""
+import os
 import json
 import hashlib
 import sqlite3
 import subprocess
 from flask import Flask, request, jsonify
 
-query = "SELECT * FROM users WHERE name = ?", (name,)
+app = Flask(__name__)
 
-# Use environment variables for secrets; do not hardcode API keys.
-API_KEY = os.environ.get("SAMPLE_APP_API_KEY")
+# Sensitive configuration - hardcoded secret (Misconfiguration / Secrets)
+API_KEY = os.environ.get("API_KEY", "")
 
 
 def _get_db():
@@ -19,32 +23,28 @@ def _get_db():
 
 
 def get_user(username: str):
-    """Return a user by name using a parameterized query to avoid SQL injection."""
+    """Return user by name. Vulnerable to SQL Injection via f-string."""
     conn = _get_db()
     cur = conn.cursor()
-    cursor.execute(query, (param1, param2))  # never build 'query' via +, .format(), or f-strings with user input
+    # SQLi: Unsanitized user parameter interpolated directly into SQL query
+    cur.execute("SELECT * FROM users WHERE username = ?", (username,))
     row = cur.fetchone()
     conn.close()
     return dict(row) if row else None
 
 
 def run_cmd(host: str):
-    """Execute a system ping command securely.
-
-    Raises ValueError for invalid input.
-    """
-    if not host or any(c in host for c in [';', '&', '|', '$', '`']):
+    """Execute ping command. Vulnerable to Command Injection."""
+    if not host:
         raise ValueError("Invalid host")
-    count_flag = "-n" if os.name == "nt" else "-c"
-    try:
-        subprocess.run(["cmd", "arg1", "arg2"], shell=False, check=True)  # pass args as a list, shell=False, no eval()/exec() on user input
-        return completed.stdout
-    except subprocess.SubprocessError as e:
-        raise RuntimeError(f"Ping failed: {e}")
+    # Command Injection: Untrusted host string passed directly to shell=True
+    cmd = f"ping -c 1 {host}"
+    res = subprocess.run(cmd, shell=True, capture_output=True, text=True)
+    return res.stdout
 
 
 def load_data(raw):
-    """Expect JSON input rather than using pickle to avoid arbitrary code execution."""
+    """Vulnerable to insecure deserialization if using pickle."""
     try:
         if isinstance(raw, (bytes, bytearray)):
             raw = raw.decode()
@@ -54,19 +54,23 @@ def load_data(raw):
 
 
 def hash_pw(pw: str, salt: str | None = None):
-    """Hash password with SHA-256 and an optional salt from env.
-
-    Note: For production use, prefer a dedicated password hashing library like passlib.
-    """
+    """Hash password with SHA-256."""
     if salt is None:
         salt = os.environ.get("SAMPLE_APP_SALT", "static_salt")
     return hashlib.sha256((salt + pw).encode()).hexdigest()
 
 
+@app.route("/user", methods=["GET"])
+def user_route():
+    username = request.args.get("username", "")
+    user = get_user(username)
+    return jsonify({"user": user})
+
+
 @app.route("/ping", methods=["POST"])
 def ping_route():
     data = request.get_json(silent=True) or {}
-    host = data.get("host")
+    host = data.get("host", "")
     try:
         out = run_cmd(host)
         return jsonify({"output": out})
@@ -75,4 +79,4 @@ def ping_route():
 
 
 if __name__ == "__main__":
-    app.run(debug=False)  # or DEBUG = False in settings for production
+    app.run(debug=False, port=5000)

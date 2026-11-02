@@ -1,21 +1,18 @@
 """
-Module 2 — AI Source-Code Agent (trained ML model)
-
-This bridges the project's own trained model
-(backend/ml/models/code_security_model.pkl) and its rule set
-(backend/ml/analyzer/security_rules.py) — previously only runnable from
-PowerShell via source_code_analyzer.py — into the same upload-a-folder
-scan pipeline used by code_agent.py.
-
-Findings are emitted in the exact shape the rest of Module 2 already
-understands (file_path, line, severity, cwe, suggested_fix, finding_type
-"source_code", ...) so they show up in the existing right-side panel,
-participate in "Fix" / "Fix All", the AI chat assistant, and the
-"download fixed project" zip — no separate UI path required.
+CYVERION Module 2 — Advanced 7-Layer AI Source-Code Agent
+Integrates CYVERION 2.0 multi-layer vulnerability detection:
+- Layer 1: Static SAST Heuristics
+- Layer 2: AST Analysis
+- Layer 3: Data Flow & Taint Analysis
+- Layer 4: Semantic AI Threat Reasoning (14 Attributes + CVSS 3.1)
+- Layer 5: ML-based Classification & Confidence
+- Layer 6: Cross-Validation & False Positive Pruning
+- Layer 7: Evidence Verification (Confirmed / Probable / Heuristic)
 """
 from __future__ import annotations
 
 import os
+from typing import List, Dict, Any, Optional
 
 MAX_FILE_BYTES = 1_500_000
 SKIP_DIRS = {".git", "node_modules", "venv", ".venv", "myenv", "__pycache__", "dist", "build", ".next", "vendor"}
@@ -25,51 +22,24 @@ SUPPORTED_EXTENSIONS = {
 }
 
 AGENT_KEY = "ml_ai"
-AGENT_LABEL = "AI Source-Code Analyzer (Trained Model)"
+AGENT_LABEL = "CYVERION 2.0 (7-Layer AI SAST Engine)"
 
-# Map each rule-based finding "type" to a CWE + stable rule id so it fits
-# the same schema the regex-based code_agent findings use.
-TYPE_META = {
-    "SQL Injection": ("CWE-89", "ML-SQLI-001"),
-    "Possible Unsafe SQL Execution": ("CWE-89", "ML-SQLI-002"),
-    "Hardcoded Secret": ("CWE-798", "ML-SECRET-001"),
-    "Possible Command Injection": ("CWE-78", "ML-CMDI-001"),
-    "Possible Path Traversal": ("CWE-22", "ML-PATH-001"),
-}
-
-_model = None
-_model_load_attempted = False
-_model_load_error = None
+_detector = None
 
 
-def _load_model():
-    """Lazily load the trained pkl model. Never raises — scanning still
-    works from security_rules.py alone if the model/sklearn is unavailable."""
-    global _model, _model_load_attempted, _model_load_error
-    if _model_load_attempted:
-        return _model
-    _model_load_attempted = True
-    try:
-        import joblib
-        ml_folder = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(
-            os.path.abspath(__file__)))), "ml")
-        model_path = os.path.join(ml_folder, "models", "code_security_model.pkl")
-        if os.path.exists(model_path):
-            _model = joblib.load(model_path)
-        else:
-            _model_load_error = f"Model file not found at {model_path}"
-    except Exception as e:
-        _model_load_error = str(e)
-        _model = None
-    return _model
-
-
-def _rules_module():
-    try:
-        from backend.ml.analyzer.security_rules import analyze_security_rules
-    except ModuleNotFoundError:
-        from ml.analyzer.security_rules import analyze_security_rules
-    return analyze_security_rules
+def _get_detector():
+    global _detector
+    if _detector is None:
+        try:
+            from backend.ml.engine.multi_layer_detector import DETECTOR
+            _detector = DETECTOR
+        except Exception:
+            try:
+                from ml.engine.multi_layer_detector import DETECTOR
+                _detector = DETECTOR
+            except Exception:
+                _detector = None
+    return _detector
 
 
 def _walk_files(root_dir: str) -> list:
@@ -94,13 +64,9 @@ def _severity_lower(sev: str) -> str:
     return (sev or "low").strip().lower()
 
 
-def scan_directory(root_dir: str) -> list:
-    """Scan every supported source file under root_dir using the trained
-    ML model + the security-rules engine, and return Module-2-shaped
-    findings (same schema code_agent.py produces)."""
-    analyze_security_rules = _rules_module()
-    model = _load_model()
-
+def scan_directory(root_dir: str) -> List[Dict[str, Any]]:
+    """Scan every supported source file under root_dir using the 7-Layer Detection Engine."""
+    detector = _get_detector()
     all_findings = []
 
     for fpath, rel_path in _walk_files(root_dir):
@@ -113,88 +79,79 @@ def scan_directory(root_dir: str) -> list:
         if not source_code.strip():
             continue
 
-        # ---- 1. Rule-based findings from the trained analyzer's rule set ----
-        try:
-            rule_findings = analyze_security_rules(source_code)
-        except Exception:
-            rule_findings = []
-
-        for rf in rule_findings:
-            cwe, rule_id = TYPE_META.get(rf.get("type", ""), ("CWE-1035", "ML-GENERIC-001"))
-            all_findings.append({
-                "rule_id": rule_id,
-                "agent": AGENT_KEY,
-                "agent_label": AGENT_LABEL,
-                "cwe": cwe,
-                "title": rf.get("type", "AI-Detected Security Pattern"),
-                "severity": _severity_lower(rf.get("severity")),
-                "description": rf.get("message", ""),
-                "recommendation": rf.get("correction", ""),
-                "file_path": rel_path,
-                "line": rf.get("line", 1),
-                "param": None,
-                "method": None,
-                "url": None,
-                "evidence": {"code_snippet": rf.get("code", "")[:300]},
-                "suggested_fix": rf.get("suggested_fix"),
-                "finding_type": "source_code",
-            })
-
-        # ---- 2. Whole-file ML model classification (supplementary signal) ----
-        if model is not None:
+        # Primary: Execute 7-Layer Detection Engine
+        if detector is not None:
             try:
-                prediction = str(model.predict([source_code])[0])
-                if hasattr(model, "predict_proba"):
-                    confidence = float(max(model.predict_proba([source_code])[0]) * 100)
-                else:
-                    confidence = 0.0
-            except Exception:
-                prediction, confidence = None, 0.0
-
-            VULN_CLASS_META = {
-                "sql_injection": ("CWE-89", "SQL Injection"),
-                "xss": ("CWE-79", "Cross-Site Scripting (XSS)"),
-                "command_injection": ("CWE-78", "Command Injection / RCE"),
-                "path_traversal": ("CWE-22", "Path Traversal / LFI"),
-                "auth_vulnerability": ("CWE-287", "Authentication & Authorization Flaw"),
-                "idor": ("CWE-639", "Insecure Direct Object Reference (IDOR)"),
-                "csrf": ("CWE-352", "Cross-Site Request Forgery (CSRF)"),
-                "ssrf_upload": ("CWE-918", "SSRF / Unrestricted File Upload"),
-                "security_misconfig": ("CWE-16", "Security Misconfiguration"),
-                "insecure_crypto_secret": ("CWE-798", "Hardcoded Secret / Cryptographic Flaw"),
-                "security_issue": ("CWE-1035", "Security Vulnerability"),
-            }
-
-            if prediction in VULN_CLASS_META and prediction != "secure_code":
-                already_flagged = any(f["file_path"] == rel_path for f in all_findings)
-                # Only surface the model's own opinion as a separate finding
-                # when the rule engine didn't already flag this file, to
-                # avoid duplicate noise for the same file.
-                if not already_flagged:
-                    cwe, vuln_name = VULN_CLASS_META[prediction]
+                l7_findings = detector.analyze_source_file(fpath, source_code)
+                for f in l7_findings:
+                    cat = f.get("category", "vuln")
+                    line = f.get("line", 1)
+                    rule_id = f"CYV-7L-{cat[:4].upper()}-{line:03d}"
                     all_findings.append({
-                        "rule_id": f"ML-MODEL-{prediction.upper()[:8]}",
+                        "rule_id": rule_id,
                         "agent": AGENT_KEY,
                         "agent_label": AGENT_LABEL,
-                        "cwe": cwe,
-                        "title": f"AI Model Detected: {vuln_name}",
-                        "severity": "high" if confidence >= 75 else "medium",
-                        "description": (
-                            f"The trained offline ML model classified this file as '{vuln_name}' ({prediction}) "
-                            f"with {confidence:.1f}% confidence. Automated inspection flagged this component as "
-                            f"requiring remediation."
-                        ),
-                        "recommendation": (
-                            f"Enforce defensive validation, avoid unparameterized dynamic sinks, "
-                            f"and consult the AI Secure Fix Assistant for automated patches."
-                        ),
+                        "cwe": f.get("cwe", "CWE-1035"),
+                        "owasp": f.get("owasp", "A00:2021"),
+                        "title": f.get("vulnerability_name", "AI Security Finding"),
+                        "severity": _severity_lower(f.get("severity", "high")),
+                        "description": f.get("technical_explanation", ""),
+                        "recommendation": f.get("recommended_solution", ""),
                         "file_path": rel_path,
-                        "line": 1,
+                        "line": line,
                         "param": None,
                         "method": None,
                         "url": None,
-                        "evidence": {"ml_prediction": prediction, "ml_confidence": round(confidence, 2)},
+                        "evidence": {
+                            "code_snippet": f.get("code_snippet", "")[:300],
+                            "root_cause": f.get("root_cause", ""),
+                            "exploitability": f.get("exploitability_assessment", ""),
+                            "cvss_score": f.get("cvss_score", 7.5),
+                            "cvss_vector": f.get("cvss_vector", ""),
+                            "confidence_tier": f.get("confidence_tier", "PROBABLE"),
+                            "layers_verified": f.get("layers_verified", []),
+                            "verification_procedure": f.get("verification_procedure", ""),
+                        },
+                        "suggested_fix": f.get("secure_replacement_code"),
+                        "unified_diff": f.get("unified_diff"),
                         "finding_type": "source_code",
+                        "cvss_score": f.get("cvss_score", 7.5),
+                        "cvss_vector": f.get("cvss_vector", ""),
+                        "confidence_tier": f.get("confidence_tier", "PROBABLE"),
+                        "layers_verified": f.get("layers_verified", []),
+                        "root_cause": f.get("root_cause", ""),
                     })
+                continue
+            except Exception as ex:
+                print(f"[ml_agent] 7-layer detection error on {fpath}: {ex}")
+
+        # Fallback to security_rules.py if 7-layer detector encounters an issue
+        try:
+            try:
+                from backend.ml.analyzer.security_rules import analyze_security_rules
+            except ImportError:
+                from ml.analyzer.security_rules import analyze_security_rules
+            rule_findings = analyze_security_rules(source_code)
+            for rf in rule_findings:
+                all_findings.append({
+                    "rule_id": "ML-FALLBACK-001",
+                    "agent": AGENT_KEY,
+                    "agent_label": AGENT_LABEL,
+                    "cwe": "CWE-1035",
+                    "title": rf.get("type", "AI-Detected Security Pattern"),
+                    "severity": _severity_lower(rf.get("severity")),
+                    "description": rf.get("message", ""),
+                    "recommendation": rf.get("correction", ""),
+                    "file_path": rel_path,
+                    "line": rf.get("line", 1),
+                    "param": None,
+                    "method": None,
+                    "url": None,
+                    "evidence": {"code_snippet": rf.get("code", "")[:300]},
+                    "suggested_fix": rf.get("suggested_fix"),
+                    "finding_type": "source_code",
+                })
+        except Exception:
+            pass
 
     return all_findings

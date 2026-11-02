@@ -1,0 +1,58 @@
+{
+  "version": "CYVERION-SEC-2.0",
+  "total_samples": 176,
+  "splits": {
+    "train": 123,
+    "val": 26,
+    "test": 27
+  },
+  "category_distribution": {
+    "insecure_deserialization": 10,
+    "command_injection": 13,
+    "sql_injection": 22,
+    "secure_code": 27,
+    "insecure_file_upload": 7,
+    "info_exposure": 7,
+    "xss": 17,
+    "path_traversal": 11,
+    "idor": 7,
+    "memory_safety": 8,
+    "auth_vulnerability": 9,
+    "csrf": 5,
+    "weak_cryptography": 8,
+    "ssrf": 10,
+    "security_misconfig": 7,
+    "hardcoded_secrets": 8
+  },
+  "language_distribution": {
+    "php": 21,
+    "csharp": 4,
+    "javascript": 47,
+    "python": 64,
+    "c": 11,
+    "java": 19,
+    "cpp": 2,
+    "go": 6,
+    "html": 2
+  },
+  "classes": [
+    "auth_vulnerability",
+    "command_injection",
+    "csrf",
+    "hardcoded_secrets",
+    "idor",
+    "info_exposure",
+    "insecure_deserialization",
+    "insecure_file_upload",
+    "memory_safety",
+    "path_traversal",
+    "secure_code",
+    "security_misconfig",
+    "sql_injection",
+    "ssrf",
+    "weak_cryptography",
+    "xss"
+  ],
+  "class_count": 16,
+  "source": "CYVERION Multi-Language Security Benchmark + OWASP + Juliet + NVD"
+}

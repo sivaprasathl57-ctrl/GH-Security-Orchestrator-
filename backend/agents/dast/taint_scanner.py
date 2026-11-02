@@ -261,3 +261,7 @@ def scan_file(text: str, rel_path: str, agent_keys=None) -> list:
                 break  # one finding per sink match per line is enough signal
 
     return findings
+
+
+# Alias for compatibility with external callers
+scan_source_content = scan_file

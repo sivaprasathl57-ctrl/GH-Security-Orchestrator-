@@ -209,43 +209,100 @@ async def run_scan(
 
 def _build_executive_summary(findings: list, agents_run: list, historical_fixed: list = None) -> dict:
     sev_counts = {"critical": 0, "high": 0, "medium": 0, "low": 0, "info": 0}
+    initial_sev_counts = {"critical": 0, "high": 0, "medium": 0, "low": 0, "info": 0}
+    status_counts = {
+        "New": 0,
+        "Confirmed": 0,
+        "False Positive": 0,
+        "Accepted Risk": 0,
+        "Fix Proposed": 0,
+        "Fix Applied": 0,
+        "Verification Pending": 0,
+        "Resolved": 0,
+        "Reopened": 0,
+    }
+    
     regressions_count = 0
     active_findings_count = 0
+    resolved_count = len(historical_fixed) if historical_fixed else 0
 
     for f in findings:
-        if not f.get("is_fixed", False):
+        status = f.get("status") or "New"
+        if status in status_counts:
+            status_counts[status] += 1
+        elif status == "FIXED":
+            status_counts["Resolved"] += 1
+        elif status == "FALSE_POSITIVE":
+            status_counts["False Positive"] += 1
+        elif status == "REGRESSED":
+            status_counts["Reopened"] += 1
+
+        sev = (f.get("severity") or "info").lower()
+        if sev not in initial_sev_counts:
+            sev = "info"
+        initial_sev_counts[sev] += 1
+
+        is_resolved = status in ("Resolved", "FIXED") or f.get("is_fixed", False)
+        is_fp = status in ("False Positive", "FALSE_POSITIVE") or f.get("is_false_positive", False)
+        
+        if not is_resolved and not is_fp:
             active_findings_count += 1
-            sev = f.get("severity", "info").lower()
             sev_counts[sev] = sev_counts.get(sev, 0) + 1
-        if f.get("is_regressed"):
+        elif is_resolved:
+            resolved_count += 1
+
+        if status == "Reopened" or f.get("is_regressed"):
             regressions_count += 1
 
-    score = 100
-    score -= sev_counts["critical"] * 25
-    score -= sev_counts["high"] * 12
-    score -= sev_counts["medium"] * 5
-    score -= sev_counts["low"] * 2
-    score = max(0, min(100, score))
+    # Initial Score calculation (before verified remediation)
+    init_score = 100
+    init_score -= initial_sev_counts["critical"] * 25
+    init_score -= initial_sev_counts["high"] * 12
+    init_score -= initial_sev_counts["medium"] * 5
+    init_score -= initial_sev_counts["low"] * 2
+    initial_score = max(0, min(100, init_score))
 
-    if score >= 80:
+    # Current Score calculation (reflecting verified resolved findings)
+    curr_score = 100
+    curr_score -= sev_counts["critical"] * 25
+    curr_score -= sev_counts["high"] * 12
+    curr_score -= sev_counts["medium"] * 5
+    curr_score -= sev_counts["low"] * 2
+    current_score = max(0, min(100, curr_score))
+
+    if current_score >= 80:
         rating = "Good"
-    elif score >= 55:
+    elif current_score >= 55:
         rating = "Needs Attention"
     else:
         rating = "At Risk"
 
+    total_trackable = active_findings_count + resolved_count
+    if total_trackable > 0:
+        remediation_pct = round((resolved_count / total_trackable) * 100.0, 1)
+    else:
+        remediation_pct = 100.0 if not findings else 0.0
+
     by_agent = {}
     for f in findings:
-        by_agent[f.get("agent")] = by_agent.get(f.get("agent"), 0) + 1
+        ag = f.get("agent", "dast")
+        by_agent[ag] = by_agent.get(ag, 0) + 1
 
     return {
-        "risk_score": score,
+        "risk_score": current_score,
+        "initial_security_score": initial_score,
+        "current_security_score": current_score,
         "risk_rating": rating,
         "total_findings": len(findings),
         "active_findings": active_findings_count,
-        "fixed_findings_count": len(historical_fixed) if historical_fixed else 0,
+        "fixed_findings_count": resolved_count,
+        "resolved_count": resolved_count,
+        "reopened_count": regressions_count,
         "regressions_count": regressions_count,
+        "remediation_completion_pct": remediation_pct,
         "severity_counts": sev_counts,
+        "initial_severity_counts": initial_sev_counts,
+        "status_counts": status_counts,
         "findings_by_agent": by_agent,
         "agents_run": agents_run,
     }

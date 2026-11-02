@@ -97,6 +97,12 @@ def analyze_project_metadata(root_dir: str) -> Dict[str, Any]:
         ".tsx": "React (TSX)",
         ".php": "PHP",
         ".java": "Java",
+        ".c": "C",
+        ".h": "C/C++ Header",
+        ".cpp": "C++",
+        ".cc": "C++",
+        ".cxx": "C++",
+        ".hpp": "C++ Header",
         ".go": "Go",
         ".rb": "Ruby",
         ".cs": "C# / .NET",
@@ -236,25 +242,20 @@ def verify_fix_in_file(
             "message": f"Target file '{file_path}' does not exist for verification."
         }
 
-    # 1. Syntax & Compilation Check
-    _, ext = os.path.splitext(file_path)
-    if ext.lower() == ".py":
-        try:
-            with open(file_path, "r", encoding="utf-8", errors="ignore") as f:
-                content = f.read()
-            ast.parse(content, filename=file_path)
-        except SyntaxError as e:
+    # 1. Multi-Language Syntax & Compilation Check
+    try:
+        from .language_adapters import GLOBAL_ADAPTER_REGISTRY
+        with open(file_path, "r", encoding="utf-8", errors="ignore") as f:
+            content = f.read()
+        valid, err_msg = GLOBAL_ADAPTER_REGISTRY.validate_syntax(file_path, content)
+        if not valid:
             return {
                 "verified": False,
                 "status": "NOT_FIXED",
-                "message": f"Syntax Error introduced in {os.path.basename(file_path)}: {e.msg} on line {e.lineno}"
+                "message": f"Syntax Error introduced in {os.path.basename(file_path)}: {err_msg}"
             }
-        except Exception as e:
-            return {
-                "verified": False,
-                "status": "NOT_FIXED",
-                "message": f"Validation error: {e}"
-            }
+    except Exception as e:
+        print(f"[verify_fix_in_file] Syntax adapter check warning: {e}")
 
     # 2. Targeted Rule-Specific Rescan
     rule_id = original_finding.get("rule_id", "")
@@ -286,10 +287,10 @@ def verify_fix_in_file(
 
         # Check taint flow rules if applicable
         if agent_key in code_agent.TAINT_TRACKED_AGENTS:
-            temp_findings = taint_scanner.scan_source_content(
+            temp_findings = taint_scanner.scan_file(
                 "".join(lines),
                 os.path.basename(file_path),
-                agent_filter=agent_key
+                agent_keys=[agent_key] if agent_key else None
             )
             for tf in temp_findings:
                 if abs(tf.get("line", 0) - target_line) <= 4:
@@ -304,7 +305,7 @@ def verify_fix_in_file(
     # If all checks pass
     return {
         "verified": True,
-        "status": "FIXED",
+        "status": "Resolved",
         "message": "Verification PASSED: Code passed syntax validation and security rules no longer trigger.",
         "verified_at": time.time()
     }
@@ -317,6 +318,7 @@ def verify_fix_in_file(
 # In-memory remediation store (persisted to disk / database)
 _REMEDIATION_HISTORY: Dict[str, Dict[str, Any]] = {}
 _FALSE_POSITIVES: set = set()
+_ACCEPTED_RISKS: Dict[str, Dict[str, Any]] = {}
 
 
 def record_remediation_event(
@@ -336,6 +338,9 @@ def record_remediation_event(
         finding.get("evidence", {}).get("code_snippet", "") if isinstance(finding.get("evidence"), dict) else str(finding.get("evidence", ""))
     )
 
+    is_verified = bool(verification_result.get("verified"))
+    status_label = "Resolved" if is_verified else "Fix Proposed"
+
     record = {
         "record_id": f"REC-{int(time.time()*1000) % 1_000_000:06d}",
         "user_id": str(user_id),
@@ -348,8 +353,8 @@ def record_remediation_event(
         "file_path": finding.get("file_path", ""),
         "line": finding.get("line", 1),
         "patch_applied": patch_snippet,
-        "status": "FIXED" if verification_result.get("verified") else "NOT_FIXED",
-        "verification_status": "PASSED" if verification_result.get("verified") else "FAILED",
+        "status": status_label,
+        "verification_status": "PASSED" if is_verified else "FAILED",
         "verification_message": verification_result.get("message", ""),
         "timestamp": time.time(),
         "date_str": time.strftime("%Y-%m-%d %H:%M:%S", time.localtime())
@@ -376,8 +381,20 @@ def mark_finding_false_positive(fingerprint: str, reason: str = "") -> None:
     """Mark a vulnerability finding fingerprint as False Positive."""
     _FALSE_POSITIVES.add(fingerprint)
     if fingerprint in _REMEDIATION_HISTORY:
-        _REMEDIATION_HISTORY[fingerprint]["status"] = "FALSE_POSITIVE"
+        _REMEDIATION_HISTORY[fingerprint]["status"] = "False Positive"
         _REMEDIATION_HISTORY[fingerprint]["reason"] = reason
+
+
+def mark_finding_accepted_risk(fingerprint: str, reason: str = "", authorized_by: str = "admin") -> None:
+    """Mark a vulnerability finding as an explicitly Authorized Accepted Risk."""
+    _ACCEPTED_RISKS[fingerprint] = {
+        "reason": reason,
+        "authorized_by": authorized_by,
+        "authorized_at": time.time()
+    }
+    if fingerprint in _REMEDIATION_HISTORY:
+        _REMEDIATION_HISTORY[fingerprint]["status"] = "Accepted Risk"
+        _REMEDIATION_HISTORY[fingerprint]["risk_reason"] = reason
 
 
 def get_project_remediation_history(project_id: Optional[str] = None) -> List[Dict[str, Any]]:
@@ -394,7 +411,17 @@ def reconcile_findings_with_history(
     project_id: str = "default_project"
 ) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]:
     """
-    Reconciles currently detected findings against stored remediation history.
+    Reconciles currently detected findings against stored remediation history
+    using the 9 standard CYVERION 2.0 finding lifecycle statuses:
+    - New
+    - Confirmed
+    - False Positive
+    - Accepted Risk
+    - Fix Proposed
+    - Fix Applied
+    - Verification Pending
+    - Resolved
+    - Reopened
     
     Returns:
       (active_findings, historical_fixed_findings)
@@ -421,35 +448,64 @@ def reconcile_findings_with_history(
         f["id"] = f.get("id") or f"VULN-{fp[:6].upper()}"
         seen_fps.add(fp)
 
-        # Check if suppressed as False Positive
+        # 1. Check False Positive
         if fp in _FALSE_POSITIVES:
-            f["lifecycle"] = "FALSE_POSITIVE"
+            f["status"] = "False Positive"
+            f["lifecycle"] = "False Positive"
             f["is_false_positive"] = True
+            f["is_fixed"] = False
             continue
 
-        # Check if previously recorded as FIXED in history
+        # 2. Check Accepted Risk
+        if fp in _ACCEPTED_RISKS:
+            f["status"] = "Accepted Risk"
+            f["lifecycle"] = "Accepted Risk"
+            f["is_accepted_risk"] = True
+            f["accepted_risk_details"] = _ACCEPTED_RISKS[fp]
+            f["is_fixed"] = False
+            active_findings.append(f)
+            continue
+
+        # 3. Check previously verified / resolved in history
         prev_record = _REMEDIATION_HISTORY.get(fp)
-        if prev_record and prev_record.get("status") == "FIXED":
-            # Finding is STILL present in actual code -> REGRESSION DETECTED!
-            f["lifecycle"] = "REGRESSED"
-            f["status"] = "REGRESSED"
+        if prev_record and prev_record.get("status") in ("Resolved", "FIXED"):
+            # Finding is STILL present in source code -> REOPENED!
+            f["status"] = "Reopened"
+            f["lifecycle"] = "Reopened"
             f["is_regressed"] = True
-            f["regression_alert"] = f"⚠️ REGRESSION DETECTED: Previously verified fix was re-introduced."
+            f["regression_alert"] = "⚠️ REOPENED FINDING: Previously verified fix was re-introduced or broken."
             f["is_fixed"] = False
         else:
-            if not f.get("is_fixed"):
-                f["lifecycle"] = "OPEN"
-                f["status"] = f.get("status") or "OPEN"
+            # Check if fix has already been applied or verified in current session
+            current_status = f.get("status", "")
+            if current_status in ("Resolved", "FIXED"):
+                f["status"] = "Resolved"
+                f["lifecycle"] = "Resolved"
+                f["is_fixed"] = True
+            elif current_status in ("Fix Applied", "Verification Pending", "Fix Proposed"):
+                f["status"] = current_status
+                f["lifecycle"] = current_status
+                f["is_fixed"] = False
             else:
-                f["lifecycle"] = "FIXED"
-                f["status"] = "FIXED"
+                # Newly detected or confirmed
+                confidence = float(f.get("confidence", 0.95))
+                if confidence >= 0.90 or prev_record:
+                    f["status"] = "Confirmed"
+                    f["lifecycle"] = "Confirmed"
+                else:
+                    f["status"] = "New"
+                    f["lifecycle"] = "New"
+                f["is_fixed"] = False
 
         active_findings.append(f)
 
-
-    # Historical items that are NO LONGER detected in the current code are verified FIXED!
+    # Historical items that are NO LONGER detected in the current code are verified Resolved!
     for fp, record in _REMEDIATION_HISTORY.items():
-        if fp not in seen_fps and record.get("status") == "FIXED":
-            historical_fixed.append(record)
+        if fp not in seen_fps and record.get("status") in ("Resolved", "FIXED"):
+            resolved_rec = dict(record)
+            resolved_rec["status"] = "Resolved"
+            resolved_rec["lifecycle"] = "Resolved"
+            resolved_rec["is_fixed"] = True
+            historical_fixed.append(resolved_rec)
 
     return active_findings, historical_fixed

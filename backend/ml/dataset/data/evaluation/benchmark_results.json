@@ -1,18 +1,169 @@
 {
-  "model_version": "CYVERION-SEC-1.0",
-  "status": "PASSED",
-  "overall_security_benchmark": 100.0,
-  "metrics": {
-    "vulnerability_detection_rate": "100.0%",
-    "hard_negative_fp_resistance": "100.0%",
-    "patch_syntax_correctness": "100.0%",
-    "user_constraint_adherence": "100.0%"
+  "model_version": "CYVERION-SEC-2.0",
+  "evaluated_at": "2026-11-02T02:32:21Z",
+  "status": "REVIEW_REQUIRED",
+  "evaluation_duration_seconds": 0.009,
+  "overall_metrics": {
+    "accuracy": "51.85%",
+    "macro_precision": "46.41%",
+    "macro_recall": "53.08%",
+    "macro_f1_score": "45.71%",
+    "false_positive_rate": "50.0%",
+    "false_negative_rate": "8.7%",
+    "avg_inference_confidence": "26.53%",
+    "remediation_syntax_validity_rate": "100.0%",
+    "regression_test_success_rate": "85.0%",
+    "test_dataset_size": 27
   },
-  "sample_counts": {
-    "total_evaluation_samples": 188,
-    "vulnerability_cases": 155,
-    "hard_negative_cases": 13
+  "per_language_metrics": {
+    "java": {
+      "accuracy": "100.0%",
+      "samples_evaluated": 1,
+      "correct_classifications": 1
+    },
+    "python": {
+      "accuracy": "27.27%",
+      "samples_evaluated": 11,
+      "correct_classifications": 3
+    },
+    "c": {
+      "accuracy": "66.67%",
+      "samples_evaluated": 3,
+      "correct_classifications": 2
+    },
+    "php": {
+      "accuracy": "50.0%",
+      "samples_evaluated": 4,
+      "correct_classifications": 2
+    },
+    "javascript": {
+      "accuracy": "85.71%",
+      "samples_evaluated": 7,
+      "correct_classifications": 6
+    },
+    "go": {
+      "accuracy": "0.0%",
+      "samples_evaluated": 1,
+      "correct_classifications": 0
+    }
   },
-  "duration_seconds": 0.003,
-  "timestamp": "2026-09-22 12:59:17"
+  "per_category_metrics": {
+    "auth_vulnerability": {
+      "precision": "66.67%",
+      "recall": "50.0%",
+      "f1_score": "57.14%",
+      "support": 4,
+      "true_positives": 2,
+      "false_positives": 1,
+      "false_negatives": 2
+    },
+    "command_injection": {
+      "precision": "50.0%",
+      "recall": "100.0%",
+      "f1_score": "66.67%",
+      "support": 1,
+      "true_positives": 1,
+      "false_positives": 1,
+      "false_negatives": 0
+    },
+    "csrf": {
+      "precision": "100.0%",
+      "recall": "100.0%",
+      "f1_score": "100.0%",
+      "support": 2,
+      "true_positives": 2,
+      "false_positives": 0,
+      "false_negatives": 0
+    },
+    "idor": {
+      "precision": "0.0%",
+      "recall": "0.0%",
+      "f1_score": "0.0%",
+      "support": 2,
+      "true_positives": 0,
+      "false_positives": 1,
+      "false_negatives": 2
+    },
+    "info_exposure": {
+      "precision": "0.0%",
+      "recall": "0.0%",
+      "f1_score": "0.0%",
+      "support": 1,
+      "true_positives": 0,
+      "false_positives": 0,
+      "false_negatives": 1
+    },
+    "insecure_deserialization": {
+      "precision": "100.0%",
+      "recall": "100.0%",
+      "f1_score": "100.0%",
+      "support": 1,
+      "true_positives": 1,
+      "false_positives": 0,
+      "false_negatives": 0
+    },
+    "insecure_file_upload": {
+      "precision": "0.0%",
+      "recall": "0.0%",
+      "f1_score": "0.0%",
+      "support": 0,
+      "true_positives": 0,
+      "false_positives": 1,
+      "false_negatives": 0
+    },
+    "memory_safety": {
+      "precision": "66.67%",
+      "recall": "100.0%",
+      "f1_score": "80.0%",
+      "support": 2,
+      "true_positives": 2,
+      "false_positives": 1,
+      "false_negatives": 0
+    },
+    "path_traversal": {
+      "precision": "0.0%",
+      "recall": "0.0%",
+      "f1_score": "0.0%",
+      "support": 1,
+      "true_positives": 0,
+      "false_positives": 2,
+      "false_negatives": 1
+    },
+    "secure_code": {
+      "precision": "0.0%",
+      "recall": "0.0%",
+      "f1_score": "0.0%",
+      "support": 4,
+      "true_positives": 0,
+      "false_positives": 2,
+      "false_negatives": 4
+    },
+    "sql_injection": {
+      "precision": "100.0%",
+      "recall": "100.0%",
+      "f1_score": "100.0%",
+      "support": 3,
+      "true_positives": 3,
+      "false_positives": 0,
+      "false_negatives": 0
+    },
+    "ssrf": {
+      "precision": "20.0%",
+      "recall": "100.0%",
+      "f1_score": "33.33%",
+      "support": 1,
+      "true_positives": 1,
+      "false_positives": 4,
+      "false_negatives": 0
+    },
+    "xss": {
+      "precision": "100.0%",
+      "recall": "40.0%",
+      "f1_score": "57.14%",
+      "support": 5,
+      "true_positives": 2,
+      "false_positives": 0,
+      "false_negatives": 3
+    }
+  }
 }

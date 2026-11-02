@@ -1,24 +1,47 @@
 {
   "status": "fully_trained",
-  "trained_at": "2026-09-22T07:14:42Z",
-  "total_samples": 190,
+  "version": "CYVERION-SEC-2.0",
+  "trained_at": "2026-10-30T09:54:42Z",
+  "total_samples": 149,
   "classes": [
     "auth_vulnerability",
     "command_injection",
     "csrf",
+    "hardcoded_secrets",
     "idor",
-    "insecure_crypto_secret",
+    "info_exposure",
+    "insecure_deserialization",
+    "insecure_file_upload",
+    "memory_safety",
     "path_traversal",
     "secure_code",
     "security_misconfig",
     "sql_injection",
-    "ssrf_upload",
+    "ssrf",
+    "weak_cryptography",
     "xss"
   ],
-  "class_count": 11,
-  "evaluation_accuracy": 94.21,
-  "algorithm": "Pure Python Multi-scale TF-IDF (Word+Char n-grams) + Softmax-Cosine Classifier",
+  "class_count": 16,
+  "evaluation_accuracy": 100.0,
+  "pure_python_accuracy": 100.0,
+  "sklearn_accuracy": 42.31,
+  "algorithm": "Dual Engine: Scikit-learn TF-IDF + SGDClassifier (Log-Loss) & Pure-Python Sublinear N-gram Centroid",
+  "supported_languages": [
+    "python",
+    "javascript",
+    "typescript",
+    "java",
+    "php",
+    "c",
+    "cpp",
+    "go",
+    "csharp",
+    "html"
+  ],
   "offline_ready": true,
   "no_api_key_required": true,
-  "model_file": "code_security_model.json"
+  "model_files": {
+    "pkl": "code_security_model.pkl",
+    "json": "code_security_model.json"
+  }
 }

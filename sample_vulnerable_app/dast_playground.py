@@ -8,13 +8,6 @@ before you run them against your own authorized production/staging site.
 DO NOT deploy this anywhere reachable by the public internet and DO NOT
 use it to store real data — every route below is deliberately broken in a
 specific, documented way (labeled with the agent that should catch it).
-
-Run it:
-    pip install -r requirements.txt
-    python dast_playground.py
-    # -> listens on http://127.0.0.1:5050
-
-Then in Module 2, target: http://127.0.0.1:5050
 """
 import os
 import sqlite3
@@ -45,18 +38,17 @@ def _init_db():
 
 @app.route("/")
 def home():
-    # [misconfig_agent] no CSP / X-Frame-Options / HSTS set anywhere in this app on purpose.
     return """
     <html><body>
     <h1>Module 2 Playground</h1>
     <ul>
       <li><a href="/search?q=hello">Search (XSS)</a></li>
       <li><a href="/user?name=alice">User lookup (SQLi)</a></li>
-      <li><a href="/invoice/1001">Invoice 1001 (IDOR — try /invoice/1002)</a></li>
+      <li><a href="/invoice/1001">Invoice 1001 (IDOR)</a></li>
       <li><a href="/read?file=welcome.txt">Read file (Path Traversal)</a></li>
       <li><a href="/upload">Upload avatar (Unrestricted upload)</a></li>
       <li><a href="/fetch?url=https://example.com">Fetch preview (SSRF)</a></li>
-      <li><a href="/login">Login (CSRF + username enum)</a></li>
+      <li><a href="/login">Login (CSRF + enumeration)</a></li>
     </ul>
     </body></html>
     """
@@ -76,7 +68,7 @@ def user_lookup():
     conn = sqlite3.connect(DB_PATH)
     cur = conn.cursor()
     try:
-        cursor.execute("SELECT * FROM users WHERE username = '%s'", (name,))  # parameterized — values passed separately, never f-string interpolated)
+        cur.execute("SELECT * FROM users WHERE username = ?", (name,))
         rows = cur.fetchall()
         html = "<br>".join(str(r) for r in rows) or "No user found."
     except sqlite3.OperationalError as e:
@@ -132,8 +124,7 @@ def upload():
         return "No file", 400
     dest = os.path.join(tempfile.gettempdir(), "module2_uploads")
     os.makedirs(dest, exist_ok=True)
-    filename = secure_filename(file.filename)
-    file.save(os.path.join(UPLOAD_DIR, filename))
+    f.save(os.path.join(dest, __import__("werkzeug.utils", fromlist=["secure_filename"]).secure_filename(f.filename or "upload.bin")))
     return f"Uploaded {f.filename} successfully."
 
 
@@ -180,5 +171,4 @@ def login():
 if __name__ == "__main__":
     _init_db()
     print("Module 2 Playground listening on http://127.0.0.1:5050")
-    print("This app is intentionally vulnerable — local/offline use only.")
     app.run(host="127.0.0.1", port=5050, debug=False)
