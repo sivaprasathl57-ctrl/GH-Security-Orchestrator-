@@ -21,6 +21,7 @@
   <!-- 5. Core Application Design System Stylesheets -->
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/recon.css">
+  <link rel="stylesheet" href="css/module-flow.css">
 
   <!-- 6. Security Guard & Role Authentication -->
   <script src="js/auth-guard.js"></script>
@@ -63,6 +64,7 @@
       <li><a href="recon.html" class="active">Recon</a></li>
       <li><a href="module2.html">Module 2</a></li>
       <li><a href="developer.html">Developer</a></li>
+      <li><a href="pipeline.html">CI/CD Pipeline</a></li>
       <li id="adminLink" style="display:none;"><a href="admin.html">Admin</a></li>
     </ul>
 
@@ -96,6 +98,8 @@
     </div>
   </div>
 </div>
+
+<div id="cyvModuleStepperHost"></div>
 
 <main class="layout">
 
@@ -517,6 +521,8 @@
       <p class="empty-state">No report yet. Run a scan to populate this panel.</p>
     </div>
 
+    <div id="module1NextBanner" style="display:none;"></div>
+
   </aside>
 
 </main>
@@ -527,6 +533,7 @@
 <script src="js/cyber-bg.js"></script>
 <script src="js/activity-logger.js"></script>
 <script src="js/theme.js"></script>
+<script src="js/module-flow.js"></script>
 <script src="js/recon.js"></script>
 </body>
 </html>

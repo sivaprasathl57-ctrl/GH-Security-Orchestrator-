@@ -20,6 +20,7 @@
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/recon.css">
   <link rel="stylesheet" href="css/module2.css">
+  <link rel="stylesheet" href="css/module-flow.css">
 
   <!-- Markdown Parser Library (Fast client-side live preview) -->
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
@@ -636,6 +637,7 @@
       <li><a href="module2.html">Module 2</a></li>
       <li><a href="developer.html">Developer</a></li>
       <li><a href="github-publish.html" class="active"><i class="fa-brands fa-github me-1"></i>GitHub Hub</a></li>
+      <li><a href="pipeline.html">CI/CD Pipeline</a></li>
       <li id="adminLink" style="display:none"><a href="admin.html">Admin</a></li>
       <li><a href="#" id="logoutLink">Logout</a></li>
     </ul>
@@ -650,6 +652,8 @@
     </div>
   </div>
 </header>
+
+<div id="cyvModuleStepperHost" style="padding: 0 20px;"></div>
 
 <!-- ================= MAIN FULLSCREEN LAYOUT ================= -->
 <main class="publish-layout-fullscreen">
@@ -888,6 +892,8 @@
             </a>
           </div>
         </div>
+
+        <div id="module4NextBanner" style="display:none; margin-top:14px;"></div>
       </div>
 
     </div>
@@ -991,6 +997,7 @@
 <script src="js/activity-logger.js"></script>
 <script src="js/role-router.js"></script>
 <script src="js/folder-storage.js"></script>
+<script src="js/module-flow.js"></script>
 <script src="js/github-publish.js"></script>
 </body>
 </html>

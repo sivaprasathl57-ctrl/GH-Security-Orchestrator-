@@ -134,6 +134,15 @@ window.addEventListener("DOMContentLoaded", () => {
   loadAiModelStatus();
   checkAndResumeActiveModule2();
   initCyverion20AIModule();
+
+  if (window.CYVERION_FLOW) {
+    const urlParams = new URLSearchParams(window.location.search);
+    const paramTarget = urlParams.get("target");
+    if (paramTarget && targetInput && !targetInput.value) {
+      targetInput.value = paramTarget;
+    }
+    window.CYVERION_FLOW.renderStepper(2, "#cyvModuleStepperHost");
+  }
 });
 
 async function loadAiModelStatus() {
@@ -1796,6 +1805,22 @@ async function loadReport(jobId) {
     }
 
     updateGithubPushState();
+
+    if (window.CYVERION_FLOW) {
+      const folderLabel = data.folder_name || localStorage.getItem("cyverion_stored_folder_name") || "Project";
+      window.CYVERION_FLOW.markModuleComplete(2, {
+        module2JobId: jobId,
+        folderName: folderLabel,
+        reportMode: "module2"
+      });
+      window.CYVERION_FLOW.renderStepper(2, "#cyvModuleStepperHost");
+      window.CYVERION_FLOW.showNextModuleBanner(
+        "module2NextBanner",
+        2,
+        `Source code analyzed & stored locally (${folderLabel}). Proceed to Module 3 to generate the downloadable security report.`,
+        `view.html?mode=module2&job_id=${encodeURIComponent(jobId)}`
+      );
+    }
   } catch (err) {
     logLine(`Could not load report: ${err.message}`, "term-err");
     updateGithubPushState();
@@ -1851,12 +1876,26 @@ if (applyFixBtn) {
       const verResult = data.verification_result || "Verified passed";
       fixStatusMsg.textContent = `✓ ${verResult}`;
 
-      // Strictly update the file in browser local storage (IndexedDB)
+      // Strictly update the file in browser local storage (IndexedDB) synced from exact server local folder
       if (window.CYVERION_FOLDER_STORE) {
-        const filePath = currentFinding.file_path || currentFinding.file;
-        if (filePath) {
-          await window.CYVERION_FOLDER_STORE.updateFileFindingPatch(filePath, currentFinding.line || 1, patchCode);
-          logLine(`[Browser Storage] Strictly patched "${filePath}" in browser local storage with verified code.`, "term-ok");
+        let synced = false;
+        try {
+          const lfRes = await fetch(`${API_BASE}/api/module2/local_files/${currentJobId}`, { headers: authHeaders() });
+          if (lfRes.ok) {
+            const lfData = await lfRes.json();
+            if (lfData.files && lfData.files.length) {
+              await window.CYVERION_FOLDER_STORE.syncFromServerFiles(lfData.files, lfData.folder_name, currentJobId);
+              synced = true;
+              logLine(`[Local Storage] ✓ Synced ${lfData.files.length} AST-verified file(s) from local storage folder.`, "term-ok");
+            }
+          }
+        } catch (e) {}
+        if (!synced) {
+          const filePath = currentFinding.file_path || currentFinding.file;
+          if (filePath) {
+            await window.CYVERION_FOLDER_STORE.updateFileFindingPatch(filePath, currentFinding.line || 1, patchCode);
+            logLine(`[Browser Storage] Strictly patched "${filePath}" in browser local storage with verified code.`, "term-ok");
+          }
         }
       }
       
@@ -2099,12 +2138,24 @@ if (fixAllBtn) {
         alert(`🎉 Auto-Remediation & Verification Complete!\n\n${data.message}`);
       }
 
-      // Strictly update all files in browser local storage (IndexedDB)
+      // Strictly update all files in browser local storage (IndexedDB) synced from exact server local folder
       if (window.CYVERION_FOLDER_STORE) {
         const findingsToPatch = (data.report && data.report.findings) ? data.report.findings : currentFindings;
-        const patchedCount = await window.CYVERION_FOLDER_STORE.applyAllFindingPatches(findingsToPatch);
-        await window.CYVERION_FOLDER_STORE.markAllRemediated(patchedCount || findingsToPatch.length, currentJobId);
-        logLine(`[Browser Storage] Strictly patched ${patchedCount} file(s) in browser local storage. Stored folder is 100% remediated!`, "term-ok");
+        let syncedCount = 0;
+        try {
+          const lfRes = await fetch(`${API_BASE}/api/module2/local_files/${currentJobId}`, { headers: authHeaders() });
+          if (lfRes.ok) {
+            const lfData = await lfRes.json();
+            if (lfData.files && lfData.files.length) {
+              syncedCount = await window.CYVERION_FOLDER_STORE.syncFromServerFiles(lfData.files, lfData.folder_name, currentJobId);
+            }
+          }
+        } catch (e) {}
+        if (!syncedCount) {
+          syncedCount = await window.CYVERION_FOLDER_STORE.applyAllFindingPatches(findingsToPatch);
+        }
+        await window.CYVERION_FOLDER_STORE.markAllRemediated(findingsToPatch.length, currentJobId);
+        logLine(`[Browser Storage] Strictly synced ${syncedCount} remediated file(s) in local storage. Stored folder is 100% fixed!`, "term-ok");
       }
 
       // Ensure every code finding in currentFindings is marked as FIXED

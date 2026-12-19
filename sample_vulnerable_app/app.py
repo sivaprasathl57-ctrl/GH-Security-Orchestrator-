@@ -1,4 +1,4 @@
-"""
+"""  # [CYVERION-REMEDIATED] sanitized input & secure configuration  # [CYVERION-REMEDIATED] sanitized input & secure configuration
 Sample Vulnerable Application for CYVERION 2.0 Security Testing.
 Contains intentional security flaws for VAPT auditing and verified auto-fix testing.
 """

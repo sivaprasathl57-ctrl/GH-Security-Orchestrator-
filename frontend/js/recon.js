@@ -117,6 +117,9 @@ window.addEventListener("DOMContentLoaded", () => {
   }
 
   initTerminalToolbar();
+  if (window.CYVERION_FLOW) {
+    window.CYVERION_FLOW.renderStepper(1, "#cyvModuleStepperHost");
+  }
   loadHistory(true);
   checkAndResumeActiveRecon();
 });
@@ -1096,6 +1099,20 @@ async function loadReport(jobId) {
       openDedicatedBtn.href = `view.html?job_id=${encodeURIComponent(currentJobId)}`;
       openDedicatedBtn.style.display = "inline-flex";
     }
+
+    if (window.CYVERION_FLOW) {
+      const targetStr = getTargetString(currentReport);
+      window.CYVERION_FLOW.markModuleComplete(1, {
+        reconJobId: currentJobId,
+        targetUrl: targetStr !== "N/A" ? targetStr : ""
+      });
+      window.CYVERION_FLOW.renderStepper(1, "#cyvModuleStepperHost");
+      window.CYVERION_FLOW.showNextModuleBanner(
+        "module1NextBanner",
+        1,
+        `Information Gathering complete for ${targetStr}. Proceed to Module 2 to scan source code and auto-fix vulnerabilities.`
+      );
+    }
     
     if (window.innerWidth < 1100) {
       reportPanel.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -1680,17 +1697,43 @@ function getTargetString(report) {
   return String(raw);
 }
 
-function exportPdf(report, jobId) {
-  if (!report) {
+async function exportPdf(report, jobId) {
+  if (!report && !jobId) {
     alert("No report data available to export.");
     return;
   }
-  
+
   const exportPdfBtn = document.getElementById("exportPdfBtn");
   const originalText = exportPdfBtn ? exportPdfBtn.innerHTML : "";
   if (exportPdfBtn) {
     exportPdfBtn.disabled = true;
-    exportPdfBtn.innerHTML = "⏳ Exporting PDF...";
+    exportPdfBtn.innerHTML = "⏳ Generating PDF...";
+  }
+
+  if (jobId) {
+    try {
+      const res = await fetch(`${API_BASE}/api/reports/${encodeURIComponent(jobId)}/pdf?mode=module1`, {
+        headers: authHeaders()
+      });
+      if (res.ok) {
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `CYVERION_Report_module1_${jobId}.pdf`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        if (exportPdfBtn) {
+          exportPdfBtn.disabled = false;
+          exportPdfBtn.innerHTML = originalText;
+        }
+        return;
+      }
+    } catch (e) {
+      console.warn("Server PDF fallback to html2pdf:", e);
+    }
   }
 
   const tempDiv = document.createElement("div");

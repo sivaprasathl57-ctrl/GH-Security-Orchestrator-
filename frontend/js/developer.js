@@ -50,6 +50,14 @@ window.addEventListener("DOMContentLoaded", () => {
 
   updateGithubPushState();
   checkAndResumeActiveDeveloper();
+  if (window.CYVERION_FLOW) {
+    const urlParams = new URLSearchParams(window.location.search);
+    const paramTarget = urlParams.get("target");
+    if (paramTarget && targetInput && !targetInput.value) {
+      targetInput.value = paramTarget;
+    }
+    window.CYVERION_FLOW.renderStepper(2, "#cyvModuleStepperHost");
+  }
 });
 
 /* ==========================================================================
@@ -114,7 +122,7 @@ async function terminateDeveloperScan() {
   }
 
   try {
-    const res = await fetch(`${API_BASE}/api/scan/stop/${targetId}`, {
+    const res = await fetch(`${API_BASE}/api/module2/stop/${targetId}`, {
       method: "POST",
       headers: authHeaders()
     });
@@ -151,11 +159,15 @@ const fileCount = document.getElementById("fileCount");
 let selectedFiles = [];
 
 function updateGithubPushState() {
-  const hasFolder = Array.isArray(selectedFiles) && selectedFiles.length > 0;
+  const hasStored = (window.CYVERION_FOLDER_STORE && window.CYVERION_FOLDER_STORE.hasStoredFolder()) ||
+                    localStorage.getItem("cyverion_stored_has_folder") === "true";
+  const hasFolder = (Array.isArray(selectedFiles) && selectedFiles.length > 0) || hasStored || Boolean(currentJobId);
   
   if (hasFolder) {
     sessionStorage.setItem("folderUploaded", "true");
-    sessionStorage.setItem("uploadedFileCount", String(selectedFiles.length));
+    if (selectedFiles.length > 0) {
+      sessionStorage.setItem("uploadedFileCount", String(selectedFiles.length));
+    }
   } else {
     sessionStorage.removeItem("folderUploaded");
     sessionStorage.removeItem("uploadedFileCount");
@@ -284,7 +296,7 @@ function filterAndSanitizeFiles(fileList) {
   return filtered;
 }
 
-function updateFileCount() {
+async function updateFileCount() {
   if (selectedFiles.length) {
     let msg = `${selectedFiles.length.toLocaleString()} source file(s) selected`;
     if (excludedFilesCount > 0) {
@@ -293,6 +305,20 @@ function updateFileCount() {
       msg += ` (enterprise scale supported up to 10,000 files)`;
     }
     fileCount.textContent = msg;
+
+    const firstRel = selectedFiles[0].webkitRelativePath || selectedFiles[0].name || "my-project";
+    const folderName = firstRel.includes("/") ? firstRel.split("/")[0] : firstRel.replace(/\.[^/.]+$/, "");
+    sessionStorage.setItem("lastUploadedFolderName", folderName);
+    sessionStorage.setItem("github_repo_name", folderName);
+
+    if (window.CYVERION_FOLDER_STORE) {
+      try {
+        await window.CYVERION_FOLDER_STORE.saveFolder(folderName, selectedFiles);
+        logLine(`[Local Storage] ✓ Saved "${folderName}" (${selectedFiles.length} files) to local storage.`, "term-ok");
+      } catch (err) {
+        console.warn("[Local Storage] Failed saving folder:", err);
+      }
+    }
   } else {
     fileCount.textContent = "";
   }
@@ -329,7 +355,10 @@ const modalDesc = document.getElementById("modalDesc");
 const modalEvidence = document.getElementById("modalEvidence");
 const modalEvidenceLabel = document.getElementById("modalEvidenceLabel");
 const modalFixBlock = document.getElementById("modalFixBlock");
-const modalFix = document.getElementById("modalFix");
+const modalFixTextarea = document.getElementById("modalFixTextarea");
+const fixStatusMsg = document.getElementById("fixStatusMsg");
+const downloadZipBtn = document.getElementById("downloadZipBtn");
+const devFullPageReportBtn = document.getElementById("devFullPageReportBtn");
 const modalRecommendation = document.getElementById("modalRecommendation");
 const assistantChat = document.getElementById("assistantChat");
 const assistantInput = document.getElementById("assistantInput");
@@ -498,7 +527,7 @@ async function checkAndResumeActiveDeveloper() {
   let activeJob = null;
 
   try {
-    const res = await fetch(`${API_BASE}/api/scan/active-job`, { headers: authHeaders() });
+    const res = await fetch(`${API_BASE}/api/module2/active-job`, { headers: authHeaders() });
     if (res.ok) {
       const data = await res.json();
       if (data && data.active && data.job) {
@@ -514,19 +543,19 @@ async function checkAndResumeActiveDeveloper() {
 
   if (!activeJob && storedJobId) {
     try {
-      const reportRes = await fetch(`${API_BASE}/api/report/${storedJobId}`, { headers: authHeaders() });
+      const reportRes = await fetch(`${API_BASE}/api/module2/report/${storedJobId}`, { headers: authHeaders() });
       if (reportRes.ok) {
         const reportData = await reportRes.json();
         if (reportData) {
           localStorage.removeItem("active_dev_job_id");
           currentJobId = storedJobId;
-          const target = localStorage.getItem("active_dev_target") || reportData.target_url || "";
+          const target = localStorage.getItem("active_dev_target") || reportData.target || "";
           if (target && targetInput) targetInput.value = target;
           jobIdLabel.textContent = `job ${storedJobId}`;
-          setExecutionFlowProgress(100, "Developer Static Analysis completed previously (100%)", "recon", 4, "done");
+          setExecutionFlowProgress(100, "Developer Security Analysis completed previously (100%)", "recon", 4, "done");
           document.querySelectorAll("#executionFlowStages .stage-pill").forEach(p => p.className = "stage-pill status-done");
           setStatus("done", "Scan complete");
-          logLine(`[SESSION RESTORED] Background static scan ${storedJobId} complete (100%). Displaying findings.`, "term-ok");
+          logLine(`[SESSION RESTORED] Background scan ${storedJobId} complete (100%). Displaying findings.`, "term-ok");
           loadReport(storedJobId);
           return;
         }
@@ -574,57 +603,58 @@ function renderFindings(findings) {
   const sorted = [...currentFindings].sort((a, b) => (SEV_ORDER[a.severity] ?? 9) - (SEV_ORDER[b.severity] ?? 9));
   findingsList.innerHTML = "";
   sorted.forEach((f) => {
+    const isFixed = f.is_fixed || f.status === "FIXED" || f.status === "Resolved";
     const card = document.createElement("div");
-    card.className = `finding-card sev-${f.severity}`;
+    card.className = `finding-card sev-${f.severity}${isFixed ? " fixed-finding" : ""}`;
     card.innerHTML = `
       <div class="finding-card-top">
-        <span class="finding-sev-tag" style="color:var(--${SEV_COLOR_VAR[f.severity] || "text-muted"})">${escapeHtml(f.severity)}</span>
-        <span class="finding-card-agent">${escapeHtml(f.source_agent || f.agent || "")}</span>
+        <span class="finding-sev-tag" style="color:var(--${SEV_COLOR_VAR[f.severity] || "text-muted"})">${escapeHtml(f.severity)} ${isFixed ? "· ✓ FIXED" : ""}</span>
+        <span class="finding-card-agent">${escapeHtml(f.source_agent || f.agent_label || f.agent || "")}</span>
       </div>
       <div class="finding-card-title">${escapeHtml(f.title)}</div>
-      <div class="finding-card-sub">${escapeHtml(f.file_path || "")}:${f.line || ""}</div>
+      <div class="finding-card-sub">${escapeHtml(f.file_path || "")}:${f.line || 1}</div>
     `;
     card.addEventListener("click", () => openModal(f));
     findingsList.appendChild(card);
   });
 }
 
-function renderAssistantMessage(text, who = "bot") {
-  if (!assistantChat) return;
-  const bubble = document.createElement("div");
-  bubble.className = `assistant-bubble ${who === "user" ? "assistant-bubble-user" : "assistant-bubble-bot"}`;
-  bubble.textContent = text;
-  assistantChat.appendChild(bubble);
-  assistantChat.scrollTop = assistantChat.scrollHeight;
-}
-
-function buildAssistantReply(prompt, finding) {
-  const text = (prompt || "").toLowerCase();
-  const title = finding?.title || "this vulnerability";
-  const cwe = finding?.cwe || "";
-
-  if (text.includes("secure") || text.includes("fix") || text.includes("patch") || text.includes("code")) {
-    return `Suggested secure fix: use dynamic bind parameters, avoid string interpolation on queries, apply strict regex validations, and reference OWASP Top 10 recommendations. Secure fix recommendation is listed in the details modal above under "Suggested Fix".`;
-  }
-  return `Vulnerability details: ${title} ${cwe ? "classified under " + cwe : ""}. Review the recommendations section and evidence snippet to formulate compensating controls.`;
-}
+let devChatHistory = [];
 
 function openModal(f) {
   currentFinding = f;
+  devChatHistory = [];
   modalSeverity.textContent = (f.severity || "").toUpperCase();
   modalSeverity.style.color = `var(--${SEV_COLOR_VAR[f.severity] || "text-muted"})`;
   modalSeverity.style.borderColor = `var(--${SEV_COLOR_VAR[f.severity] || "text-muted"})`;
   modalTitle.textContent = f.title;
 
-  modalMeta.textContent = `${f.source_agent || f.agent || ""} — ${f.file_path || ""}:${f.line || ""} — ${f.cwe || "n/a"}`;
+  modalMeta.textContent = `${f.source_agent || f.agent_label || f.agent || ""} — ${f.file_path || ""}:${f.line || 1} — ${f.cwe || "n/a"}`;
   modalDesc.textContent = f.description || "";
   modalRecommendation.textContent = f.recommendation || "No recommendation guidelines specified.";
 
   modalEvidenceLabel.textContent = "Vulnerable Snippet / Offending Line";
-  modalEvidence.textContent = f.evidence || "(no snippet captured)";
-  
-  if (f.recommendation) {
-    modalFix.textContent = f.recommendation;
+  const evText = (f.evidence && typeof f.evidence === "object")
+    ? (f.evidence.code_snippet || JSON.stringify(f.evidence, null, 2))
+    : (f.evidence || "(no snippet captured)");
+  modalEvidence.textContent = evText;
+
+  const isFixed = Boolean(f.is_fixed || f.status === "FIXED" || f.status === "Resolved");
+  if (f.suggested_fix || f.file_path) {
+    if (modalFixTextarea) {
+      modalFixTextarea.value = f.suggested_fix || "";
+      modalFixTextarea.disabled = isFixed;
+    }
+    if (applySingleFixBtn) {
+      applySingleFixBtn.disabled = isFixed;
+      applySingleFixBtn.innerHTML = isFixed
+        ? '<i class="fa-solid fa-check"></i> Fixed in Local Storage'
+        : '<i class="fa-solid fa-check"></i> Apply Fix to Local Storage';
+    }
+    if (fixStatusMsg) {
+      fixStatusMsg.textContent = isFixed ? "✓ Verified & saved in local storage folder." : "";
+      fixStatusMsg.style.color = "#00ff80";
+    }
     modalFixBlock.hidden = false;
   } else {
     modalFixBlock.hidden = true;
@@ -632,21 +662,53 @@ function openModal(f) {
 
   if (assistantChat) {
     assistantChat.innerHTML = "";
-    renderAssistantMessage("Ask me to explain the risk, suggest a secure patch, or help you understand this vulnerability.", "bot");
+    renderAssistantMessage("Ask me to explain the risk, suggest a secure code fix, or adapt the patch.", "bot");
   }
 
   modalBackdrop.classList.add("open");
 }
 
 if (assistantForm) {
-  assistantForm.addEventListener("submit", (e) => {
+  assistantForm.addEventListener("submit", async (e) => {
     e.preventDefault();
     const prompt = assistantInput.value.trim();
     if (!prompt) return;
     renderAssistantMessage(prompt, "user");
     assistantInput.value = "";
-    const reply = buildAssistantReply(prompt, currentFinding);
-    renderAssistantMessage(reply, "bot");
+
+    if (!currentFinding) {
+      renderAssistantMessage("Select a vulnerability finding first.", "bot");
+      return;
+    }
+
+    const loadingBubble = document.createElement("div");
+    loadingBubble.className = "assistant-bubble assistant-bubble-bot";
+    loadingBubble.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Analyzing code & generating secure fix suggestion...`;
+    assistantChat.appendChild(loadingBubble);
+    assistantChat.scrollTop = assistantChat.scrollHeight;
+
+    try {
+      const res = await fetch(`${API_BASE}/api/module2/chat`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...authHeaders() },
+        body: JSON.stringify({
+          finding: currentFinding,
+          prompt,
+          history: devChatHistory
+        })
+      });
+      if (loadingBubble.parentNode) loadingBubble.parentNode.removeChild(loadingBubble);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      const reply = data.response || buildAssistantReply(prompt, currentFinding);
+      devChatHistory.push({ role: "user", text: prompt });
+      devChatHistory.push({ role: "assistant", text: reply });
+      renderAssistantMessage(reply, "bot");
+    } catch (err) {
+      if (loadingBubble.parentNode) loadingBubble.parentNode.removeChild(loadingBubble);
+      const reply = buildAssistantReply(prompt, currentFinding);
+      renderAssistantMessage(reply, "bot");
+    }
   });
 }
 
@@ -734,14 +796,17 @@ staticScanForm.addEventListener("submit", async (e) => {
   setExecutionFlowProgress(5, "Dispatching static analysis job to server...", "ingestion", 1, "running");
 
   const formData = new FormData();
-  if (normalizedTarget) formData.append("url", normalizedTarget);
+  if (normalizedTarget) formData.append("target", normalizedTarget);
+  formData.append("agents", "");
+  formData.append("aggressive", "false");
+  formData.append("authorized", normalizedTarget ? "true" : "false");
   selectedFiles.forEach(f => {
     const name = f.webkitRelativePath || f.name;
     formData.append("files", f, name);
   });
 
   try {
-    const res = await fetch(`${API_BASE}/api/scan`, {
+    const res = await fetch(`${API_BASE}/api/module2/start`, {
       method: "POST",
       body: formData,
       headers: authHeaders(),
@@ -756,8 +821,8 @@ staticScanForm.addEventListener("submit", async (e) => {
     localStorage.setItem("active_dev_target", normalizedTarget || "Uploaded Project");
 
     jobIdLabel.textContent = `job ${data.job_id}`;
-    logLine(`Job ${data.job_id} initiated. Autonomous server execution active. Safe to navigate or close page.`, "term-ok");
-    setExecutionFlowProgress(15, "Project files uploaded. Initializing static code analysis...", "ingestion", 1, "running");
+    logLine(`Job ${data.job_id} initiated. Source code staged in local storage & analyzing all files...`, "term-ok");
+    setExecutionFlowProgress(15, "Project files stored locally. Analyzing source code vulnerabilities...", "ingestion", 1, "running");
     streamJob(data.job_id);
   } catch (err) {
     logLine(`Failed to start scan: ${err.message}.`, "term-err");
@@ -768,7 +833,8 @@ staticScanForm.addEventListener("submit", async (e) => {
 });
 
 function streamJob(jobId) {
-  const esUrl = `${API_BASE}/api/stream/${jobId}`;
+  const token = encodeURIComponent(AUTH_TOKEN || "");
+  const esUrl = `${API_BASE}/api/module2/stream/${jobId}?token=${token}`;
   let es = null;
   let reconnectAttempts = 0;
 
@@ -888,9 +954,11 @@ async function executeOneClickPush(btn) {
     const payload = {
       name: sessionStorage.getItem("userName") || "Siva Prasath L",
       email: sessionStorage.getItem("userEmail") || "sivaprasathl57@gmail.com",
+      repo_name: localStorage.getItem("github_repo_name") || sessionStorage.getItem("lastUploadedFolderName") || "",
       repo_url: repoUrl,
       branch: "main",
       token: token,
+      job_id: currentJobId,
       commit_message: `1-Click Auto Upload: Security patches & project sync (${new Date().toLocaleString()})`
     };
 
@@ -991,44 +1059,105 @@ if (reviewPushTopBtn) {
 }
 
 
+async function syncDevLocalStorageFromServer(jobId) {
+  if (!window.CYVERION_FOLDER_STORE || !jobId) return;
+  try {
+    const lfRes = await fetch(`${API_BASE}/api/module2/local_files/${jobId}`, { headers: authHeaders() });
+    if (lfRes.ok) {
+      const lfData = await lfRes.json();
+      if (lfData.files && lfData.files.length) {
+        const synced = await window.CYVERION_FOLDER_STORE.syncFromServerFiles(lfData.files, lfData.folder_name, jobId);
+        logLine(`[Local Storage] ✓ Synced ${synced} fixed file(s) in local storage.`, "term-ok");
+      }
+    }
+  } catch (e) {}
+}
+
 if (fixAllBtn) {
   fixAllBtn.addEventListener("click", async () => {
-    if (!currentFindings || !currentFindings.length) return;
+    if (!currentJobId) return;
     fixAllBtn.disabled = true;
-    fixAllBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Fixing...';
+    fixAllBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Fixing Local Storage...';
 
     try {
-      // Apply fixes in memory / workspace
-      currentFindings.forEach(f => { f.is_fixed = true; });
-      renderFindings(currentFindings);
+      const res = await fetch(`${API_BASE}/api/module2/fix_all`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...authHeaders() },
+        body: JSON.stringify({ job_id: currentJobId })
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({ detail: `HTTP ${res.status}` }));
+        throw new Error(err.detail || `HTTP ${res.status}`);
+      }
+      const data = await res.json();
+      await syncDevLocalStorageFromServer(currentJobId);
 
-      logLine("✨ Applied automated secure remediation patches to all detected vulnerabilities.", "term-ok");
+      const updatedFindings = (data.report && data.report.findings) ? data.report.findings : currentFindings;
+      renderFindings(updatedFindings);
+      if (data.report) renderScorecard(data.report);
+
+      logLine(`✨ ${data.message || "Applied automated secure patches directly to locally stored folder."}`, "term-ok");
+      if (downloadZipBtn) downloadZipBtn.style.display = "inline-flex";
       if (githubPromptBanner) {
         githubPromptBanner.style.display = "block";
         if (githubPromptSubtitle) {
-          githubPromptSubtitle.textContent = `All ${currentFindings.length} vulnerabilities remediated! Review changes and publish directly to GitHub.`;
+          githubPromptSubtitle.textContent = `All vulnerabilities auto-fixed in local storage! Download fixed ZIP, generate Module 3 report, or push directly to GitHub.`;
         }
       }
-      fixAllBtn.innerHTML = '<i class="fa-solid fa-check"></i> All Fixes Applied';
+      fixAllBtn.innerHTML = '<i class="fa-solid fa-check"></i> Fixed in Local Storage';
+      updateGithubPushState();
     } catch (e) {
       logLine(`Fix failed: ${e.message}`, "term-err");
       fixAllBtn.disabled = false;
-      fixAllBtn.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles"></i> Fix All';
+      fixAllBtn.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles"></i> Fix All Code';
     }
   });
 }
 
 if (applySingleFixBtn) {
-  applySingleFixBtn.addEventListener("click", () => {
-    if (!currentFinding) return;
-    currentFinding.is_fixed = true;
-    renderFindings(currentFindings);
-    logLine(`✨ Remediation applied for finding: ${currentFinding.title}`, "term-ok");
-    applySingleFixBtn.innerHTML = '<i class="fa-solid fa-check"></i> Fix Applied';
+  applySingleFixBtn.addEventListener("click", async () => {
+    if (!currentFinding || !currentJobId) return;
+    const patchCode = (modalFixTextarea ? modalFixTextarea.value : currentFinding.suggested_fix) || "";
     applySingleFixBtn.disabled = true;
+    applySingleFixBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Applying...';
 
-    if (githubPromptBanner) {
-      githubPromptBanner.style.display = "block";
+    try {
+      const res = await fetch(`${API_BASE}/api/module2/fix`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...authHeaders() },
+        body: JSON.stringify({
+          job_id: currentJobId,
+          finding_id: currentFinding.finding_id || currentFinding.id,
+          file_path: currentFinding.file_path,
+          line: currentFinding.line || 1,
+          suggested_fix: patchCode
+        })
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({ detail: `HTTP ${res.status}` }));
+        throw new Error(err.detail || `HTTP ${res.status}`);
+      }
+      const data = await res.json();
+      currentFinding.is_fixed = true;
+      currentFinding.status = "Resolved";
+      await syncDevLocalStorageFromServer(currentJobId);
+      renderFindings((data.report && data.report.findings) || currentFindings);
+      if (fixStatusMsg) {
+        fixStatusMsg.textContent = `✓ ${data.message || "Patch applied to local storage."}`;
+        fixStatusMsg.style.color = "#00ff80";
+      }
+      logLine(`✨ Remediation applied to local storage for: ${currentFinding.title}`, "term-ok");
+      applySingleFixBtn.innerHTML = '<i class="fa-solid fa-check"></i> Fixed in Local Storage';
+      if (downloadZipBtn) downloadZipBtn.style.display = "inline-flex";
+      if (githubPromptBanner) githubPromptBanner.style.display = "block";
+      updateGithubPushState();
+    } catch (err) {
+      applySingleFixBtn.disabled = false;
+      applySingleFixBtn.innerHTML = '<i class="fa-solid fa-check"></i> Apply Fix to Local Storage';
+      if (fixStatusMsg) {
+        fixStatusMsg.textContent = `Error: ${err.message}`;
+        fixStatusMsg.style.color = "#ff5277";
+      }
     }
   });
 }
@@ -1036,7 +1165,7 @@ if (applySingleFixBtn) {
 async function loadReport(jobId) {
   currentJobId = jobId;
   try {
-    const res = await fetch(`${API_BASE}/api/report/${jobId}`, {
+    const res = await fetch(`${API_BASE}/api/module2/report/${jobId}`, {
       headers: authHeaders(),
     });
     if (!res.ok) {
@@ -1044,18 +1173,52 @@ async function loadReport(jobId) {
       throw new Error(err.detail || `Server responded ${res.status}`);
     }
     const data = await res.json();
-    renderFindings(data.findings || []);
-    renderScorecard(data);
+    const report = data.report || data;
+    const findings = report.findings || [];
+    renderFindings(findings);
+    renderScorecard(report);
 
-    if (data.findings && data.findings.length > 0) {
-      if (fixAllBtn) fixAllBtn.style.display = "inline-block";
-      if (githubPromptBanner) {
-        githubPromptBanner.style.display = "block";
-        if (githubPromptSubtitle) {
-          githubPromptSubtitle.textContent = `${data.findings.length} security findings detected. Auto-remediate and publish your secured project to GitHub.`;
-        }
+    if (devFullPageReportBtn) {
+      devFullPageReportBtn.href = `view.html?mode=module2&job_id=${encodeURIComponent(jobId)}`;
+      devFullPageReportBtn.style.display = "inline-flex";
+    }
+    if (downloadZipBtn && data.has_uploaded_code) {
+      downloadZipBtn.style.display = "inline-flex";
+      downloadZipBtn.onclick = () => {
+        window.open(`${API_BASE}/api/module2/download_fixed/${jobId}?token=${encodeURIComponent(AUTH_TOKEN || "")}`, "_blank");
+      };
+    }
+
+    const hasUnfixed = findings.some(f => !f.is_fixed && f.status !== "FIXED" && f.status !== "Resolved" && f.file_path);
+    if (fixAllBtn) {
+      fixAllBtn.style.display = (data.has_uploaded_code && hasUnfixed) ? "inline-flex" : "none";
+    }
+
+    if (githubPromptBanner) {
+      githubPromptBanner.style.display = "block";
+      if (githubPromptSubtitle) {
+        githubPromptSubtitle.textContent = findings.length
+          ? `${findings.length} finding(s) analyzed in local storage. Auto-fix, download fixed ZIP, or push directly to GitHub.`
+          : `Project scanned clean in local storage. Ready for Module 3 report & GitHub push.`;
       }
     }
+
+    if (window.CYVERION_FLOW) {
+      const folderLabel = data.folder_name || localStorage.getItem("cyverion_stored_folder_name") || "Project";
+      window.CYVERION_FLOW.markModuleComplete(2, {
+        module2JobId: jobId,
+        folderName: folderLabel,
+        reportMode: "module2"
+      });
+      window.CYVERION_FLOW.renderStepper(2, "#cyvModuleStepperHost");
+      window.CYVERION_FLOW.showNextModuleBanner(
+        "module2NextBanner",
+        2,
+        `Source code analyzed & stored locally (${folderLabel}). Proceed to Module 3 to generate the downloadable security report.`,
+        `view.html?mode=module2&job_id=${encodeURIComponent(jobId)}`
+      );
+    }
+    updateGithubPushState();
   } catch (err) {
     logLine(`Could not load report: ${err.message}`, "term-err");
   }

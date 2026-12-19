@@ -1,0 +1,520 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg-primary: #08030F;
+  --bg-secondary: #15071F;
+  --accent-magenta: #EF00FF;
+  --accent-violet: #9747FF;
+  --accent-gold: #FFD447;
+  --text-primary: #F8F7FC;
+  --text-secondary: #BDB4CA;
+}
+
+/* Smooth scrolling & executive typographic rendering */
+html {
+  font-size: 16px;
+  scroll-behavior: smooth;
+  scroll-padding-top: 88px;
+  -webkit-overflow-scrolling: touch;
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  line-height: 1.65;
+  overflow-x: hidden;
+}
+
+h1, h2, h3, h4 {
+  font-family: 'Space Grotesk', 'Inter', system-ui, sans-serif;
+}
+
+/* Custom subtle dark-purple scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #08030F;
+}
+
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #9747FF, #EF00FF);
+  border-radius: 9999px;
+}
+
+/* ==========================================================================
+   FLOATING & ORBITAL PARTICLE MOTION
+   ========================================================================== */
+@keyframes float-1 {
+  0%, 100% { transform: translateY(0px) translateX(0px); }
+  50% { transform: translateY(-6px) translateX(2px); }
+}
+
+@keyframes float-2 {
+  0%, 100% { transform: translateY(0px) translateX(0px); }
+  50% { transform: translateY(6px) translateX(-2px); }
+}
+
+@keyframes float-3 {
+  0%, 100% { transform: translateY(0px) translateX(0px); }
+  50% { transform: translateY(-5px) translateX(3px); }
+}
+
+@keyframes float-4 {
+  0%, 100% { transform: translateY(0px) translateX(0px); }
+  50% { transform: translateY(5px) translateX(-3px); }
+}
+
+@keyframes float-5 {
+  0%, 100% { transform: translateY(0px) translateX(0px); }
+  50% { transform: translateY(-7px) translateX(-2px); }
+}
+
+@keyframes float-6 {
+  0%, 100% { transform: translateY(0px) translateX(0px); }
+  50% { transform: translateY(6px) translateX(2px); }
+}
+
+@keyframes shield-float {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-8px); }
+}
+
+.animate-float-1 { animation: float-1 4.4s ease-in-out infinite; will-change: transform; }
+.animate-float-2 { animation: float-2 5.0s ease-in-out infinite; will-change: transform; }
+.animate-float-3 { animation: float-3 5.6s ease-in-out infinite; will-change: transform; }
+.animate-float-4 { animation: float-4 4.2s ease-in-out infinite; will-change: transform; }
+.animate-float-5 { animation: float-5 5.3s ease-in-out infinite; will-change: transform; }
+.animate-float-6 { animation: float-6 4.7s ease-in-out infinite; will-change: transform; }
+.animate-shield-float { animation: shield-float 5.6s ease-in-out infinite; will-change: transform; }
+
+/* Orbital Light Ring Rotation (Badges Stay Anchored & Upright) */
+@keyframes orbitRingCW {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes orbitRingCCW {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(-360deg); }
+}
+
+.animate-orbit-ring-cw {
+  animation: orbitRingCW 26s linear infinite;
+  will-change: transform;
+}
+
+.animate-orbit-ring-ccw {
+  animation: orbitRingCCW 36s linear infinite;
+  will-change: transform;
+}
+
+/* ==========================================================================
+   NEON SHIELD PULSE, LIGHT REFRACTION, CIRCUIT PULSES & SHINE EFFECTS
+   ========================================================================== */
+@keyframes shieldEnergyTravel {
+  0% { stroke-dashoffset: 0; }
+  100% { stroke-dashoffset: -1000; }
+}
+
+.animate-shield-energy {
+  animation: shieldEnergyTravel 5.4s linear infinite;
+}
+
+@keyframes shieldPulseExpand {
+  0% {
+    transform: scale(0.96);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.42;
+  }
+  75% {
+    transform: scale(1.16);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.16);
+    opacity: 0;
+  }
+}
+
+.animate-shield-pulse-ring {
+  animation: shieldPulseExpand 4.2s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+  will-change: transform, opacity;
+}
+
+@keyframes shieldRefraction {
+  0%, 55% {
+    transform: translateX(-140%) skewX(-22deg);
+    opacity: 0;
+  }
+  68% {
+    opacity: 0.35;
+  }
+  92% {
+    transform: translateX(180%) skewX(-22deg);
+    opacity: 0;
+  }
+  100% {
+    transform: translateX(180%) skewX(-22deg);
+    opacity: 0;
+  }
+}
+
+.animate-shield-refraction {
+  animation: shieldRefraction 6.5s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+@keyframes networkNodePulse {
+  0%, 100% { opacity: 0.45; transform: scale(0.92); }
+  50% { opacity: 1; transform: scale(1.18); }
+}
+
+.animate-node-pulse {
+  animation: networkNodePulse 3.6s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@keyframes circuitPulse {
+  0% { stroke-dashoffset: 240; opacity: 0.2; }
+  45% { opacity: 0.9; }
+  100% { stroke-dashoffset: -240; opacity: 0.2; }
+}
+
+.animate-circuit-pulse {
+  animation: circuitPulse 5.2s ease-in-out infinite;
+}
+
+.animate-circuit-pulse-slow {
+  animation: circuitPulse 7.5s ease-in-out infinite;
+}
+
+@keyframes gradientShift {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+
+.animate-gradient-x {
+  background-size: 200% 200%;
+  animation: gradientShift 4.5s ease infinite;
+}
+
+@keyframes textShineOnce {
+  0% {
+    background-position: -120% 0;
+  }
+  100% {
+    background-position: 220% 0;
+  }
+}
+
+.hero-name-shine {
+  background: linear-gradient(
+    105deg,
+    #F8F7FC 0%,
+    #F8F7FC 38%,
+    #FFD447 50%,
+    #F8F7FC 62%,
+    #F8F7FC 100%
+  );
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: textShineOnce 2.4s cubic-bezier(0.22, 1, 0.36, 1) 0.35s 1 both;
+}
+
+/* Sliding light-shine sweep for primary CTA buttons */
+.btn-light-shine {
+  position: relative;
+  overflow: hidden;
+}
+
+.btn-light-shine::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -120%;
+  width: 65%;
+  height: 100%;
+  background: linear-gradient(
+    110deg,
+    transparent 0%,
+    rgba(248, 247, 252, 0.28) 45%,
+    rgba(255, 212, 71, 0.22) 55%,
+    transparent 100%
+  );
+  transform: skewX(-18deg);
+  transition: left 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.btn-light-shine:hover::after,
+.btn-light-shine:focus-visible::after {
+  left: 155%;
+}
+
+/* Subtle golden highlight sweep for Download CV button */
+.btn-gold-outline {
+  position: relative;
+  overflow: hidden;
+}
+
+.btn-gold-outline::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -120%;
+  width: 60%;
+  height: 100%;
+  background: linear-gradient(
+    110deg,
+    transparent 0%,
+    rgba(255, 212, 71, 0.24) 50%,
+    transparent 100%
+  );
+  transform: skewX(-18deg);
+  transition: left 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.btn-gold-outline:hover::after,
+.btn-gold-outline:focus-visible::after {
+  left: 155%;
+}
+
+@keyframes goldBorderSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.gold-border-runner {
+  position: relative;
+  overflow: hidden;
+}
+
+.gold-border-runner::before {
+  content: '';
+  position: absolute;
+  inset: -120%;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg 260deg,
+    rgba(255, 212, 71, 0.92) 315deg,
+    rgba(255, 193, 7, 1) 345deg,
+    transparent 360deg
+  );
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  animation: goldBorderSpin 2.8s linear infinite;
+  pointer-events: none;
+}
+
+.gold-border-runner:hover::before,
+.gold-border-runner:focus-visible::before {
+  opacity: 1;
+}
+
+/* Cyber Animated Border Traveling Keyframes */
+@keyframes cyberBorderTravel {
+  0% { stroke-dashoffset: 0; }
+  100% { stroke-dashoffset: -100; }
+}
+
+@keyframes cyberBorderTravelReverse {
+  0% { stroke-dashoffset: 0; }
+  100% { stroke-dashoffset: 100; }
+}
+
+.animate-cyber-border {
+  animation: cyberBorderTravel 7s linear infinite;
+}
+
+.animate-cyber-border-reverse {
+  animation: cyberBorderTravelReverse 8.5s linear infinite;
+}
+
+/* ==========================================================================
+   PREMIUM DARK PURPLE GLASSMORPHISM CARDS & BADGES
+   ========================================================================== */
+.cyber-card {
+  position: relative;
+  background: linear-gradient(145deg, rgba(21, 7, 31, 0.86), rgba(8, 3, 15, 0.94));
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(151, 71, 255, 0.28);
+  transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 0.28s ease,
+    box-shadow 0.28s ease;
+  overflow: hidden;
+}
+
+.cyber-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(239, 0, 255, 0.85),
+    rgba(255, 212, 71, 0.72),
+    rgba(151, 71, 255, 0.85),
+    transparent
+  );
+  opacity: 0;
+  transition: opacity 0.28s ease;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.cyber-card:hover {
+  border-color: rgba(239, 0, 255, 0.52);
+  transform: translateY(-4px);
+  box-shadow:
+    0 16px 36px -12px rgba(151, 71, 255, 0.3),
+    0 0 24px -8px rgba(239, 0, 255, 0.22);
+}
+
+.cyber-card:hover::before {
+  opacity: 1;
+}
+
+.cyber-card-gold {
+  border-color: rgba(255, 212, 71, 0.38);
+  box-shadow: 0 12px 30px -12px rgba(255, 212, 71, 0.16);
+}
+
+.cyber-card-gold:hover {
+  border-color: rgba(255, 212, 71, 0.8);
+  box-shadow:
+    0 18px 38px -12px rgba(255, 212, 71, 0.3),
+    0 0 22px -6px rgba(255, 212, 71, 0.24);
+}
+
+/* Subtle corner accent HUD for info boxes */
+.cyber-corner {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.28s ease, transform 0.28s ease;
+  z-index: 5;
+}
+
+.cyber-card:hover .cyber-corner {
+  opacity: 1;
+}
+
+.cyber-corner-tl {
+  top: 8px;
+  left: 8px;
+  border-top: 1.5px solid #FFD447;
+  border-left: 1.5px solid #FFD447;
+}
+
+.cyber-corner-tr {
+  top: 8px;
+  right: 8px;
+  border-top: 1.5px solid #EF00FF;
+  border-right: 1.5px solid #EF00FF;
+}
+
+.cyber-corner-bl {
+  bottom: 8px;
+  left: 8px;
+  border-bottom: 1.5px solid #EF00FF;
+  border-left: 1.5px solid #EF00FF;
+}
+
+.cyber-corner-br {
+  bottom: 8px;
+  right: 8px;
+  border-bottom: 1.5px solid #FFD447;
+  border-right: 1.5px solid #FFD447;
+}
+
+/* Interactive Badge Hover Glow */
+.cyber-badge {
+  transition: all 0.25s ease;
+}
+
+.cyber-badge:hover {
+  transform: translateY(-2px);
+  border-color: rgba(239, 0, 255, 0.65);
+  box-shadow: 0 0 14px rgba(151, 71, 255, 0.38);
+  color: #F8F7FC;
+}
+
+/* Custom Nocturnal Magic Cursor (desktop fine-pointer only) */
+@media (pointer: fine) {
+  html.magic-cursor-active,
+  html.magic-cursor-active body,
+  html.magic-cursor-active a,
+  html.magic-cursor-active button,
+  html.magic-cursor-active [role="button"],
+  html.magic-cursor-active .cursor-pointer {
+    cursor: none !important;
+  }
+
+  html.magic-cursor-active input,
+  html.magic-cursor-active textarea,
+  html.magic-cursor-active select {
+    cursor: text !important;
+  }
+}
+
+/* Accessible Focus Ring */
+:focus-visible {
+  outline: 2px solid #FFD447;
+  outline-offset: 2px;
+}
+
+/* Respect prefers-reduced-motion */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .animate-float-1,
+  .animate-float-2,
+  .animate-float-3,
+  .animate-float-4,
+  .animate-float-5,
+  .animate-float-6,
+  .animate-shield-float,
+  .animate-orbit-ring-cw,
+  .animate-orbit-ring-ccw,
+  .animate-shield-energy,
+  .animate-shield-pulse-ring,
+  .animate-shield-refraction,
+  .animate-node-pulse,
+  .animate-circuit-pulse,
+  .animate-circuit-pulse-slow,
+  .animate-gradient-x,
+  .hero-name-shine,
+  .gold-border-runner::before {
+    animation: none !important;
+  }
+
+  .hero-name-shine {
+    color: #F8F7FC;
+    background: none;
+  }
+}

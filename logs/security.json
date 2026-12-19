@@ -1,0 +1,5 @@
+{"event_type":"login_failed","username":"admin","source_ip":"127.0.0.1","severity":"medium"}
+{"event_type":"login_success","username":"siva","source_ip":"127.0.0.1","severity":"low"}
+{"event_type":"login_failed","username":"admin","source_ip":"192.168.1.50","severity":"medium"}
+{"event_type":"admin_access","username":"siva","source_ip":"192.168.1.10","severity":"low"}
+{"event_type":"api_error","username":"unknown","source_ip":"192.168.1.60","severity":"high"}

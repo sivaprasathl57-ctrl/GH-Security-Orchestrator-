@@ -492,9 +492,15 @@ if (generateReadmeBtn) {
 // ==========================================================================
 async function initPublishPage() {
   setupBackNavigation();
+  if (window.CYVERION_FLOW) {
+    window.CYVERION_FLOW.renderStepper(4, "#cyvModuleStepperHost");
+  }
 
   const urlParams = new URLSearchParams(window.location.search);
-  const jobId = urlParams.get("job_id") || sessionStorage.getItem("lastJobId") || "";
+  let jobId = urlParams.get("job_id") || sessionStorage.getItem("lastJobId") || "";
+  if (!jobId && window.CYVERION_FLOW) {
+    jobId = window.CYVERION_FLOW.getState().module2JobId || "";
+  }
   if (jobId) {
     activeJobId = jobId;
     if (sourceBadge) {
@@ -883,7 +889,27 @@ if (pushToGitHubBtn) {
 
       pushToGitHubBtn.innerHTML = '<i class="fa-solid fa-check"></i> Pushed Successfully!';
 
-      const openNow = confirm(`🎉 GitHub Push Complete!\n\nYour project with all auto-remediated files is live on GitHub.\nWould you like to open the GitHub page now?`);
+      const effectivePipelineJob = activeJobId || activeUploadId || (window.CYVERION_FLOW ? window.CYVERION_FLOW.getState().module2JobId : "");
+      if (window.CYVERION_FLOW) {
+        window.CYVERION_FLOW.markModuleComplete(4, {
+          module2JobId: effectivePipelineJob,
+          uploadId: activeUploadId || "",
+          repoName: data.repo_name || cleanRepoName,
+          repoWebUrl: repoWebUrl || "",
+          branch: data.branch || branch,
+          commitSha: data.commit_sha || ""
+        });
+        window.CYVERION_FLOW.renderStepper(4, "#cyvModuleStepperHost");
+        const nextUrl = `pipeline.html?step=5${effectivePipelineJob ? `&job_id=${encodeURIComponent(effectivePipelineJob)}` : ""}&repo=${encodeURIComponent(data.repo_name || cleanRepoName)}&branch=${encodeURIComponent(data.branch || branch)}`;
+        window.CYVERION_FLOW.showNextModuleBanner(
+          "module4NextBanner",
+          4,
+          `Pushed to GitHub (${data.repo_name || cleanRepoName} @ ${data.branch || branch}). Proceed to Module 5 to configure & trigger CI/CD.`,
+          nextUrl
+        );
+      }
+
+      const openNow = confirm(`🎉 GitHub Push Complete!\n\nYour project with all auto-remediated files is live on GitHub.\nClick OK to view GitHub, or Cancel to continue directly to Module 5 (CI/CD Pipeline).`);
       if (openNow && repoWebUrl) {
         window.open(repoWebUrl, "_blank");
       }

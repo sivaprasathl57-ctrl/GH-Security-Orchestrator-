@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="CYVERION Modules 5–8 — CI/CD, Build, Automated Test, and Live Deployment Pipeline.">
+  <meta name="theme-color" content="#09101c">
+  <title>CYVERION — Modules 5–8: CI/CD, Build, Test &amp; Deploy</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Orbitron:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/recon.css">
+  <link rel="stylesheet" href="css/module2.css">
+  <link rel="stylesheet" href="css/module-flow.css">
+
+  <script src="js/auth-guard.js"></script>
+  <script>AuthGuard.enforceRole(['developer', 'admin', 'administrator', 'security analyst', 'penetration tester', 'student', 'user']);</script>
+  <script src="js/theme.js"></script>
+
+  <style>
+    body {
+      background: #060913;
+      color: #e2e8f0;
+      min-height: 100vh;
+    }
+    .pipe-container {
+      max-width: 1480px;
+      margin: 14px auto 40px;
+      padding: 0 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .pipe-hero {
+      background: rgba(13, 22, 42, 0.84);
+      border: 1px solid rgba(0, 243, 255, 0.24);
+      border-radius: 14px;
+      padding: 20px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+    .pipe-hero h1 {
+      margin: 0 0 6px 0;
+      font-family: var(--font-display, 'Orbitron', sans-serif);
+      font-size: 20px;
+      color: #ffffff;
+    }
+    .pipe-hero p {
+      margin: 0;
+      font-size: 12.5px;
+      color: #94a3b8;
+    }
+    .pipe-meta-chips {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+    .pipe-chip {
+      font-family: var(--font-mono, 'JetBrains Mono', monospace);
+      font-size: 11px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(0, 243, 255, 0.1);
+      border: 1px solid rgba(0, 243, 255, 0.3);
+      color: #00f3ff;
+    }
+    .pipe-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.15fr;
+      gap: 18px;
+      align-items: start;
+    }
+    @media (max-width: 1024px) {
+      .pipe-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+    .stage-card {
+      background: rgba(11, 19, 36, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 12px;
+      padding: 18px 20px;
+      margin-bottom: 14px;
+      transition: all 0.25s ease;
+    }
+    .stage-card.is-active {
+      border-color: #00f3ff;
+      box-shadow: 0 0 22px rgba(0, 243, 255, 0.18);
+    }
+    .stage-card.is-done {
+      border-color: rgba(0, 255, 132, 0.48);
+    }
+    .stage-card.is-error {
+      border-color: rgba(255, 23, 68, 0.55);
+    }
+    .stage-card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+    .stage-card-title {
+      font-family: var(--font-display, 'Orbitron', sans-serif);
+      font-size: 14px;
+      font-weight: 700;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .stage-badge {
+      font-family: var(--font-mono, monospace);
+      font-size: 10.5px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      font-weight: 700;
+      background: rgba(148, 163, 184, 0.15);
+      color: #94a3b8;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+    }
+    .stage-badge.running {
+      background: rgba(0, 243, 255, 0.16);
+      color: #00f3ff;
+      border-color: #00f3ff;
+    }
+    .stage-badge.done {
+      background: rgba(0, 255, 132, 0.16);
+      color: #00ff84;
+      border-color: #00ff84;
+    }
+    .stage-badge.failed {
+      background: rgba(255, 23, 68, 0.16);
+      color: #ff5277;
+      border-color: #ff1744;
+    }
+    .stage-desc {
+      font-size: 12.5px;
+      color: #94a3b8;
+      margin-bottom: 12px;
+      line-height: 1.5;
+    }
+    .stage-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .btn-stage-run {
+      padding: 9px 18px;
+      border-radius: 999px;
+      border: none;
+      cursor: pointer;
+      font-family: var(--font-display, 'Orbitron', sans-serif);
+      font-size: 11.5px;
+      font-weight: 700;
+      background: linear-gradient(90deg, #00f3ff, #38bdf8);
+      color: #060913;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .btn-stage-run:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .btn-stage-next {
+      padding: 9px 18px;
+      border-radius: 999px;
+      border: none;
+      cursor: pointer;
+      font-family: var(--font-display, 'Orbitron', sans-serif);
+      font-size: 11.5px;
+      font-weight: 800;
+      background: linear-gradient(90deg, #00ff84, #00f3ff);
+      color: #060913;
+      display: none;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 0 16px rgba(0, 255, 132, 0.35);
+    }
+    .stage-result-box {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: #050813;
+      border: 1px solid rgba(0, 243, 255, 0.18);
+      font-family: var(--font-mono, monospace);
+      font-size: 11.5px;
+      color: #cbd5e1;
+      display: none;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .pipe-terminal-card {
+      background: #050813;
+      border: 1px solid rgba(0, 243, 255, 0.25);
+      border-radius: 12px;
+      overflow: hidden;
+      position: sticky;
+      top: 76px;
+    }
+    .pipe-terminal-head {
+      padding: 12px 16px;
+      background: rgba(13, 22, 42, 0.9);
+      border-bottom: 1px solid rgba(0, 243, 255, 0.18);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .pipe-terminal-body {
+      padding: 14px 16px;
+      height: 560px;
+      overflow-y: auto;
+      font-family: var(--font-mono, 'JetBrains Mono', monospace);
+      font-size: 12px;
+      line-height: 1.6;
+    }
+    .log-row { margin-bottom: 4px; }
+    .log-ts { color: #64748b; margin-right: 8px; }
+    .log-info { color: #cbd5e1; }
+    .log-cmd { color: #00f3ff; font-weight: 600; }
+    .log-ok { color: #00ff84; font-weight: 600; }
+    .log-warn { color: #fbbf24; }
+    .log-err { color: #ff5277; font-weight: 600; }
+  </style>
+</head>
+<body>
+
+<div class="grid"></div>
+<div class="scanlines" aria-hidden="true"></div>
+
+<header class="topbar glass-header">
+  <div class="topbar-container">
+    <a class="topbar-brand" href="pipeline.html">
+      <span class="brand-mark">◆</span>
+      <div class="brand-text">
+        <span class="brand-name">CYVERION</span>
+        <span class="brand-sub">Modules 5–8 — CI/CD, Build, Test &amp; Deploy</span>
+      </div>
+    </a>
+    <ul class="topbar-nav">
+      <li><a href="index.html">Home</a></li>
+      <li><a href="recon.html">Recon</a></li>
+      <li><a href="module2.html">Module 2</a></li>
+      <li><a href="developer.html">Developer</a></li>
+      <li><a href="github-publish.html">GitHub Hub</a></li>
+      <li><a href="pipeline.html" class="active">CI/CD Pipeline</a></li>
+      <li id="adminLink" style="display:none;"><a href="admin.html">Admin</a></li>
+    </ul>
+    <div class="topbar-actions">
+      <div class="topbar-status" id="pipelineStatus">
+        <span class="status-dot idle" id="statusDot"></span>
+        <span id="statusLabel" class="font-mono">Ready — Step-by-Step</span>
+      </div>
+      <a class="topbar-logout-btn" id="logoutLink" href="#"><i class="fa-solid fa-arrow-right-from-bracket"></i> Logout</a>
+    </div>
+  </div>
+</header>
+
+<div id="cyvModuleStepperHost" style="padding: 0 20px;"></div>
+
+<main class="pipe-container">
+
+  <!-- Pipeline Header -->
+  <section class="pipe-hero">
+    <div>
+      <h1><i class="fa-solid fa-rocket" style="color:#00f3ff;"></i> Automated Delivery Pipeline (Modules 5 → 8)</h1>
+      <p>Execute CI/CD, Build, Automated Testing, and Live Deployment step-by-step on your auto-fixed &amp; GitHub-pushed project.</p>
+      <div class="pipe-meta-chips">
+        <span class="pipe-chip" id="chipJobId">Job: Detecting...</span>
+        <span class="pipe-chip" id="chipRepo">Repo: —</span>
+        <span class="pipe-chip" id="chipBranch">Branch: main</span>
+      </div>
+    </div>
+    <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+      <button type="button" id="autoRunAllBtn" class="btn-stage-run" style="background:linear-gradient(90deg, #a855f7, #00f3ff); color:#fff;">
+        <i class="fa-solid fa-bolt"></i> Auto-Run Modules 5 → 8
+      </button>
+      <a href="module2.html" class="btn-ghost" style="text-decoration:none; padding:8px 14px; font-size:12px;">
+        <i class="fa-solid fa-arrow-left"></i> Back to Module 2
+      </a>
+    </div>
+  </section>
+
+  <!-- Fallback upload bar if no job_id is active yet -->
+  <section id="fallbackUploadBox" class="stage-card" style="display:none; border-color:rgba(251,191,36,0.5);">
+    <div class="stage-card-head">
+      <div class="stage-card-title"><i class="fa-solid fa-folder-open" style="color:#fbbf24;"></i> No Active Project Staged — Upload Folder to Start Modules 5–8</div>
+    </div>
+    <p class="stage-desc">Upload a project folder (or run Module 2 / Developer Console first) so Modules 5–8 can inspect, build, test, and deploy it.</p>
+    <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+      <input type="file" id="fallbackFolderInput" webkitdirectory directory multiple hidden>
+      <button type="button" id="fallbackPickBtn" class="btn-stage-run"><i class="fa-solid fa-folder-plus"></i> Select Project Folder</button>
+    </div>
+  </section>
+
+  <div class="pipe-grid">
+    <!-- LEFT: Step-by-Step Module Cards (5 -> 6 -> 7 -> 8) -->
+    <div>
+
+      <!-- MODULE 5: CI/CD -->
+      <article class="stage-card is-active" id="cardMod5">
+        <div class="stage-card-head">
+          <div class="stage-card-title">
+            <i class="fa-solid fa-gears" style="color:#00f3ff;"></i> Module 5: CI/CD Workflow Setup &amp; Actions
+          </div>
+          <span class="stage-badge" id="badgeMod5">READY</span>
+        </div>
+        <p class="stage-desc">
+          Detects project stack, generates <code>.github/workflows/cyverion-ci.yml</code> inside the project workspace, and checks GitHub Actions status.
+        </p>
+        <div class="stage-actions">
+          <button type="button" class="btn-stage-run" id="btnRunMod5">
+            <i class="fa-solid fa-play"></i> Run Module 5: CI/CD
+          </button>
+          <button type="button" class="btn-stage-next" id="btnNextMod5">
+            <span>Next → Module 6: Build</span>
+            <i class="fa-solid fa-arrow-right"></i>
+          </button>
+        </div>
+        <div class="stage-result-box" id="resMod5"></div>
+      </article>
+
+      <!-- MODULE 6: BUILD -->
+      <article class="stage-card" id="cardMod6">
+        <div class="stage-card-head">
+          <div class="stage-card-title">
+            <i class="fa-solid fa-hammer" style="color:#38bdf8;"></i> Module 6: Project Build &amp; Artifact Packaging
+          </div>
+          <span class="stage-badge" id="badgeMod6">PENDING</span>
+        </div>
+        <p class="stage-desc">
+          Compiles source files (Python bytecode / Node build / syntax validation) and packages a verified SHA-256 build bundle.
+        </p>
+        <div class="stage-actions">
+          <button type="button" class="btn-stage-run" id="btnRunMod6" disabled>
+            <i class="fa-solid fa-play"></i> Run Module 6: Build
+          </button>
+          <button type="button" class="btn-stage-next" id="btnNextMod6">
+            <span>Next → Module 7: Automated Test</span>
+            <i class="fa-solid fa-arrow-right"></i>
+          </button>
+        </div>
+        <div class="stage-result-box" id="resMod6"></div>
+      </article>
+
+      <!-- MODULE 7: TEST -->
+      <article class="stage-card" id="cardMod7">
+        <div class="stage-card-head">
+          <div class="stage-card-title">
+            <i class="fa-solid fa-vial-circle-check" style="color:#a855f7;"></i> Module 7: Automated Tests &amp; Security Gate
+          </div>
+          <span class="stage-badge" id="badgeMod7">PENDING</span>
+        </div>
+        <p class="stage-desc">
+          Executes unit tests (<code>pytest</code> / <code>npm test</code>), AST syntax verification, and deterministic SAST security regression checks.
+        </p>
+        <div class="stage-actions">
+          <button type="button" class="btn-stage-run" id="btnRunMod7" disabled>
+            <i class="fa-solid fa-play"></i> Run Module 7: Test
+          </button>
+          <button type="button" class="btn-stage-next" id="btnNextMod7">
+            <span>Next → Module 8: Deploy</span>
+            <i class="fa-solid fa-arrow-right"></i>
+          </button>
+        </div>
+        <div class="stage-result-box" id="resMod7"></div>
+      </article>
+
+      <!-- MODULE 8: DEPLOYED -->
+      <article class="stage-card" id="cardMod8">
+        <div class="stage-card-head">
+          <div class="stage-card-title">
+            <i class="fa-solid fa-cloud-arrow-up" style="color:#00ff84;"></i> Module 8: Live Deployment &amp; Release
+          </div>
+          <span class="stage-badge" id="badgeMod8">PENDING</span>
+        </div>
+        <p class="stage-desc">
+          Deploys the verified, tested release bundle to the live preview portal, publishes GitHub Release (when token present), and provides downloadable release ZIP.
+        </p>
+        <div class="stage-actions">
+          <button type="button" class="btn-stage-run" id="btnRunMod8" disabled style="background:linear-gradient(90deg, #00ff84, #00f3ff);">
+            <i class="fa-solid fa-rocket"></i> Run Module 8: Deploy
+          </button>
+          <a id="btnOpenDeployed" href="#" target="_blank" class="btn-stage-next" style="text-decoration:none;">
+            <i class="fa-solid fa-globe"></i> Open Live Deployed App
+          </a>
+          <a id="btnDownloadRelease" href="#" target="_blank" class="btn-ghost" style="display:none; padding:8px 14px; font-size:11.5px; text-decoration:none; color:#fbbf24; border-color:rgba(251,191,36,0.4);">
+            <i class="fa-solid fa-file-zipper"></i> Download Release ZIP
+          </a>
+        </div>
+        <div class="stage-result-box" id="resMod8"></div>
+      </article>
+
+    </div>
+
+    <!-- RIGHT: Live Execution Terminal -->
+    <aside class="pipe-terminal-card">
+      <div class="pipe-terminal-head">
+        <span style="font-family:var(--font-display, 'Orbitron', sans-serif); font-size:12px; color:#00f3ff; font-weight:700;">
+          <i class="fa-solid fa-terminal me-2"></i>LIVE DELIVERY PIPELINE TERMINAL
+        </span>
+        <button type="button" id="clearTerminalBtn" class="btn-ghost" style="padding:3px 10px; font-size:11px;">Clear</button>
+      </div>
+      <div class="pipe-terminal-body" id="pipelineTerminalScreen">
+        <div class="log-row"><span class="log-ts">[INIT]</span><span class="log-info">CYVERION Modules 5–8 Delivery Engine ready. Click "Run Module 5: CI/CD" to begin, then advance with "Next".</span></div>
+      </div>
+    </aside>
+  </div>
+
+</main>
+
+<script src="js/activity-logger.js"></script>
+<script src="js/folder-storage.js"></script>
+<script src="js/module-flow.js"></script>
+<script src="js/pipeline.js"></script>
+</body>
+</html>

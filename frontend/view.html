@@ -13,6 +13,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/recon.css">
+  <link rel="stylesheet" href="css/module-flow.css">
   
   <script src="js/auth-guard.js"></script>
   <script>AuthGuard.enforceRole(['security analyst', 'student', 'developer', 'pentester', 'admin', 'administrator', 'penetration tester', 'user']);</script>
@@ -203,6 +204,7 @@
       <li><a href="recon.html">Recon</a></li>
       <li><a href="module2.html">Module 2</a></li>
       <li><a href="developer.html">Developer</a></li>
+      <li><a href="pipeline.html">CI/CD Pipeline</a></li>
       <li><a href="admin.html">Admin</a></li>
     </ul>
     <div style="display: flex; gap: 10px; align-items: center;">
@@ -226,6 +228,8 @@
     </div>
   </div>
 </div>
+
+<div id="cyvModuleStepperHost" style="padding: 0 24px;"></div>
 
 <!-- ================= FULL PAGE REPORT WRAPPER ================= -->
 <main class="fullpage-report-container">
@@ -276,6 +280,8 @@
     </div>
   </div>
 
+  <div id="module3NextBanner" style="display:none; margin-bottom:20px;"></div>
+
   <!-- Collapsible Execution Feed Drawer (Optional diagnostic terminal) -->
   <details class="debug-terminal-details">
     <summary>
@@ -293,6 +299,7 @@
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 <script src="js/activity-logger.js"></script>
+<script src="js/module-flow.js"></script>
 <script src="js/view.js"></script>
 </body>
 </html>

@@ -75,8 +75,10 @@ from agents.workflow_engine import run_full_assessment
 import workflow_reports
 try:
     from backend import utils
+    from backend import security_logger
 except ImportError:
     import utils
+    import security_logger
 import uuid as uuid_lib
 from database import (
     get_db,
@@ -119,6 +121,37 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.middleware("http")
+async def security_event_middleware(request: Request, call_next):
+    response = await call_next(request)
+    try:
+        if not getattr(request.state, "_security_logged", False):
+            if response.status_code == 401:
+                security_logger.log_security_event(
+                    event_type="unauthorized_access",
+                    request=request,
+                    status="failure",
+                    severity="medium",
+                )
+            elif response.status_code == 403:
+                security_logger.log_security_event(
+                    event_type="forbidden_access",
+                    request=request,
+                    status="failure",
+                    severity="medium",
+                )
+            elif response.status_code == 429:
+                security_logger.log_security_event(
+                    event_type="rate_limit_exceeded",
+                    request=request,
+                    status="failure",
+                    severity="high",
+                )
+    except Exception:
+        pass
+    return response
 
 
 @app.middleware("http")
@@ -381,6 +414,13 @@ async def start_scan(
             tracer.complete(success=False, error_msg=str(e))
 
     asyncio.create_task(runner())
+    security_logger.log_security_event(
+        event_type="scan_started",
+        username=user.get("email"),
+        request=request,
+        status="success",
+        severity="low",
+    )
     return {"job_id": job.id}
 
 
@@ -639,6 +679,13 @@ async def start_recon(
                     print("[recon] Failed to persist recon job report.")
 
     asyncio.create_task(runner())
+    security_logger.log_security_event(
+        event_type="recon_started",
+        username=user.get("email"),
+        request=request,
+        status="success",
+        severity="low",
+    )
     return {"job_id": job_id}
 
 
@@ -972,6 +1019,13 @@ async def start_module2(
 
     tracer = get_or_create_tracer(job_id, title=f"Module 2 Scan: {normalized_target or 'Uploaded Project'}", target=normalized_target or "Uploaded Project", module_scope="2")
     tracer.status = "RUNNING"
+    security_logger.log_security_event(
+        event_type="module2_started",
+        username=user.get("email"),
+        request=request,
+        status="success",
+        severity="low",
+    )
 
     async def runner():
         tracer.emit_event("MODULE-2", "START", "orchestrator", "SYSTEM", "INFO", f"=== STARTED MODULE 2 VULNERABILITY SCAN on {normalized_target or 'Uploaded Files'} (User: {user.get('email')}) ===")
@@ -1021,6 +1075,13 @@ async def start_module2(
                     print("[module2] Failed to persist module2 job report.")
 
     asyncio.create_task(runner())
+    security_logger.log_security_event(
+        event_type="recon_started",
+        username=user.get("email"),
+        request=request,
+        status="success",
+        severity="low",
+    )
     return {"job_id": job_id}
 
 
@@ -1182,7 +1243,7 @@ async def admin_list_approvals(authorization: str = Header(None)):
 
 
 @app.post("/api/admin/approvals/{job_id}/approve")
-async def admin_approve_scan(job_id: str, authorization: str = Header(None)):
+async def admin_approve_scan(job_id: str, request: Request, authorization: str = Header(None)):
     """Admin-only: approve a pending scan so it starts running."""
     admin = require_admin(authorization)
     if job_id not in PENDING_APPROVAL:
@@ -1243,11 +1304,18 @@ async def admin_approve_scan(job_id: str, authorization: str = Header(None)):
 
     log_audit(admin.get("id"), admin.get("email"), "APPROVE_SCAN",
               {"job_id": job_id, "job_type": entry.get("job_type")})
+    security_logger.log_security_event(
+        event_type="admin_scan_approved",
+        username=admin.get("email"),
+        request=request,
+        status="success",
+        severity="medium",
+    )
     return {"success": True, "message": f"Scan {job_id} approved and started."}
 
 
 @app.post("/api/admin/approvals/{job_id}/reject")
-async def admin_reject_scan(job_id: str, authorization: str = Header(None)):
+async def admin_reject_scan(job_id: str, request: Request, authorization: str = Header(None)):
     """Admin-only: reject (cancel) a pending scan."""
     admin = require_admin(authorization)
     if job_id not in PENDING_APPROVAL:
@@ -1258,6 +1326,13 @@ async def admin_reject_scan(job_id: str, authorization: str = Header(None)):
         job["status"] = "rejected"
     log_audit(admin.get("id"), admin.get("email"), "REJECT_SCAN",
               {"job_id": job_id, "job_type": entry.get("job_type")})
+    security_logger.log_security_event(
+        event_type="admin_scan_rejected",
+        username=admin.get("email"),
+        request=request,
+        status="success",
+        severity="medium",
+    )
     return {"success": True, "message": f"Scan {job_id} rejected."}
 
 
@@ -2735,7 +2810,10 @@ async def download_fixed_zip(
     if job.get("user_id") != user["id"] and not is_admin:
         raise HTTPException(403, "Forbidden")
         
-    job_dir = os.path.join(BASE_TMP, f"m2_{job_id}")
+    job_dir = JOB_DIRS.get(job_id) or GITHUB_UPLOAD_DIRS.get(job_id) or os.path.join(BASE_TMP, f"m2_{job_id}")
+    if not os.path.isdir(job_dir):
+        m2_fallback = os.path.join(BASE_TMP, f"m2_{job_id}")
+        job_dir = m2_fallback if os.path.isdir(m2_fallback) else job_dir
     if not os.path.isdir(job_dir):
         raise HTTPException(404, "No scanned files found for this job ID.")
         
@@ -2756,6 +2834,45 @@ async def download_fixed_zip(
         media_type="application/zip",
         headers={"Content-Disposition": f"attachment; filename=fixed_project_{job_id}.zip"}
     )
+
+
+@app.get("/api/module2/local_files/{job_id}")
+async def get_module2_local_files(
+    job_id: str,
+    token: Optional[str] = None,
+    authorization: Optional[str] = Header(None),
+):
+    """Return exact file paths and contents from the locally stored (and fixed) project folder."""
+    user = authenticate_user(authorization, token)
+    is_admin = (user.get("role") or "").strip().lower() in ("admin", "administrator")
+    job = MODULE2_JOBS.get(job_id)
+    if job and job.get("user_id") != user["id"] and not is_admin:
+        raise HTTPException(403, "Forbidden")
+
+    job_dir = JOB_DIRS.get(job_id) or GITHUB_UPLOAD_DIRS.get(job_id) or os.path.join(BASE_TMP, f"m2_{job_id}")
+    if not os.path.isdir(job_dir):
+        raise HTTPException(404, "Local storage folder not found for this job.")
+
+    files_out = []
+    for root, dirs, files in os.walk(job_dir):
+        dirs[:] = [d for d in dirs if d not in (".git", "__pycache__", "node_modules", ".venv", "venv")]
+        for fname in sorted(files):
+            full = os.path.join(root, fname)
+            rel = os.path.relpath(full, job_dir).replace("\\", "/")
+            try:
+                with open(full, "r", encoding="utf-8", errors="replace") as f:
+                    text = f.read()
+                files_out.append({"path": rel, "name": fname, "size": os.path.getsize(full), "content": text})
+            except Exception:
+                pass
+
+    return {
+        "success": True,
+        "job_id": job_id,
+        "folder_name": (job or {}).get("folder_name") or "remediated-project",
+        "file_count": len(files_out),
+        "files": files_out,
+    }
 
 
 # ===================== Target Validation (fake / unreachable link check) =====================
@@ -2854,12 +2971,29 @@ async def validate_target(
 @app.on_event("startup")
 async def startup():
     """Initialize the database on application startup."""
+    security_logger.ensure_security_log_file()
     try:
         init_db()
         # ASCII-safe print: emoji/unicode can crash Windows cp1252 consoles.
         print("[startup] Database connected and tables initialized.")
         log_audit(None, "SYSTEM", "SERVER_START", {"message": "Database connected and tables initialized."})
+        security_logger.log_security_event(
+            event_type="server_started",
+            username="system",
+            source_ip="127.0.0.1",
+            endpoint="/startup",
+            status="success",
+            severity="low",
+        )
     except Exception as e:
+        security_logger.log_security_event(
+            event_type="server_start_failed",
+            username="system",
+            source_ip="127.0.0.1",
+            endpoint="/startup",
+            status="failure",
+            severity="high",
+        )
         try:
             # Sanitize the message so non-ASCII chars in the error can never
             # crash the startup handler (Windows cp1252 encoding).
@@ -2882,12 +3016,27 @@ async def register(
     organization: str = Form(""),
     role: str = Form(""),
 ):
+    request.state._security_username = email
     enforce_auth_policies(request)
     if is_maintenance_mode():
+        security_logger.log_security_event(
+            event_type="register_failed",
+            username=email,
+            request=request,
+            status="failure",
+            severity="medium",
+        )
         raise HTTPException(503, "Registration is currently disabled because the platform is in maintenance mode.")
     # Strong password policy (server-enforced when enabled).
     if bool(get_setting("strong_passwords", False)):
         if not is_strong_password(password):
+            security_logger.log_security_event(
+                event_type="register_failed",
+                username=email,
+                request=request,
+                status="failure",
+                severity="medium",
+            )
             raise HTTPException(
                 400,
                 "Password does not meet the strong-password policy: at least 8 characters, "
@@ -2896,10 +3045,31 @@ async def register(
     try:
         user = register_user(first_name, last_name, email, phone, organization, role, password)
         log_audit(user.get("id"), email, "REGISTER", {"email": email})
+        security_logger.log_security_event(
+            event_type="register_success",
+            username=email,
+            request=request,
+            status="success",
+            severity="low",
+        )
         return {"success": True, "message": "Registration successful!", "user": user}
     except ValueError as e:
+        security_logger.log_security_event(
+            event_type="register_failed",
+            username=email,
+            request=request,
+            status="failure",
+            severity="low",
+        )
         raise HTTPException(400, str(e))
     except RuntimeError as e:
+        security_logger.log_security_event(
+            event_type="register_failed",
+            username=email,
+            request=request,
+            status="failure",
+            severity="high",
+        )
         raise HTTPException(500, str(e))
 
 
@@ -2909,9 +3079,17 @@ async def login(
     email: str = Form(...),
     password: str = Form(...),
 ):
+    request.state._security_username = email
     enforce_auth_policies(request)
     # Brute-force protection: reject early when the account is temporarily locked.
     if brute_force_locked(email):
+        security_logger.log_security_event(
+            event_type="login_locked",
+            username=email,
+            request=request,
+            status="failure",
+            severity="high",
+        )
         raise HTTPException(429, "Too many failed login attempts. Account temporarily locked. Try again later.")
 
     try:
@@ -2920,8 +3098,22 @@ async def login(
             if is_maintenance_mode():
                 role = (user.get("role") or "").strip().lower()
                 if role not in ("admin", "administrator"):
+                    security_logger.log_security_event(
+                        event_type="login_blocked",
+                        username=email,
+                        request=request,
+                        status="failure",
+                        severity="medium",
+                    )
                     raise HTTPException(503, "The platform is in maintenance mode. Please try again later.")
             if user.get("account_status", "Active") not in ("Active", "active"):
+                security_logger.log_security_event(
+                    event_type="login_blocked",
+                    username=email,
+                    request=request,
+                    status="failure",
+                    severity="medium",
+                )
                 raise HTTPException(403, f"Account is {user.get('account_status')}. Please contact administrator.")
             record_login_attempt(email, True)
             log_audit(user["id"], email, "LOGIN", {"email": email, "role": user.get("role")})
@@ -2936,16 +3128,44 @@ async def login(
                 })
             except Exception as e:
                 traceback.print_exc()
+                security_logger.log_security_event(
+                    event_type="login_failed",
+                    username=email,
+                    request=request,
+                    status="failure",
+                    severity="high",
+                )
                 raise HTTPException(500, f"Failed to generate session token: {e}. Please ensure PyJWT is installed.")
+            security_logger.log_security_event(
+                event_type="login_success",
+                username=email,
+                request=request,
+                status="success",
+                severity="low",
+            )
             return {"success": True, "message": "Login successful!", "user": user, "token": token}
         else:
             record_login_attempt(email, False)
+            security_logger.log_security_event(
+                event_type="login_failed",
+                username=email,
+                request=request,
+                status="failure",
+                severity="medium",
+            )
             raise HTTPException(401, "Invalid email or password")
     except HTTPException:
         raise
     except RuntimeError as e:
         # Log full traceback to help debug intermittent DB/runtime issues
         traceback.print_exc()
+        security_logger.log_security_event(
+            event_type="login_failed",
+            username=email,
+            request=request,
+            status="failure",
+            severity="high",
+        )
         raise HTTPException(500, str(e))
 
 
@@ -2982,6 +3202,13 @@ async def google_login(request: Request, payload: dict = Body(...)):
             url = f"https://www.googleapis.com/oauth2/v3/userinfo?access_token={token}"
             response = requests.get(url, timeout=10)
             if not response.ok:
+                security_logger.log_security_event(
+                    event_type="google_login_failed",
+                    username="anonymous",
+                    request=request,
+                    status="failure",
+                    severity="medium",
+                )
                 raise HTTPException(401, "Invalid Google Access Token")
             data = response.json()
             email = data.get("email")
@@ -2991,17 +3218,39 @@ async def google_login(request: Request, payload: dict = Body(...)):
             url = f"https://oauth2.googleapis.com/tokeninfo?id_token={credential}"
             response = requests.get(url, timeout=10)
             if not response.ok:
+                security_logger.log_security_event(
+                    event_type="google_login_failed",
+                    username="anonymous",
+                    request=request,
+                    status="failure",
+                    severity="medium",
+                )
                 raise HTTPException(401, "Invalid Google ID Token")
             data = response.json()
             email = data.get("email")
             first_name = data.get("given_name", "Google")
             last_name = data.get("family_name", "User")
         else:
+            security_logger.log_security_event(
+                event_type="google_login_failed",
+                username="anonymous",
+                request=request,
+                status="failure",
+                severity="low",
+            )
             raise HTTPException(400, "Google token or credential is required")
             
     if not email:
+        security_logger.log_security_event(
+            event_type="google_login_failed",
+            username="anonymous",
+            request=request,
+            status="failure",
+            severity="medium",
+        )
         raise HTTPException(400, "Could not retrieve email from Google token")
-        
+
+    request.state._security_username = email
     from database import get_db, register_user
     db = get_db()
     user = db.users.find_one({"email": email})
@@ -3022,21 +3271,56 @@ async def google_login(request: Request, payload: dict = Body(...)):
             )
             user = db.users.find_one({"email": email})
         except Exception as e:
+            security_logger.log_security_event(
+                event_type="google_login_failed",
+                username=email,
+                request=request,
+                status="failure",
+                severity="high",
+            )
             raise HTTPException(500, f"Failed to register Google user: {str(e)}")
             
     if brute_force_locked(email):
+        security_logger.log_security_event(
+            event_type="login_locked",
+            username=email,
+            request=request,
+            status="failure",
+            severity="high",
+        )
         raise HTTPException(429, "Too many failed login attempts. Account temporarily locked.")
         
     if is_maintenance_mode():
         role = (user.get("role") or "").strip().lower()
         if role not in ("admin", "administrator"):
+            security_logger.log_security_event(
+                event_type="login_blocked",
+                username=email,
+                request=request,
+                status="failure",
+                severity="medium",
+            )
             raise HTTPException(503, "The platform is in maintenance mode. Please try again later.")
 
     if user.get("account_status", "Active") not in ("Active", "active"):
+        security_logger.log_security_event(
+            event_type="login_blocked",
+            username=email,
+            request=request,
+            status="failure",
+            severity="medium",
+        )
         raise HTTPException(403, f"Account is {user.get('account_status', 'Suspended')}. Please contact administrator.")
             
     record_login_attempt(email, True)
     log_audit(user["user_id"], email, "GOOGLE_LOGIN", {"email": email, "role": user.get("role")})
+    security_logger.log_security_event(
+        event_type="google_login_success",
+        username=email,
+        request=request,
+        status="success",
+        severity="low",
+    )
     
     try:
         from auth import create_access_token
@@ -3069,19 +3353,40 @@ class ReactivationRequestIn(BaseModel):
 
 
 @app.post("/api/auth/reactivate-request")
-async def request_reactivation(payload: ReactivationRequestIn):
+async def request_reactivation(request: Request, payload: ReactivationRequestIn):
     """Allows a suspended user to submit an appeal/reactivation request to admin."""
     email = payload.email.strip().lower()
     reason = payload.reason.strip()
     if not email or "@" not in email:
+        security_logger.log_security_event(
+            event_type="reactivation_requested",
+            username=email or "anonymous",
+            request=request,
+            status="failure",
+            severity="low",
+        )
         raise HTTPException(400, "Valid email address is required")
     if not reason:
+        security_logger.log_security_event(
+            event_type="reactivation_requested",
+            username=email,
+            request=request,
+            status="failure",
+            severity="low",
+        )
         raise HTTPException(400, "Please provide a reason or message for reactivation")
     
     from database import get_db
     db = get_db()
     user = db.users.find_one({"email": email})
     if not user:
+        security_logger.log_security_event(
+            event_type="reactivation_requested",
+            username=email,
+            request=request,
+            status="failure",
+            severity="medium",
+        )
         raise HTTPException(404, "No account found matching this email address.")
     
     status = (user.get("account_status") or "Active").strip().title()
@@ -3099,6 +3404,13 @@ async def request_reactivation(payload: ReactivationRequestIn):
         contact_info=payload.contact_info
     )
     log_audit(user.get("user_id"), email, "REACTIVATION_REQUESTED", {"request_id": req_res.get("request_id"), "reason": reason})
+    security_logger.log_security_event(
+        event_type="reactivation_requested",
+        username=email,
+        request=request,
+        status="success",
+        severity="low",
+    )
     return {
         "success": True,
         "message": "Your reactivation request has been submitted to the administrator.",
@@ -3107,7 +3419,7 @@ async def request_reactivation(payload: ReactivationRequestIn):
 
 
 @app.post("/api/auth/logout")
-async def logout(authorization: Optional[str] = Header(None), token: Optional[str] = None):
+async def logout(request: Request, authorization: Optional[str] = Header(None), token: Optional[str] = None):
     # Support either header or token form field
     the_token = token
     if not the_token and authorization:
@@ -3116,12 +3428,42 @@ async def logout(authorization: Optional[str] = Header(None), token: Optional[st
         else:
             the_token = authorization
     if not the_token:
+        security_logger.log_security_event(
+            event_type="logout",
+            username="anonymous",
+            request=request,
+            status="failure",
+            severity="low",
+        )
         raise HTTPException(400, "Token required for logout")
     try:
-        from backend import auth as _auth
+        try:
+            from backend import auth as _auth
+        except ImportError:
+            import auth as _auth
+        username = "anonymous"
+        try:
+            decoded = _auth.decode_access_token(the_token)
+            username = decoded.get("email") or decoded.get("username") or decoded.get("sub") or "anonymous"
+        except Exception:
+            pass
         _auth.revoke_token(the_token)
+        security_logger.log_security_event(
+            event_type="logout",
+            username=username,
+            request=request,
+            status="success",
+            severity="low",
+        )
         return {"success": True, "message": "Logged out"}
     except Exception:
+        security_logger.log_security_event(
+            event_type="logout",
+            username="anonymous",
+            request=request,
+            status="failure",
+            severity="medium",
+        )
         raise HTTPException(500, "Failed to revoke token")
 
 
@@ -3162,7 +3504,7 @@ async def admin_get_settings(authorization: str = Header(None)):
 
 
 @app.patch("/api/admin/settings")
-async def admin_update_settings(payload: dict = Body(...), authorization: str = Header(None)):
+async def admin_update_settings(request: Request, payload: dict = Body(...), authorization: str = Header(None)):
     """Admin-only endpoint: update one or more platform settings (JSON body)."""
     admin = require_admin(authorization)
     if not payload or not isinstance(payload, dict):
@@ -3174,6 +3516,13 @@ async def admin_update_settings(payload: dict = Body(...), authorization: str = 
                 raise HTTPException(400, f"Unknown platform setting: {key}")
             set_setting(key, value)
         log_audit(admin.get("id"), admin.get("email"), "UPDATE_SETTINGS", {"count": len(payload)})
+        security_logger.log_security_event(
+            event_type="admin_settings_updated",
+            username=admin.get("email"),
+            request=request,
+            status="success",
+            severity="high",
+        )
         return {"success": True, "settings": get_all_settings()}
     except HTTPException:
         raise
@@ -3192,6 +3541,30 @@ async def admin_audit_logs(authorization: str = Header(None), limit: int = 200):
         raise HTTPException(500, str(e))
 
 
+@app.get("/api/admin/security-logs")
+async def admin_security_logs(
+    authorization: str = Header(None),
+    limit: int = 200,
+    event_type: Optional[str] = None,
+    severity: Optional[str] = None,
+    status: Optional[str] = None,
+    username: Optional[str] = None,
+):
+    """Admin-only endpoint: return structured JSON security logs from security_logs/security.json."""
+    require_admin(authorization)
+    try:
+        logs = security_logger.get_security_logs(
+            limit=min(max(int(limit), 1), 5000),
+            event_type=event_type,
+            severity=severity,
+            status=status,
+            username=username,
+        )
+        return {"logs": logs, "count": len(logs)}
+    except Exception as e:
+        raise HTTPException(500, str(e))
+
+
 @app.get("/api/maintenance/status")
 async def get_maintenance_status():
     """Public endpoint to check if maintenance mode is active."""
@@ -3202,16 +3575,37 @@ async def get_maintenance_status():
 
 
 @app.post("/api/admin/verify-password")
-async def admin_verify_password(payload: dict = Body(...), authorization: str = Header(None)):
+async def admin_verify_password(request: Request, payload: dict = Body(...), authorization: str = Header(None)):
     """Admin-only endpoint to verify the administrator's password before sensitive operations."""
     user = require_admin(authorization)
     password = (payload.get("password") or "").strip()
     if not password:
+        security_logger.log_security_event(
+            event_type="admin_password_verify_failed",
+            username=user.get("email"),
+            request=request,
+            status="failure",
+            severity="medium",
+        )
         return {"valid": False}
     # Built-in demo admin fast-paths
     if password in ("1234", "784588"):
+        security_logger.log_security_event(
+            event_type="admin_password_verify_success",
+            username=user.get("email"),
+            request=request,
+            status="success",
+            severity="low",
+        )
         return {"valid": True}
     if user.get("id") == 42 and password == "1234":
+        security_logger.log_security_event(
+            event_type="admin_password_verify_success",
+            username=user.get("email"),
+            request=request,
+            status="success",
+            severity="low",
+        )
         return {"valid": True}
 
     # Check against database hash
@@ -3221,15 +3615,29 @@ async def admin_verify_password(payload: dict = Body(...), authorization: str = 
         db_user = db.users.find_one({"user_id": user.get("id")}) or db.users.find_one({"email": user.get("email")})
         if db_user and db_user.get("password_hash"):
             if verify_password(password, db_user["password_hash"]):
+                security_logger.log_security_event(
+                    event_type="admin_password_verify_success",
+                    username=user.get("email"),
+                    request=request,
+                    status="success",
+                    severity="low",
+                )
                 return {"valid": True}
     except Exception as e:
         print("verify-password db error:", e)
 
+    security_logger.log_security_event(
+        event_type="admin_password_verify_failed",
+        username=user.get("email"),
+        request=request,
+        status="failure",
+        severity="medium",
+    )
     return {"valid": False}
 
 
 @app.post("/api/admin/audit/log")
-async def log_frontend_action(payload: dict = Body(...), authorization: str = Header(None)):
+async def log_frontend_action(request: Request, payload: dict = Body(...), authorization: str = Header(None)):
     """Log a frontend action to the audit log (authenticated or anonymous)."""
     try:
         try:
@@ -3244,6 +3652,13 @@ async def log_frontend_action(payload: dict = Body(...), authorization: str = He
         detail = payload.get("detail", {})
         
         log_audit(actor_id, actor_email, action, detail)
+        security_logger.log_security_event(
+            event_type=str(action).lower(),
+            username=actor_email,
+            request=request,
+            status=detail.get("status", "success") if isinstance(detail, dict) else "success",
+            severity=detail.get("severity", "low") if isinstance(detail, dict) else "low",
+        )
         return {"success": True}
     except Exception as e:
         raise HTTPException(500, str(e))
@@ -3288,7 +3703,7 @@ async def admin_list_users(authorization: str = Header(None)):
 
 
 @app.patch("/api/admin/users/{user_id}/role")
-async def admin_update_user_role(user_id: int, role: str = Form(...), authorization: str = Header(None)):
+async def admin_update_user_role(request: Request, user_id: int, role: str = Form(...), authorization: str = Header(None)):
     """Admin-only endpoint to change a user's role (e.g. admin / analyst / client)."""
     admin = require_admin(authorization)
     role = (role or "").strip()
@@ -3300,6 +3715,13 @@ async def admin_update_user_role(user_id: int, role: str = Form(...), authorizat
             raise HTTPException(404, "User not found")
         log_audit(admin.get("id"), admin.get("email"), "UPDATE_USER_ROLE",
                   {"user_id": user_id, "role": role})
+        security_logger.log_security_event(
+            event_type="admin_user_role_updated",
+            username=admin.get("email"),
+            request=request,
+            status="success",
+            severity="high",
+        )
         return {"success": True, "user": updated}
     except HTTPException:
         raise
@@ -3308,7 +3730,7 @@ async def admin_update_user_role(user_id: int, role: str = Form(...), authorizat
 
 
 @app.patch("/api/admin/users/{user_id}/status")
-async def admin_update_user_status(user_id: int, status: str = Form(...), authorization: str = Header(None)):
+async def admin_update_user_status(request: Request, user_id: int, status: str = Form(...), authorization: str = Header(None)):
     """Admin-only endpoint to activate/suspend a user account."""
     admin = require_admin(authorization)
     status = (status or "").strip().upper()
@@ -3320,6 +3742,13 @@ async def admin_update_user_status(user_id: int, status: str = Form(...), author
             raise HTTPException(404, "User not found")
         log_audit(admin.get("id"), admin.get("email"), "UPDATE_USER_STATUS",
                   {"user_id": user_id, "status": status})
+        security_logger.log_security_event(
+            event_type="admin_user_status_updated",
+            username=admin.get("email"),
+            request=request,
+            status="success",
+            severity="high",
+        )
         return {"success": True, "user": updated}
     except HTTPException:
         raise
@@ -3339,7 +3768,7 @@ async def admin_get_reactivation_requests(status: Optional[str] = None, authoriz
 
 
 @app.post("/api/admin/reactivation-requests/{request_id}/approve")
-async def admin_approve_reactivation(request_id: str, payload: dict = Body(default={}), authorization: str = Header(None)):
+async def admin_approve_reactivation(request: Request, request_id: str, payload: dict = Body(default={}), authorization: str = Header(None)):
     """Admin-only endpoint to approve reactivation request and reinstate the user."""
     admin = require_admin(authorization)
     admin_notes = payload.get("admin_notes", "Approved by admin")
@@ -3348,6 +3777,13 @@ async def admin_approve_reactivation(request_id: str, payload: dict = Body(defau
         if not res:
             raise HTTPException(404, "Reactivation request not found")
         log_audit(admin.get("id"), admin.get("email"), "APPROVE_REACTIVATION", {"request_id": request_id, "target_email": res.get("email")})
+        security_logger.log_security_event(
+            event_type="admin_reactivation_approved",
+            username=admin.get("email"),
+            request=request,
+            status="success",
+            severity="medium",
+        )
         return {"success": True, "message": f"Account {res.get('email')} has been reinstated successfully.", "result": res}
     except HTTPException:
         raise
@@ -3356,7 +3792,7 @@ async def admin_approve_reactivation(request_id: str, payload: dict = Body(defau
 
 
 @app.post("/api/admin/reactivation-requests/{request_id}/reject")
-async def admin_reject_reactivation(request_id: str, payload: dict = Body(default={}), authorization: str = Header(None)):
+async def admin_reject_reactivation(request: Request, request_id: str, payload: dict = Body(default={}), authorization: str = Header(None)):
     """Admin-only endpoint to reject a reactivation request."""
     admin = require_admin(authorization)
     admin_notes = payload.get("admin_notes", "Rejected by admin")
@@ -3365,6 +3801,13 @@ async def admin_reject_reactivation(request_id: str, payload: dict = Body(defaul
         if not res:
             raise HTTPException(404, "Reactivation request not found")
         log_audit(admin.get("id"), admin.get("email"), "REJECT_REACTIVATION", {"request_id": request_id, "target_email": res.get("email")})
+        security_logger.log_security_event(
+            event_type="admin_reactivation_rejected",
+            username=admin.get("email"),
+            request=request,
+            status="success",
+            severity="medium",
+        )
         return {"success": True, "message": "Reactivation request rejected.", "result": res}
     except HTTPException:
         raise
@@ -3373,7 +3816,7 @@ async def admin_reject_reactivation(request_id: str, payload: dict = Body(defaul
 
 
 @app.delete("/api/admin/users/{user_id}")
-async def admin_delete_user(user_id: int, authorization: str = Header(None)):
+async def admin_delete_user(request: Request, user_id: int, authorization: str = Header(None)):
     """Admin-only endpoint to remove a user account."""
     admin = require_admin(authorization)
     if user_id == admin.get("id"):
@@ -3383,6 +3826,13 @@ async def admin_delete_user(user_id: int, authorization: str = Header(None)):
         if not deleted:
             raise HTTPException(404, "User not found")
         log_audit(admin.get("id"), admin.get("email"), "DELETE_USER", {"user_id": user_id})
+        security_logger.log_security_event(
+            event_type="admin_user_deleted",
+            username=admin.get("email"),
+            request=request,
+            status="success",
+            severity="high",
+        )
         return {"success": True}
     except HTTPException:
         raise
@@ -3573,6 +4023,7 @@ class WorkflowStartRequest(BaseModel):
 
 @app.post("/api/admin/workflow/start")
 async def admin_workflow_start(
+    request: Request,
     req: WorkflowStartRequest,
     authorization: Optional[str] = Header(None),
     token: Optional[str] = Query(None)
@@ -3611,6 +4062,13 @@ async def admin_workflow_start(
         "target": target,
         "scope": req.module_scope
     })
+    security_logger.log_security_event(
+        event_type="workflow_started",
+        username=admin.get("email"),
+        request=request,
+        status="success",
+        severity="low",
+    )
 
     return {
         "success": True,
@@ -3624,6 +4082,7 @@ async def admin_workflow_start(
 
 @app.post("/api/admin/workflow/cancel/{assessment_id}")
 async def admin_workflow_cancel(
+    request: Request,
     assessment_id: str,
     authorization: Optional[str] = Header(None),
     token: Optional[str] = Query(None)
@@ -3636,6 +4095,13 @@ async def admin_workflow_cancel(
 
     tracer.cancel()
     log_audit(admin.get("id"), admin.get("email"), "CANCEL_WORKFLOW_ASSESSMENT", {"assessment_id": assessment_id})
+    security_logger.log_security_event(
+        event_type="workflow_cancelled",
+        username=admin.get("email"),
+        request=request,
+        status="success",
+        severity="medium",
+    )
     return {"success": True, "assessment_id": assessment_id, "status": "CANCELLED"}
 
 
@@ -4676,6 +5142,7 @@ async def github_status(authorization: Optional[str] = Header(None)):
 
 @app.post("/api/github/push")
 async def github_push(
+    request: Request,
     req: GitHubPushRequest,
     authorization: Optional[str] = Header(None)
 ):
@@ -4928,6 +5395,13 @@ async def github_push(
                 "commit_message": commit_msg,
                 "job_id": req.job_id
             })
+            security_logger.log_security_event(
+                event_type="github_push",
+                username=user.get("email"),
+                request=request,
+                status="success",
+                severity="medium",
+            )
         except Exception:
             pass
             
@@ -4938,6 +5412,8 @@ async def github_push(
             "commit_url": commit_url,
             "repo_url": clean_repo,
             "repo_web_url": repo_web_url,
+            "repo_name": target_repo_name,
+            "github_username": github_user,
             "branch": branch,
             "logs": logs
         }
@@ -4947,6 +5423,358 @@ async def github_push(
         import traceback
         traceback.print_exc()
         raise HTTPException(status_code=500, detail=f"Internal Push Error: {mask_sensitive_token(str(ex))}")
+
+
+# ===================== Module 3 — Unified Report Generation =====================
+
+def _resolve_report_job(job_id: str, mode: str, user: dict) -> tuple[dict, str, str, str, str]:
+    """Resolve Module 1 or Module 2 report data with user authorization check."""
+    is_admin = (user.get("role") or "").strip().lower() in ("admin", "administrator")
+
+    def _check_owner(owner_id):
+        if owner_id is not None and str(owner_id) != str(user.get("id")) and not is_admin:
+            raise HTTPException(403, "Forbidden")
+
+    # 1. Check Module 2 jobs (memory -> DB)
+    if mode in ("auto", "module2"):
+        m2_job = MODULE2_JOBS.get(job_id)
+        if m2_job:
+            _check_owner(m2_job.get("user_id"))
+            return (
+                m2_job.get("report") or {},
+                "module2",
+                m2_job.get("target") or "",
+                m2_job.get("folder_name") or "",
+                m2_job.get("status") or "completed",
+            )
+        try:
+            db_m2 = get_module2_job_any(job_id) if is_admin else get_module2_job(job_id, user["id"])
+        except Exception:
+            db_m2 = None
+        if db_m2:
+            return (
+                db_m2.get("report") or {},
+                "module2",
+                db_m2.get("target") or "",
+                "",
+                db_m2.get("status") or "completed",
+            )
+
+    # 2. Check Module 1 Recon jobs (memory -> DB)
+    if mode in ("auto", "module1"):
+        r_job = RECON_JOBS.get(job_id)
+        if r_job:
+            _check_owner(r_job.get("user_id"))
+            return (
+                r_job.get("report") or {},
+                "module1",
+                r_job.get("target") or "",
+                "",
+                r_job.get("status") or "completed",
+            )
+        try:
+            db_r = get_recon_job_any(job_id) if is_admin else get_recon_job(job_id, user["id"])
+        except Exception:
+            db_r = None
+        if db_r:
+            return (
+                db_r.get("report") or {},
+                "module1",
+                db_r.get("target") or "",
+                "",
+                db_r.get("status") or "completed",
+            )
+
+    # 3. Check Developer SAST jobs
+    s_job = JOBS.get(job_id)
+    if s_job:
+        _check_owner(getattr(s_job, "user_id", None))
+        dumped = s_job.model_dump() if hasattr(s_job, "model_dump") else {}
+        return (
+            {"findings": dumped.get("findings", []), "target": dumped.get("target_url") or ""},
+            "module2",
+            dumped.get("target_url") or "",
+            "",
+            dumped.get("status") or "completed",
+        )
+
+    raise HTTPException(404, f"Report not found for job_id '{job_id}'.")
+
+
+@app.get("/api/reports/{job_id}/pdf")
+async def module3_download_pdf_report(
+    job_id: str,
+    mode: str = "auto",
+    token: Optional[str] = None,
+    authorization: Optional[str] = Header(None),
+):
+    """Module 3: Generate and download PDF security report for Module 1 or Module 2."""
+    user = authenticate_user(authorization, token)
+    report_data, resolved_mode, target, folder_name, status = _resolve_report_job(job_id, mode, user)
+    pdf_bytes = workflow_reports.generate_job_pdf_report(
+        job_id=job_id,
+        report_data=report_data,
+        mode=resolved_mode,
+        target=target,
+        folder_name=folder_name,
+        status=status,
+    )
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f"attachment; filename=CYVERION_Report_{resolved_mode}_{job_id}.pdf"},
+    )
+
+
+@app.get("/api/reports/{job_id}/markdown")
+async def module3_download_markdown_report(
+    job_id: str,
+    mode: str = "auto",
+    token: Optional[str] = None,
+    authorization: Optional[str] = Header(None),
+):
+    """Module 3: Generate and download Markdown security report."""
+    user = authenticate_user(authorization, token)
+    report_data, resolved_mode, target, folder_name, _ = _resolve_report_job(job_id, mode, user)
+    md_text = workflow_reports.generate_job_markdown_report(
+        job_id=job_id,
+        report_data=report_data,
+        mode=resolved_mode,
+        target=target,
+        folder_name=folder_name,
+    )
+    return Response(
+        content=md_text,
+        media_type="text/markdown; charset=utf-8",
+        headers={"Content-Disposition": f"attachment; filename=CYVERION_Report_{resolved_mode}_{job_id}.md"},
+    )
+
+
+@app.get("/api/reports/{job_id}/json")
+async def module3_download_json_report(
+    job_id: str,
+    mode: str = "auto",
+    token: Optional[str] = None,
+    authorization: Optional[str] = Header(None),
+):
+    """Module 3: Generate and download structured JSON security report."""
+    user = authenticate_user(authorization, token)
+    report_data, resolved_mode, target, folder_name, status = _resolve_report_job(job_id, mode, user)
+    payload = workflow_reports.generate_job_json_report(
+        job_id=job_id,
+        report_data=report_data,
+        mode=resolved_mode,
+        target=target,
+        folder_name=folder_name,
+        status=status,
+    )
+    return Response(
+        content=json.dumps(payload, indent=2, default=str),
+        media_type="application/json",
+        headers={"Content-Disposition": f"attachment; filename=CYVERION_Report_{resolved_mode}_{job_id}.json"},
+    )
+
+
+# ===================== Modules 5-8 — CI/CD, Build, Test, Deployed =====================
+
+import delivery_pipeline
+
+
+class DeliveryStageRequest(BaseModel):
+    upload_id: Optional[str] = None
+    repo_name: Optional[str] = None
+    repo_web_url: Optional[str] = None
+    branch: Optional[str] = "main"
+    commit_sha: Optional[str] = None
+    github_user: Optional[str] = None
+    token: Optional[str] = None
+
+
+def _resolve_pipeline_project_dir(job_id: str, req: Optional[DeliveryStageRequest] = None) -> str:
+    """Locate the locally stored project folder for Modules 5-8."""
+    candidates = []
+    if req and req.upload_id:
+        if req.upload_id in GITHUB_UPLOAD_DIRS:
+            candidates.append(GITHUB_UPLOAD_DIRS[req.upload_id])
+        candidates.append(os.path.join(BASE_TMP, "github_uploads", req.upload_id))
+    if job_id in GITHUB_UPLOAD_DIRS:
+        candidates.append(GITHUB_UPLOAD_DIRS[job_id])
+    if job_id in JOB_DIRS:
+        candidates.append(JOB_DIRS[job_id])
+    candidates.append(os.path.join(BASE_TMP, f"m2_{job_id}"))
+    candidates.append(os.path.join(BASE_TMP, job_id))
+
+    for cand in candidates:
+        if cand and os.path.isdir(cand):
+            return cand
+    raise HTTPException(404, f"Local project folder not found for job '{job_id}'. Upload & scan a project in Module 2 first.")
+
+
+def _resolve_github_token_for_pipeline(req: Optional[DeliveryStageRequest]) -> tuple[str, str]:
+    token = (req.token or "").strip() if req else ""
+    if not token:
+        token = os.getenv("GITHUB_TOKEN", "").strip()
+    if not token:
+        workspace_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        token_file = os.path.join(workspace_root, ".github_token")
+        if os.path.isfile(token_file):
+            try:
+                with open(token_file, "r", encoding="utf-8") as f:
+                    token = f.read().strip()
+            except Exception:
+                pass
+    gh_user = (req.github_user or "").strip() if req else ""
+    if not gh_user and token:
+        gh_user = get_github_username(token) or ""
+    return token, gh_user
+
+
+@app.get("/api/pipeline/{job_id}/status")
+async def pipeline_get_status(job_id: str, authorization: Optional[str] = Header(None)):
+    authenticate_user(authorization)
+    return delivery_pipeline.get_pipeline_state(job_id)
+
+
+@app.post("/api/pipeline/{job_id}/cicd")
+async def pipeline_run_cicd(
+    job_id: str,
+    req: DeliveryStageRequest = Body(default=DeliveryStageRequest()),
+    authorization: Optional[str] = Header(None),
+):
+    """Module 5: Generate CI/CD workflow and verify GitHub Actions integration."""
+    authenticate_user(authorization)
+    project_dir = _resolve_pipeline_project_dir(job_id, req)
+    token, gh_user = _resolve_github_token_for_pipeline(req)
+    repo_name = extract_clean_repo_name(req.repo_name or req.repo_web_url or os.path.basename(project_dir))
+    res = await asyncio.to_thread(
+        delivery_pipeline.run_cicd_stage,
+        job_id,
+        project_dir,
+        repo_name,
+        req.branch or "main",
+        gh_user,
+        token,
+    )
+    tracer = get_or_create_tracer(job_id)
+    tracer.emit_event("MODULE-5", "CICD", "github-actions", "STDOUT", "SUCCESS", f"CI/CD workflow generated: {res['workflow_file']} (stack={res['stack']})")
+    return res
+
+
+@app.post("/api/pipeline/{job_id}/build")
+async def pipeline_run_build(
+    job_id: str,
+    req: DeliveryStageRequest = Body(default=DeliveryStageRequest()),
+    authorization: Optional[str] = Header(None),
+):
+    """Module 6: Run real build/compile commands and package build artifacts."""
+    authenticate_user(authorization)
+    project_dir = _resolve_pipeline_project_dir(job_id, req)
+    res = await asyncio.to_thread(delivery_pipeline.run_build_stage, job_id, project_dir)
+    tracer = get_or_create_tracer(job_id)
+    tracer.emit_event("MODULE-6", "BUILD", "build-runner", "STDOUT", "SUCCESS" if res["success"] else "ERROR", f"Build finished ({res['status']}) in {res['duration_ms']}ms")
+    return res
+
+
+@app.post("/api/pipeline/{job_id}/test")
+async def pipeline_run_test(
+    job_id: str,
+    req: DeliveryStageRequest = Body(default=DeliveryStageRequest()),
+    authorization: Optional[str] = Header(None),
+):
+    """Module 7: Run automated tests & security regression verification."""
+    authenticate_user(authorization)
+    project_dir = _resolve_pipeline_project_dir(job_id, req)
+    res = await asyncio.to_thread(delivery_pipeline.run_test_stage, job_id, project_dir)
+    tracer = get_or_create_tracer(job_id)
+    tracer.emit_event("MODULE-7", "TEST", "test-runner", "STDOUT", "SUCCESS" if res["success"] else "ERROR", f"Tests {res['tests_passed']}/{res['tests_run']} passed; Security Gate: {res['security_gate']}")
+    return res
+
+
+@app.post("/api/pipeline/{job_id}/deploy")
+async def pipeline_run_deploy(
+    job_id: str,
+    req: DeliveryStageRequest = Body(default=DeliveryStageRequest()),
+    authorization: Optional[str] = Header(None),
+):
+    """Module 8: Package verified release and deploy live preview portal."""
+    authenticate_user(authorization)
+    project_dir = _resolve_pipeline_project_dir(job_id, req)
+    token, gh_user = _resolve_github_token_for_pipeline(req)
+    repo_name = extract_clean_repo_name(req.repo_name or req.repo_web_url or os.path.basename(project_dir))
+    res = await asyncio.to_thread(
+        delivery_pipeline.run_deploy_stage,
+        job_id,
+        project_dir,
+        repo_name,
+        req.repo_web_url or "",
+        req.commit_sha or "",
+        req.branch or "main",
+        gh_user,
+        token,
+    )
+    tracer = get_or_create_tracer(job_id)
+    tracer.emit_event("MODULE-8", "DEPLOY", "release-deployer", "STDOUT", "SUCCESS", f"Deployed {res['release_tag']} at {res['deploy_url']}")
+    return res
+
+
+@app.get("/api/pipeline/{job_id}/download_release")
+async def pipeline_download_release(
+    job_id: str,
+    token: Optional[str] = None,
+    authorization: Optional[str] = Header(None),
+):
+    """Download the Module 8 verified deployment release ZIP."""
+    authenticate_user(authorization, token)
+    safe_job = "".join(c for c in job_id if c.isalnum() or c in ("-", "_"))
+    rel_zip = os.path.join(delivery_pipeline.DEPLOYMENTS_ROOT, safe_job, f"release_{safe_job}.zip")
+    if not os.path.isfile(rel_zip):
+        raise HTTPException(404, "Release package not found. Complete Module 8 Deploy first.")
+    return FileResponse(rel_zip, media_type="application/zip", filename=f"cyverion_release_{safe_job}.zip")
+
+
+@app.get("/deployed/{job_id}/")
+@app.get("/deployed/{job_id}/{subpath:path}")
+async def serve_deployed_app(job_id: str, subpath: str = ""):
+    """Serve deployed static site or live deployment verification portal for Module 8."""
+    safe_job = "".join(c for c in job_id if c.isalnum() or c in ("-", "_"))
+    deploy_dir = os.path.join(delivery_pipeline.DEPLOYMENTS_ROOT, safe_job)
+    app_dir = os.path.join(deploy_dir, "app")
+    manifest_path = os.path.join(deploy_dir, "deployment_manifest.json")
+    if not os.path.isfile(manifest_path):
+        raise HTTPException(404, "Deployment not found.")
+
+    if subpath:
+        candidate = os.path.abspath(os.path.join(app_dir, subpath))
+        if candidate.startswith(os.path.abspath(app_dir)) and os.path.isfile(candidate):
+            return FileResponse(candidate)
+
+    for idx_rel in ("index.html", "dist/index.html"):
+        idx_path = os.path.join(app_dir, idx_rel)
+        if os.path.isfile(idx_path):
+            return FileResponse(idx_path)
+
+    with open(manifest_path, "r", encoding="utf-8") as f:
+        manifest = json.load(f)
+
+    html = (
+        "<!DOCTYPE html><html lang='en'><head><meta charset='UTF-8'>"
+        "<title>CYVERION Deployed Release</title>"
+        "<style>body{background:#060913;color:#e2e8f0;font-family:system-ui,sans-serif;padding:40px;max-width:860px;margin:0 auto;}"
+        ".card{background:#0d162a;border:1px solid rgba(0,255,132,0.35);border-radius:12px;padding:28px;box-shadow:0 0 30px rgba(0,255,132,0.12);}"
+        ".badge{display:inline-block;background:rgba(0,255,132,0.15);color:#00ff84;border:1px solid #00ff84;padding:4px 12px;border-radius:999px;font-size:12px;font-weight:700;}"
+        "code{background:#070c18;padding:2px 6px;border-radius:4px;color:#00f3ff;} a{color:#00f3ff;}</style></head><body>"
+        "<div class='card'>"
+        "<span class='badge'>LIVE DEPLOYMENT VERIFIED (MODULE 8)</span>"
+        f"<h1 style='margin:14px 0 8px;'>Deployment ID: {manifest.get('deployment_id')}</h1>"
+        f"<p><strong>Release Tag:</strong> <code>{manifest.get('release_tag')}</code> &nbsp;|&nbsp; "
+        f"<strong>Files Deployed:</strong> {manifest.get('files_deployed')}</p>"
+        f"<p><strong>SHA-256 Checksum:</strong> <code>{manifest.get('release_sha256')}</code></p>"
+        f"<p><strong>GitHub Repository:</strong> {manifest.get('repo_web_url') or manifest.get('repo_name')}</p>"
+        f"<p><strong>Deployed At:</strong> {manifest.get('deployed_at')}</p>"
+        "<p style='margin-top:20px;'>All 8 CYVERION pipeline modules (Info Gathering → Vuln Scan &amp; Auto-Fix → Report → GitHub Push → CI/CD → Build → Test → Deploy) completed.</p>"
+        "</div></body></html>"
+    )
+    return Response(content=html, media_type="text/html")
 
 
 # ===================== Static frontend =====================

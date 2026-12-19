@@ -1,0 +1,308 @@
+[
+  {
+    "timestamp": "2026-12-17T12:48:41Z",
+    "event_type": "server_started",
+    "username": "system",
+    "source_ip": "127.0.0.1",
+    "endpoint": "/startup",
+    "status": "success",
+    "severity": "low"
+  },
+  {
+    "timestamp": "2026-12-17T12:48:58Z",
+    "event_type": "page_view",
+    "username": "anonymous",
+    "source_ip": "127.0.0.1",
+    "endpoint": "/api/admin/audit/log",
+    "status": "success",
+    "severity": "low"
+  },
+  {
+    "timestamp": "2026-12-17T15:22:17Z",
+    "event_type": "server_started",
+    "username": "system",
+    "source_ip": "127.0.0.1",
+    "endpoint": "/startup",
+    "status": "success",
+    "severity": "low"
+  },
+  {
+    "timestamp": "2026-12-17T15:22:19Z",
+    "event_type": "page_view",
+    "username": "anonymous",
+    "source_ip": "127.0.0.1",
+    "endpoint": "/api/admin/audit/log",
+    "status": "success",
+    "severity": "low"
+  },
+  {
+    "timestamp": "2026-12-17T15:38:59Z",
+    "event_type": "link_click",
+    "username": "anonymous",
+    "source_ip": "127.0.0.1",
+    "endpoint": "/api/admin/audit/log",
+    "status": "success",
+    "severity": "low"
+  },
+  {
+    "timestamp": "2026-12-17T15:39:06Z",
+    "event_type": "page_view",
+    "username": "anonymous",
+    "source_ip": "127.0.0.1",
+    "endpoint": "/api/admin/audit/log",
+    "status": "success",
+    "severity": "low"
+  },
+  {
+    "timestamp": "2026-12-17T15:39:15Z",
+    "event_type": "button_click",
+    "username": "anonymous",
+    "source_ip": "127.0.0.1",
+    "endpoint": "/api/admin/audit/log",
+    "status": "success",
+    "severity": "low"
+  },
+  {
+    "timestamp": "2026-12-17T15:39:15Z",
+    "event_type": "login_failed",
+    "username": "hackerfind1930@gmail.com",
+    "source_ip": "127.0.0.1",
+    "endpoint": "/api/auth/login",
+    "status": "failure",
+    "severity": "medium"
+  },
+  {
+    "timestamp": "2026-12-17T15:39:22Z",
+    "event_type": "page_view",
+    "username": "anonymous",
+    "source_ip": "127.0.0.1",
+    "endpoint": "/api/admin/audit/log",
+    "status": "success",
+    "severity": "low"
+  },
+  {
+    "timestamp": "2026-12-17T15:39:34Z",
+    "event_type": "button_click",
+    "username": "anonymous",
+    "source_ip": "127.0.0.1",
+    "endpoint": "/api/admin/audit/log",
+    "status": "success",
+    "severity": "low"
+  },
+  {
+    "timestamp": "2026-12-17T15:39:34Z",
+    "event_type": "login_failed",
+    "username": "sivaprasathl57@gmail.com",
+    "source_ip": "127.0.0.1",
+    "endpoint": "/api/auth/login",
+    "status": "failure",
+    "severity": "medium"
+  },
+  {
+    "timestamp": "2026-12-17T15:39:42Z",
+    "event_type": "button_click",
+    "username": "anonymous",
+    "source_ip": "127.0.0.1",
+    "endpoint": "/api/admin/audit/log",
+    "status": "success",
+    "severity": "low"
+  },
+  {
+    "timestamp": "2026-12-17T15:39:42Z",
+    "event_type": "login_success",
+    "username": "sivaprasathl57@gmail.com",
+    "source_ip": "127.0.0.1",
+    "endpoint": "/api/auth/login",
+    "status": "success",
+    "severity": "low"
+  },
+  {
+    "timestamp": "2026-12-17T15:39:43Z",
+    "event_type": "page_view",
+    "username": "sivaprasathl57@gmail.com",
+    "source_ip": "127.0.0.1",
+    "endpoint": "/api/admin/audit/log",
+    "status": "success",
+    "severity": "low"
+  },
+  {
+    "timestamp": "2026-12-17T15:41:54Z",
+    "event_type": "button_click",
+    "username": "anonymous",
+    "source_ip": "127.0.0.1",
+    "endpoint": "/api/admin/audit/log",
+    "status": "success",
+    "severity": "low"
+  },
+  {
+    "timestamp": "2026-12-17T15:41:54Z",
+    "event_type": "login_failed",
+    "username": "sivarasathl57@gmail.com",
+    "source_ip": "127.0.0.1",
+    "endpoint": "/api/auth/login",
+    "status": "failure",
+    "severity": "medium"
+  },
+  {
+    "timestamp": "2026-12-17T15:42:03Z",
+    "event_type": "button_click",
+    "username": "anonymous",
+    "source_ip": "127.0.0.1",
+    "endpoint": "/api/admin/audit/log",
+    "status": "success",
+    "severity": "low"
+  },
+  {
+    "timestamp": "2026-12-17T15:42:03Z",
+    "event_type": "login_failed",
+    "username": "sivarasathl57@gmail.com",
+    "source_ip": "127.0.0.1",
+    "endpoint": "/api/auth/login",
+    "status": "failure",
+    "severity": "medium"
+  },
+  {
+    "timestamp": "2026-12-17T15:45:34Z",
+    "event_type": "logout",
+    "username": "sivaprasathl57@gmail.com",
+    "source_ip": "127.0.0.1",
+    "endpoint": "/api/auth/logout",
+    "status": "success",
+    "severity": "low"
+  },
+  {
+    "timestamp": "2026-12-17T15:45:34Z",
+    "event_type": "logout",
+    "username": "anonymous",
+    "source_ip": "127.0.0.1",
+    "endpoint": "/api/auth/logout",
+    "status": "success",
+    "severity": "low"
+  },
+  {
+    "timestamp": "2026-12-17T15:45:34Z",
+    "event_type": "button_click",
+    "username": "anonymous",
+    "source_ip": "127.0.0.1",
+    "endpoint": "/api/admin/audit/log",
+    "status": "success",
+    "severity": "low"
+  },
+  {
+    "timestamp": "2026-12-17T15:45:34Z",
+    "event_type": "page_view",
+    "username": "anonymous",
+    "source_ip": "127.0.0.1",
+    "endpoint": "/api/admin/audit/log",
+    "status": "success",
+    "severity": "low"
+  },
+  {
+    "timestamp": "2026-12-17T15:45:46Z",
+    "event_type": "button_click",
+    "username": "anonymous",
+    "source_ip": "127.0.0.1",
+    "endpoint": "/api/admin/audit/log",
+    "status": "success",
+    "severity": "low"
+  },
+  {
+    "timestamp": "2026-12-17T15:45:46Z",
+    "event_type": "login_failed",
+    "username": "sivaprasathl57@gmail.com",
+    "source_ip": "127.0.0.1",
+    "endpoint": "/api/auth/login",
+    "status": "failure",
+    "severity": "medium"
+  },
+  {
+    "timestamp": "2026-12-17T16:06:30Z",
+    "event_type": "button_click",
+    "username": "anonymous",
+    "source_ip": "127.0.0.1",
+    "endpoint": "/api/admin/audit/log",
+    "status": "success",
+    "severity": "low"
+  },
+  {
+    "timestamp": "2026-12-17T16:06:30Z",
+    "event_type": "login_failed",
+    "username": "sivaprasathl57@gmail.com",
+    "source_ip": "127.0.0.1",
+    "endpoint": "/api/auth/login",
+    "status": "failure",
+    "severity": "medium"
+  },
+  {
+    "timestamp": "2026-12-17T16:07:01Z",
+    "event_type": "button_click",
+    "username": "anonymous",
+    "source_ip": "127.0.0.1",
+    "endpoint": "/api/admin/audit/log",
+    "status": "success",
+    "severity": "low"
+  },
+  {
+    "timestamp": "2026-12-17T16:07:01Z",
+    "event_type": "login_failed",
+    "username": "sivaprasathl57@gmail.com",
+    "source_ip": "127.0.0.1",
+    "endpoint": "/api/auth/login",
+    "status": "failure",
+    "severity": "medium"
+  },
+  {
+    "timestamp": "2026-12-17T16:07:09Z",
+    "event_type": "button_click",
+    "username": "anonymous",
+    "source_ip": "127.0.0.1",
+    "endpoint": "/api/admin/audit/log",
+    "status": "success",
+    "severity": "low"
+  },
+  {
+    "timestamp": "2026-12-17T16:07:09Z",
+    "event_type": "login_success",
+    "username": "sivaprasathl57@gmail.com",
+    "source_ip": "127.0.0.1",
+    "endpoint": "/api/auth/login",
+    "status": "success",
+    "severity": "low"
+  },
+  {
+    "timestamp": "2026-12-17T16:07:10Z",
+    "event_type": "page_view",
+    "username": "sivaprasathl57@gmail.com",
+    "source_ip": "127.0.0.1",
+    "endpoint": "/api/admin/audit/log",
+    "status": "success",
+    "severity": "low"
+  },
+  {
+    "timestamp": "2026-12-18T09:32:12Z",
+    "event_type": "server_started",
+    "username": "system",
+    "source_ip": "127.0.0.1",
+    "endpoint": "/startup",
+    "status": "success",
+    "severity": "low"
+  },
+  {
+    "timestamp": "2026-12-18T09:32:53Z",
+    "event_type": "page_view",
+    "username": "anonymous",
+    "source_ip": "127.0.0.1",
+    "endpoint": "/api/admin/audit/log",
+    "status": "success",
+    "severity": "low"
+  },
+  {
+    "timestamp": "2026-12-18T09:32:57Z",
+    "event_type": "page_view",
+    "username": "anonymous",
+    "source_ip": "127.0.0.1",
+    "endpoint": "/api/admin/audit/log",
+    "status": "success",
+    "severity": "low"
+  }
+]

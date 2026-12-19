@@ -46,17 +46,34 @@ if not os.getenv("MONGO_URI") and not os.getenv("MONGODB_URI"):
             MONGO_URI = f"mongodb://{host_val}:{port_val}/"
 
 _client = None
+_last_mongo_fail_ts = 0.0
+_last_mongo_fail_err = ""
+_MONGO_RETRY_COOLDOWN_SEC = 15.0
 
 
 def get_client() -> MongoClient:
-    global _client
+    global _client, _last_mongo_fail_ts, _last_mongo_fail_err
     if _client is None:
+        import time as _time
+        now = _time.monotonic()
+        if _last_mongo_fail_ts and (now - _last_mongo_fail_ts) < _MONGO_RETRY_COOLDOWN_SEC:
+            raise RuntimeError(
+                f"Cannot connect to MongoDB at {MONGO_URI}. "
+                f"Please ensure MongoDB is running. "
+                f"Error: {_last_mongo_fail_err}"
+            )
         try:
-            # serverSelectionTimeoutMS is 3 seconds so connection check fails fast if offline
-            _client = MongoClient(MONGO_URI, serverSelectionTimeoutMS=3000)
+            # serverSelectionTimeoutMS is 1.5 seconds so connection check fails fast if offline
+            candidate = MongoClient(MONGO_URI, serverSelectionTimeoutMS=1500, connectTimeoutMS=1500)
             # Force a connection check
-            _client.admin.command('ping')
+            candidate.admin.command('ping')
+            _client = candidate
+            _last_mongo_fail_ts = 0.0
+            _last_mongo_fail_err = ""
         except Exception as e:
+            _client = None
+            _last_mongo_fail_ts = _time.monotonic()
+            _last_mongo_fail_err = str(e)
             raise RuntimeError(
                 f"Cannot connect to MongoDB at {MONGO_URI}. "
                 f"Please ensure MongoDB is running. "

@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="/css/style.css">
 <link rel="stylesheet" href="/css/recon.css">
 <link rel="stylesheet" href="/css/module2.css">
+<link rel="stylesheet" href="/css/module-flow.css">
 <script src="/js/auth-guard.js"></script>
 <script>AuthGuard.enforceRole(['penetration tester', 'pentester', 'developer', 'security analyst', 'student', 'admin', 'administrator', 'user']);</script>
 </head>
@@ -42,6 +43,7 @@
       <li><a href="module2.html" class="active">Module 2</a></li>
       <li><a href="developer.html">Developer</a></li>
       <li><a href="github-publish.html?origin=module2.html" id="navGithubHubLink"><i class="fa-brands fa-github me-1"></i>GitHub Hub</a></li>
+      <li><a href="pipeline.html">CI/CD Pipeline</a></li>
       <li id="adminLink" style="display:none"><a href="admin.html">Admin</a></li>
       <li><a href="#" id="logoutLink">Logout</a></li>
     </ul>
@@ -64,6 +66,8 @@
     </div>
   </nav>
 </header>
+
+<div id="cyvModuleStepperHost"></div>
 
 <!-- ================= CYVERION 2.0 MODE SELECTOR TABS ================= -->
 <nav class="module2-nav-tabs" id="module2NavTabs" role="tablist">
@@ -377,6 +381,8 @@
         </div>
       </div>
     </div>
+
+    <div id="module2NextBanner" style="display:none;"></div>
   </section>
 
 <!-- RIGHT: Findings & History Tabs -->
@@ -764,6 +770,7 @@
 <script src="js/activity-logger.js"></script>
 <script src="js/theme.js"></script>
 <script src="js/folder-storage.js"></script>
+<script src="js/module-flow.js"></script>
 <script src="js/module2.js"></script>
 </body>
 </html>

@@ -1,0 +1,182 @@
+/* ==========================================================================
+   CYVERION 8-Module Guided Workflow Stepper & Next-Module Banner
+   ========================================================================== */
+
+.cyv-stepper-bar {
+  width: 100%;
+  max-width: 1480px;
+  margin: 12px auto 6px;
+  padding: 10px 16px;
+  background: rgba(9, 16, 32, 0.86);
+  border: 1px solid rgba(0, 243, 255, 0.22);
+  border-radius: 12px;
+  backdrop-filter: blur(18px);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+  box-sizing: border-box;
+}
+
+.cyv-stepper-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+}
+
+.cyv-stepper-title {
+  font-family: var(--font-display, 'Orbitron', sans-serif);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #00f3ff;
+  text-transform: uppercase;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cyv-stepper-sub {
+  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  font-size: 11px;
+  color: #94a3b8;
+}
+
+.cyv-stepper-track {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 6px;
+}
+
+@media (max-width: 1100px) {
+  .cyv-stepper-track {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .cyv-stepper-track {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.cyv-step-pill {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 9px;
+  border-radius: 8px;
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  color: #94a3b8;
+  text-decoration: none;
+  font-size: 11px;
+  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  transition: all 0.2s ease;
+  min-width: 0;
+}
+
+.cyv-step-pill:hover {
+  border-color: rgba(0, 243, 255, 0.55);
+  color: #e2e8f0;
+  background: rgba(0, 243, 255, 0.08);
+  text-decoration: none;
+}
+
+.cyv-step-num {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  font-weight: 800;
+  flex-shrink: 0;
+  background: rgba(148, 163, 184, 0.18);
+  color: #cbd5e1;
+}
+
+.cyv-step-label {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 600;
+}
+
+.cyv-step-pill.is-active {
+  border-color: #00f3ff;
+  background: rgba(0, 243, 255, 0.15);
+  color: #ffffff;
+  box-shadow: 0 0 14px rgba(0, 243, 255, 0.28);
+}
+
+.cyv-step-pill.is-active .cyv-step-num {
+  background: #00f3ff;
+  color: #060913;
+}
+
+.cyv-step-pill.is-done {
+  border-color: rgba(0, 255, 132, 0.45);
+  background: rgba(0, 255, 132, 0.09);
+  color: #a7f3d0;
+}
+
+.cyv-step-pill.is-done .cyv-step-num {
+  background: #00ff84;
+  color: #060913;
+}
+
+/* Next-Module Action Banner */
+.cyv-next-banner {
+  margin-top: 16px;
+  padding: 16px 20px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, rgba(0, 255, 132, 0.12), rgba(0, 243, 255, 0.14));
+  border: 1px solid rgba(0, 255, 132, 0.5);
+  box-shadow: 0 0 24px rgba(0, 255, 132, 0.18);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.cyv-next-banner-info h4 {
+  margin: 0 0 4px 0;
+  font-family: var(--font-display, 'Orbitron', sans-serif);
+  font-size: 14px;
+  color: #ffffff;
+  letter-spacing: 0.04em;
+}
+
+.cyv-next-banner-info p {
+  margin: 0;
+  font-size: 12.5px;
+  color: #cbd5e1;
+}
+
+.cyv-next-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 20px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #00ff84, #00f3ff);
+  color: #060913 !important;
+  font-family: var(--font-display, 'Orbitron', sans-serif);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-decoration: none;
+  border: none;
+  cursor: pointer;
+  box-shadow: 0 0 18px rgba(0, 255, 132, 0.45);
+  transition: transform 0.15s ease, box-shadow 0.2s ease;
+}
+
+.cyv-next-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 0 26px rgba(0, 243, 255, 0.65);
+  text-decoration: none;
+}

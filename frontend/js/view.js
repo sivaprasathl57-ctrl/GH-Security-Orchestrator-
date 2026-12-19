@@ -52,7 +52,13 @@ function setStatus(state, label) {
 
 function getJobId() {
   const params = new URLSearchParams(window.location.search);
-  return params.get("job_id");
+  const urlJob = params.get("job_id");
+  if (urlJob) return urlJob;
+  if (window.CYVERION_FLOW) {
+    const st = window.CYVERION_FLOW.getState();
+    return st.module2JobId || st.reconJobId || null;
+  }
+  return null;
 }
 
 function getMode() {
@@ -200,6 +206,23 @@ async function loadReport(jobId) {
     setStatus("done", "Report loaded");
     logLine("Report loaded successfully.", "term-ok");
     scrollReportIntoView();
+
+    if (window.CYVERION_FLOW) {
+      window.CYVERION_FLOW.markModuleComplete(3, {
+        reportMode: isModule2 ? "module2" : "module1",
+        ...(isModule2 ? { module2JobId: jobId } : { reconJobId: jobId })
+      });
+      window.CYVERION_FLOW.renderStepper(3, "#cyvModuleStepperHost");
+      const role = (sessionStorage.getItem("userRole") || localStorage.getItem("userRole") || "").toLowerCase();
+      const originPage = role === "developer" ? "developer.html" : "module2.html";
+      const nextGhUrl = `github-publish.html?origin=${encodeURIComponent(originPage)}&job_id=${encodeURIComponent(jobId)}`;
+      window.CYVERION_FLOW.showNextModuleBanner(
+        "module3NextBanner",
+        3,
+        "Security report generated and ready for PDF / Markdown / JSON download. Proceed to Module 4 to push fixed code to GitHub.",
+        nextGhUrl
+      );
+    }
   } catch (err) {
     reportBody.innerHTML = `<p class="empty-state">Could not load report: ${escapeHtml(err.message)}</p>`;
     reportActions.hidden = true;
@@ -709,6 +732,10 @@ window.addEventListener("DOMContentLoaded", () => {
   const jobId = getJobId();
   const mode = getMode();
 
+  if (window.CYVERION_FLOW) {
+    window.CYVERION_FLOW.renderStepper(3, "#cyvModuleStepperHost");
+  }
+
   // Show the appropriate back button based on the report mode.
   const backToRecon = document.getElementById("backToRecon");
   const backToModule2 = document.getElementById("backToModule2");
@@ -724,31 +751,58 @@ window.addEventListener("DOMContentLoaded", () => {
 let currentReport = null;
 let currentJobId = null;
 
+async function downloadReportFromServer(jobId, fmt, fallbackBlobFn) {
+  const mode = getMode() || "auto";
+  const endpoint = `${API_BASE}/api/reports/${encodeURIComponent(jobId)}/${fmt}?mode=${encodeURIComponent(mode)}`;
+  const ext = fmt === "markdown" ? "md" : fmt;
+  try {
+    const res = await fetch(endpoint, { headers: authHeaders() });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `CYVERION_Report_${jobId}.${ext}`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    return true;
+  } catch (err) {
+    if (fallbackBlobFn) return fallbackBlobFn();
+    throw err;
+  }
+}
+
 function exportJson(report, jobId) {
-  if (!report) return;
-  const blob = new Blob([JSON.stringify(report, null, 2)], { type: "application/json" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = `VAPT_Report_${jobId}.json`;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(url);
+  if (!report && !jobId) return;
+  downloadReportFromServer(jobId, "json", () => {
+    const blob = new Blob([JSON.stringify(report, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `VAPT_Report_${jobId}.json`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  });
 }
 
 function exportMarkdown(report, jobId) {
-  if (!report) return;
-  const md = generateReportMarkdown(report, jobId);
-  const blob = new Blob([md], { type: "text/markdown" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = `VAPT_Report_${jobId}.md`;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(url);
+  if (!report && !jobId) return;
+  downloadReportFromServer(jobId, "markdown", () => {
+    const md = generateReportMarkdown(report, jobId);
+    const blob = new Blob([md], { type: "text/markdown" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `VAPT_Report_${jobId}.md`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  });
 }
 
 function getTargetString(report) {
@@ -760,17 +814,29 @@ function getTargetString(report) {
   return String(raw);
 }
 
-function exportPdf(report, jobId) {
-  if (!report) {
+async function exportPdf(report, jobId) {
+  if (!report && !jobId) {
     alert("No report data available to export.");
     return;
   }
-  
+
   const exportPdfBtn = document.getElementById("exportPdfBtn");
   const originalText = exportPdfBtn ? exportPdfBtn.innerHTML : "";
   if (exportPdfBtn) {
     exportPdfBtn.disabled = true;
-    exportPdfBtn.innerHTML = "⏳ Exporting PDF...";
+    exportPdfBtn.innerHTML = "⏳ Generating PDF...";
+  }
+
+  try {
+    await downloadReportFromServer(jobId, "pdf", null);
+    logLine("Module 3 PDF report downloaded successfully.", "term-ok");
+    if (exportPdfBtn) {
+      exportPdfBtn.disabled = false;
+      exportPdfBtn.innerHTML = originalText;
+    }
+    return;
+  } catch (serverErr) {
+    console.warn("Server PDF fallback to client html2pdf:", serverErr);
   }
 
   const tempDiv = document.createElement("div");

@@ -1,0 +1,19 @@
+{
+  "deployment_id": "DEP-467B8F19FAC7",
+  "job_id": "467b8f19fac7",
+  "release_tag": "v1.0.0-cyv-467b8f",
+  "repo_name": "Profes-Port",
+  "repo_web_url": "",
+  "branch": "main",
+  "commit_sha": "",
+  "files_deployed": 51,
+  "release_sha256": "1904cad5f17f048241905fe0110375736b2210a59136cb6972602f22a80d6d6e",
+  "has_static_index": false,
+  "deploy_url": "/deployed/467b8f19fac7/",
+  "download_release_url": "/api/pipeline/467b8f19fac7/download_release",
+  "github_release": {
+    "created": false
+  },
+  "deployed_at": "2026-12-13T13:19:17Z",
+  "status": "LIVE"
+}

@@ -312,6 +312,63 @@
     },
 
     /**
+     * Replace browser local storage contents with exact AST-verified files from server local storage
+     */
+    async syncFromServerFiles(serverFiles, folderName, jobId) {
+      if (!Array.isArray(serverFiles) || !serverFiles.length) return 0;
+      const db = await openDatabase();
+      let totalBytes = 0;
+      const cleanFolder = folderName || localStorage.getItem("cyverion_stored_folder_name") || "remediated-project";
+
+      const fileObjects = serverFiles.map((sf) => {
+        const content = sf.content != null ? String(sf.content) : "";
+        const relPath = normalizePath(sf.path || sf.name || "file.txt");
+        const sz = sf.size || content.length;
+        totalBytes += sz;
+        return {
+          path: relPath,
+          name: sf.name || relPath.split("/").pop(),
+          size: sz,
+          type: "text/plain",
+          content: content,
+          lastModified: Date.now(),
+          isFixed: true,
+        };
+      });
+
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction([FILES_STORE, META_STORE], "readwrite");
+        const fStore = tx.objectStore(FILES_STORE);
+        const mStore = tx.objectStore(META_STORE);
+        fStore.clear();
+        fileObjects.forEach((f) => fStore.put(f));
+        mStore.put({
+          key: "current_project",
+          folderName: cleanFolder,
+          fileCount: fileObjects.length,
+          totalBytes: totalBytes,
+          updatedAt: Date.now(),
+          isRemediated: true,
+          jobId: jobId || "",
+        });
+        tx.oncomplete = () => resolve();
+        tx.onerror = (e) => reject(e);
+      });
+
+      try {
+        localStorage.setItem("cyverion_stored_has_folder", "true");
+        localStorage.setItem("cyverion_stored_folder_name", cleanFolder);
+        localStorage.setItem("cyverion_stored_file_count", String(fileObjects.length));
+        localStorage.setItem("cyverion_stored_total_bytes", String(totalBytes));
+        if (jobId) localStorage.setItem("cyverion_stored_job_id", jobId);
+        sessionStorage.setItem("folderUploaded", "true");
+        sessionStorage.setItem("uploadedFileCount", String(fileObjects.length));
+      } catch (e) {}
+
+      return fileObjects.length;
+    },
+
+    /**
      * Convert stored files from browser local storage into real browser File objects
      * with webkitRelativePath preserved for direct submission to FormData or dropzone
      */
